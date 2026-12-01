@@ -38,7 +38,7 @@ export const HorizontalSlideDeck = () => {
   const isPhoneView = searchParams.get('view') === 'phone';
 
   return (
-    <div className="relative w-full h-full min-h-screen overflow-hidden bg-[#091321] select-none">
+    <div className="relative w-full h-full min-h-[100dvh] overflow-hidden bg-[#091321] select-none">
       {/* 1. ABSOLUTE SLIDE DECK: 100% width per slide, ZERO scrollbar drift, ZERO adjacent slide leaks */}
       {SLIDE_COMPONENTS.map((Component, idx) => {
         const offset = idx - currentSlide;
@@ -47,7 +47,7 @@ export const HorizontalSlideDeck = () => {
         return (
           <div
             key={idx}
-            className="absolute inset-0 w-full h-full overflow-hidden will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
+            className="absolute inset-0 w-full h-full overflow-y-auto overflow-x-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden will-change-transform transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
             style={{
               transform: `translate3d(${offset * 100}%, 0, 0)`,
               visibility: isNearby ? 'visible' : 'hidden',

@@ -25,7 +25,7 @@ export function BirthdayHero({
   return (
     <section
       id="hero"
-      className="relative min-h-screen pt-24 pb-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center overflow-hidden bg-[#FFF3EE]"
+      className="relative min-h-[100dvh] pt-24 pb-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center overflow-hidden bg-[#FFF3EE]"
       style={{
         backgroundImage: `radial-gradient(circle at 50% 30%, rgba(244, 207, 202, 0.4) 0%, rgba(255, 243, 238, 0.95) 100%), url(${backgroundImage})`,
         backgroundSize: 'cover',
@@ -79,7 +79,7 @@ export function BirthdayHero({
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 transition={{ delay: 0.5, type: 'spring', stiffness: 200 }}
-                className="absolute -bottom-8 -right-8 w-28 h-28 sm:w-32 sm:h-32 drop-shadow-xl z-20 pointer-events-none"
+                className="absolute -bottom-3 -right-2 sm:-bottom-8 sm:-right-8 w-20 h-20 sm:w-32 sm:h-32 drop-shadow-xl z-20 pointer-events-none"
               >
                 <div className="relative w-full h-full">
                   <Image

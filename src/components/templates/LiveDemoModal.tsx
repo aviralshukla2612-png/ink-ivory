@@ -7,6 +7,8 @@ import {
   ArrowLeft,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Smartphone,
   Laptop,
 } from 'lucide-react';
@@ -27,17 +29,28 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 }) => {
   const [device, setDevice] = useState<'phone' | 'laptop'>(initialDevice);
   const [mounted, setMounted] = useState(false);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const phoneIframeRef = useRef<HTMLIFrameElement>(null);
+  const laptopIframeRef = useRef<HTMLIFrameElement>(null);
+  const scrollContainerRef = useRef<HTMLElement>(null);
+  const phoneSectionRef = useRef<HTMLElement>(null);
+  const laptopSectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Sync initial device when modal opens
+  // Sync initial device & reset scroll position when modal opens
   useEffect(() => {
     if (isOpen) {
       setDevice(initialDevice);
       document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => {
+        if (initialDevice === 'laptop' && laptopSectionRef.current) {
+          laptopSectionRef.current.scrollIntoView({ behavior: 'auto' });
+        } else if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollTop = 0;
+        }
+      });
     } else {
       document.body.style.overflow = '';
     }
@@ -45,6 +58,29 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       document.body.style.overflow = '';
     };
   }, [isOpen, initialDevice]);
+
+  // Sync header Phone/Laptop indicator as user scrolls between views
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    const phoneEl = phoneSectionRef.current;
+    const laptopEl = laptopSectionRef.current;
+    if (!isOpen || !root || !phoneEl || !laptopEl) return;
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setDevice(entry.target === laptopEl ? 'laptop' : 'phone');
+          }
+        });
+      },
+      { root, threshold: 0.52 }
+    );
+
+    io.observe(phoneEl);
+    io.observe(laptopEl);
+    return () => io.disconnect();
+  }, [isOpen]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -65,17 +101,23 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   if (baseUrl === '/template-03') baseUrl = '/template-03.html';
   if (baseUrl === '/template-02') baseUrl = '/template-02.html';
 
-  const demoUrl =
-    device === 'phone'
-      ? `${baseUrl}?mode=demo&view=phone&auto=false`
-      : `${baseUrl}?mode=demo&view=laptop`;
+  const phoneDemoUrl = `${baseUrl}?mode=demo&view=phone&auto=false`;
+  const laptopDemoUrl = `${baseUrl}?mode=demo&view=laptop`;
+
+  const scrollToSection = (target: 'phone' | 'laptop') => {
+    setDevice(target);
+    const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const handlePrev = () => {
-    iframeRef.current?.contentWindow?.postMessage({ action: 'prevSlide' }, '*');
+    const activeIframe = device === 'laptop' ? laptopIframeRef.current : phoneIframeRef.current;
+    activeIframe?.contentWindow?.postMessage({ action: 'prevSlide' }, '*');
   };
 
   const handleNext = () => {
-    iframeRef.current?.contentWindow?.postMessage({ action: 'nextSlide' }, '*');
+    const activeIframe = device === 'laptop' ? laptopIframeRef.current : phoneIframeRef.current;
+    activeIframe?.contentWindow?.postMessage({ action: 'nextSlide' }, '*');
   };
 
   return createPortal(
@@ -120,11 +162,11 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           </span>
         </div>
 
-        {/* Center: Device View Switcher */}
+        {/* Center: Device View Switcher (clicks scroll smoothly; also auto-syncs on scroll) */}
         <div className="flex items-center bg-[#131B2C] p-1 rounded-full border border-[#263450] shadow-inner">
           <button
-            onClick={() => setDevice('phone')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+            onClick={() => scrollToSection('phone')}
+            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
               device === 'phone'
                 ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
                 : 'text-[#94A3B8] hover:text-[#E2D5BE]'
@@ -135,8 +177,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           </button>
 
           <button
-            onClick={() => setDevice('laptop')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
+            onClick={() => scrollToSection('laptop')}
+            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
               device === 'laptop'
                 ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
                 : 'text-[#94A3B8] hover:text-[#E2D5BE]'
@@ -152,7 +194,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           <Link
             href={`/customize/${template.id}`}
             onClick={onClose}
-            className="px-4 sm:px-6 py-2 rounded-xl bg-[#E5A842] hover:bg-[#D49832] text-[#0E1524] font-semibold text-xs sm:text-sm tracking-wide shadow-[0_4px_18px_rgba(229,168,66,0.35)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5"
+            className="px-3.5 sm:px-6 py-2 rounded-xl bg-[#E5A842] hover:bg-[#D49832] text-[#0E1524] font-semibold text-xs sm:text-sm tracking-wide shadow-[0_4px_18px_rgba(229,168,66,0.35)] transition-all transform hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5 whitespace-nowrap"
           >
             <span>Choose this design</span>
             <span className="font-sans">→</span>
@@ -160,71 +202,96 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
         </div>
       </header>
 
-      {/* 2. MAIN PREVIEW VIEWPORT */}
-      <main className="flex-1 overflow-hidden relative flex flex-col items-center justify-center p-3 sm:p-6 bg-radial from-[#121B2C]/80 via-[#09101C] to-[#05080E]">
-
-        {/* Background Ambient Glow */}
-        <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          <div className="w-[500px] h-[500px] bg-[#E5A842]/10 rounded-full blur-[140px]" />
-        </div>
-
+      {/* 2. SCROLLABLE DEMO SHOWCASE: FIRST MOBILE VIEW -> SCROLL DOWN FOR LAPTOP VIEW */}
+      <main
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative bg-[radial-gradient(ellipse_at_top,rgba(229,168,66,0.12)_0%,rgba(14,21,36,0.92)_45%,#060A11_100%)]"
+      >
         {/* =========================================================================
-            PHONE VIEW (Realistic Smartphone Mockup)
+            STAGE 1: MOBILE VIEW FIRST (Centered Portrait Mobile Preview + Ambient Glow)
             ========================================================================= */}
-        {device === 'phone' && (
-          <div className="flex flex-col items-center justify-center h-full max-h-full">
+        <section
+          ref={phoneSectionRef}
+          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center px-3 py-4 sm:py-6"
+        >
+          {/* Ambient radial glow behind phone frame */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+            <div className="w-[min(560px,95vw)] h-[min(560px,70vh)] bg-[#E5A842]/12 rounded-full blur-[130px]" />
+          </div>
 
-            {/* Realistic iPhone / Smartphone Frame */}
-            <div className="relative w-[340px] sm:w-[380px] h-[680px] sm:h-[750px] max-h-[78vh] rounded-[48px] border-[10px] border-[#181F2C] shadow-[0_25px_60px_rgba(0,0,0,0.9),0_0_35px_rgba(229,168,66,0.15)] bg-black overflow-hidden flex flex-col">
-
-              {/* Dynamic Island / Speaker Pill */}
-              <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-24 h-4 bg-[#181F2C] rounded-full flex items-center justify-end px-3">
-                <div className="w-2 h-2 rounded-full bg-[#0E1524]" />
-              </div>
-
-              {/* Live Web Invitation Iframe */}
+          <div className="relative z-10 flex flex-col items-center w-full max-w-md">
+            {/* Realistic Smartphone Frame (responsive width, full unobscured mobile viewport) */}
+            <div className="relative w-[min(390px,calc(100vw-24px))] h-[min(760px,calc(100dvh-144px))] min-h-[480px] rounded-[36px] sm:rounded-[42px] border-[8px] sm:border-[10px] border-[#181F2C] shadow-[0_25px_70px_rgba(0,0,0,0.88),0_0_40px_rgba(229,168,66,0.16)] bg-[#091321] overflow-hidden flex flex-col">
+              {/* Live Mobile Invitation Iframe */}
               <iframe
-                ref={iframeRef}
-                src={demoUrl}
+                ref={phoneIframeRef}
+                src={phoneDemoUrl}
                 title="Live Mobile Wedding Invitation Demo"
-                className="w-full h-full border-none bg-[#091321] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="w-full h-full border-none bg-[#091321]"
               />
             </div>
+
+            {/* Scroll Prompt Cue -> Smooth Scrolls to Laptop View Below */}
+            <button
+              type="button"
+              onClick={() => scrollToSection('laptop')}
+              className="mt-3.5 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#131B2C]/90 hover:bg-[#1C2740] border border-[#E5A842]/35 text-xs font-medium text-[#F3DFB8] shadow-lg transition-all cursor-pointer group"
+            >
+              <Laptop className="w-3.5 h-3.5 text-[#E5A842]" />
+              <span>Scroll down for Laptop View</span>
+              <ChevronDown className="w-3.5 h-3.5 text-[#E5A842] group-hover:translate-y-0.5 transition-transform" />
+            </button>
           </div>
-        )}
+        </section>
 
         {/* =========================================================================
-            LAPTOP VIEW (Widescreen + Manual Scroll Viewport)
+            STAGE 2: LAPTOP VIEW (Appears When Scrolling Down)
             ========================================================================= */}
-        {device === 'laptop' && (
-          <div className="flex flex-col items-center justify-center w-full h-full max-h-full max-w-6xl">
+        <section
+          ref={laptopSectionRef}
+          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center px-3 sm:px-8 py-6 sm:py-8 border-t border-[#1F2B42]/70 bg-[radial-gradient(ellipse_at_center,rgba(229,168,66,0.08)_0%,#060A11_75%)]"
+        >
+          <div className="w-full max-w-6xl flex flex-col items-center">
+            <div className="w-full flex items-center justify-between gap-2 mb-3 px-1">
+              <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
+                <Laptop className="w-4 h-4 text-[#E5A842]" />
+                <span className="font-medium tracking-wide">Widescreen Laptop View</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => scrollToSection('phone')}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#131B2C] hover:bg-[#1C2740] border border-[#2B3A59] text-xs font-medium text-[#E2D5BE] transition-colors cursor-pointer"
+              >
+                <ChevronUp className="w-3.5 h-3.5 text-[#E5A842]" />
+                <span>Back to Mobile View</span>
+              </button>
+            </div>
 
             {/* Widescreen Laptop Screen Mockup */}
-            <div className="relative w-full h-[80vh] max-h-[80vh] rounded-2xl border-[6px] border-[#1C2536] shadow-[0_20px_50px_rgba(0,0,0,0.9),0_0_40px_rgba(229,168,66,0.12)] bg-[#091321] overflow-hidden flex flex-col">
-
+            <div className="relative w-full h-[min(78dvh,740px)] min-h-[420px] rounded-2xl border-[5px] sm:border-[6px] border-[#1C2536] shadow-[0_24px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(229,168,66,0.12)] bg-[#091321] overflow-hidden flex flex-col">
               {/* Laptop Top Bezel with Camera */}
               <div className="h-5 bg-[#1C2536] flex items-center justify-center px-4 shrink-0">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#0F172A]" />
               </div>
 
-              {/* Live Web Invitation Iframe */}
+              {/* Live Widescreen Invitation Iframe */}
               <iframe
-                ref={iframeRef}
-                src={demoUrl}
+                ref={laptopIframeRef}
+                src={laptopDemoUrl}
                 title="Live Laptop Wedding Invitation Demo"
-                className="w-full h-full border-none bg-[#091321] [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+                className="w-full h-full border-none bg-[#091321]"
               />
             </div>
 
             {/* Bottom Interaction Hint */}
-            <div className="mt-2 text-[11px] text-[#94A3B8] font-manrope flex items-center gap-2">
-              <span>🖱 Scroll with mouse wheel or trackpad to change pages</span>
-              <span>•</span>
-              <span>Use ‹ Previous / Next › to navigate</span>
+            <div className="mt-2.5 text-[11px] text-[#94A3B8] font-manrope flex flex-wrap items-center justify-center gap-2 text-center">
+              <span>Scroll inside preview to explore all ceremonies</span>
+              <span className="hidden sm:inline">•</span>
+              <span className="hidden sm:inline">Use Header Phone / Laptop to switch views</span>
             </div>
           </div>
-        )}
-
+        </section>
       </main>
     </div>,
     document.body

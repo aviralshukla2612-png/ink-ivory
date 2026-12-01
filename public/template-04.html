@@ -28,7 +28,7 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
 /* GATE */
 #gate{position:fixed;top:0;bottom:0;left:50%;width:min(100vw,480px);transform:translateX(-50%);z-index:50;background:linear-gradient(#f9dcc4,#f6e8cf);overflow:hidden;transition:transform 1.4s cubic-bezier(.7,0,.2,1)}
 #gate.up{transform:translate(-50%,-105%)}
-.plate{position:absolute;top:7%;left:50%;transform:translateX(-50%);background:#fffaf0;border:3px solid #e2c28a;border-radius:14px;padding:6px 26px;font-size:40px;white-space:nowrap;z-index:5;box-shadow:0 5px 0 #d8b479}
+.plate{position:absolute;top:7%;left:50%;transform:translateX(-50%);background:#fffaf0;border:3px solid #e2c28a;border-radius:14px;padding:6px clamp(14px,4.5vw,26px);font-size:clamp(24px,7.5vw,40px);max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;z-index:5;box-shadow:0 5px 0 #d8b479}
 .rib{position:absolute;top:19%;left:14%;right:14%;background:#e9b6cf;color:#8a3a62;font:700 12px 'Baloo 2';letter-spacing:.3em;padding:5px;text-align:center;z-index:5;clip-path:polygon(0 0,100% 0,96% 50%,100% 100%,0 100%,4% 50%)}
 .dome{position:absolute;top:1%;left:50%;transform:translateX(-50%);width:80%;z-index:1}
 .a1{position:absolute;left:11%;right:11%;top:25%;bottom:15%;background:var(--peach);border-radius:999px 999px 0 0;padding:9px;box-shadow:0 6px 0 #d8a77f}
@@ -143,14 +143,14 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
 #openD.gbtn{position:absolute;left:24%;right:auto;bottom:auto;width:52%;top:85%;height:12.6%;transform:none;z-index:5;border-radius:999px;border:3px solid #d9b86a;background:linear-gradient(#fff6e6,#f4e1c0);color:#8a1c3a;font:700 clamp(15px,4.8vw,24px) 'Baloo 2',sans-serif;cursor:pointer;box-shadow:0 4px 0 #cda55a;display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;animation:pulse 2s infinite;padding:0}
 .pic{position:relative;margin:14px -22px 0}
 .pic img{display:block;width:100%;-webkit-mask-image:linear-gradient(transparent,#000 9%);mask-image:linear-gradient(transparent,#000 9%)}
-.fin .pic .wb{position:absolute;left:26%;right:26%;width:auto;top:79%;height:14.5%;margin:0;border-radius:999px;display:flex;align-items:center;justify-content:center;border:2px solid #d9b86a;background:linear-gradient(#fff6e6,#f4e1c0);color:#8a1c3a;font-size:16px}
+.fin .pic .wb{position:absolute;left:0;right:0;margin:0 auto;width:max-content;min-width:min(64%,210px);max-width:88%;padding:0 16px;top:79%;height:14.5%;border-radius:999px;display:flex;align-items:center;justify-content:center;border:2px solid #d9b86a;background:linear-gradient(#fff6e6,#f4e1c0);color:#8a1c3a;font-size:clamp(14px,3.8vw,16px)}
 
 /* v3 overrides */
 #gate{background:linear-gradient(#f0dac1,#f3dfc6)}
 .scene{top:25%;width:100%;border:0;border-radius:0;box-shadow:none;overflow:visible;background:none;aspect-ratio:1371/1134}
 .inner{background:none}
 .half{-webkit-mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent)}
-#openD.gbtn{left:25%;width:46%;top:78.5%;height:15%}
+#openD.gbtn{left:0;right:0;margin:0 auto;width:min(74%,250px);top:78.5%;height:14.5%;padding:0 14px}
 .pic{position:relative;margin:8px -22px 0;padding:0 8px 14px;background:radial-gradient(ellipse at 50% 62%,rgba(255,240,200,.95),transparent 68%)}
 .pic img{display:block;width:100%;-webkit-mask-image:none;mask-image:none;filter:drop-shadow(0 10px 8px rgba(120,70,40,.28))}
 
@@ -698,8 +698,11 @@ $("#wishB").onclick=()=>{
    document.body.appendChild(p);burst(25);p.querySelector("#dn").onclick=()=>p.remove()},900)}};
 
 // Reveal
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:.12});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{threshold:0.02,rootMargin:"80px 0px"});
+const revealVisible04=()=>{const vh=window.innerHeight||800;document.querySelectorAll(".rv").forEach(el=>{const r=el.getBoundingClientRect();if(r.top<vh+120)el.classList.add("in");});};
 document.querySelectorAll(".rv").forEach(el=>io.observe(el));
+window.addEventListener("scroll",revealVisible04,{passive:true});
+revealVisible04();
 </script>
 </body>
 </html>
