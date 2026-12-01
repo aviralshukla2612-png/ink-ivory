@@ -29,13 +29,34 @@ const SliderContext = createContext({
   toggleAutoPlay: () => {},
 });
 
+export function resolveTemplate01Slide(payload) {
+  if (!payload || typeof payload !== 'object') return 0;
+  const sec = payload.section || 'hero';
+  if (sec === 'event') {
+    const q = String(payload.eventName || '').toLowerCase();
+    if (q.includes('haldi')) return 3;
+    if (q.includes('mehendi') || q.includes('mehndi')) return 4;
+    if (q.includes('sangeet')) return 5;
+    if (q.includes('wedding') || q.includes('phera') || q.includes('muhurtham')) return 6;
+    if (q.includes('reception')) return 7;
+    const idx = typeof payload.eventIndex === 'number' ? payload.eventIndex : 0;
+    return Math.min(3 + Math.max(0, idx), 7);
+  }
+  if (sec === 'details') return 1;
+  if (sec === 'family') return 8;
+  if (sec === 'venue') return 9;
+  if (sec === 'hero' || sec === 'photo') return 0;
+  return 0;
+}
+
 export const SliderProvider = ({
   children,
   active = true,
   autoAdvance = false,
   autoInterval = 2000,
+  initialSlide = 0,
 }) => {
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [currentSlide, setCurrentSlide] = useState(initialSlide);
   const [isAutoPlaying, setIsAutoPlaying] = useState(autoAdvance);
   const totalSlides = SLIDES.length;
   const isTransitioning = useRef(false);
@@ -87,16 +108,19 @@ export const SliderProvider = ({
     return () => clearInterval(interval);
   }, [active, isAutoPlaying, autoInterval, totalSlides]);
 
-  // Message listener for parent frame controls (Live Demo Modal)
+  // Message listener for parent frame controls (Live Demo Modal & Customizer)
   useEffect(() => {
     const handleMessage = (e) => {
       if (e.data?.action === 'nextSlide') nextSlide();
       if (e.data?.action === 'prevSlide') prevSlide();
       if (e.data?.action === 'toggleAutoPlay') toggleAutoPlay();
+      if (e.data?.type === 'INK_IVORY_FOCUS_SECTION') {
+        goToSlide(resolveTemplate01Slide(e.data.payload));
+      }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [nextSlide, prevSlide, toggleAutoPlay]);
+  }, [nextSlide, prevSlide, toggleAutoPlay, goToSlide]);
 
   // Keyboard navigation (Arrow keys, Space)
   useEffect(() => {

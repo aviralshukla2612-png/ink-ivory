@@ -73,7 +73,13 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
 .cd b{display:block;font:700 24px 'Baloo 2';line-height:1.1}.cd small{font:700 8px 'Baloo 2';letter-spacing:.2em;text-transform:uppercase;opacity:.7}
 
 /* EVENTS */
-.ev{--c:#f2b705;background:var(--paper);border:2px solid var(--line);border-radius:20px;margin:30px 0 0;padding:44px 18px 20px;position:relative;box-shadow:0 8px 0 var(--line)}
+.ev{--c:#f2b705;background:var(--paper);border:2px solid var(--line);border-radius:20px;margin:30px 0 0;padding:44px 18px 20px;position:relative;box-shadow:0 8px 0 var(--line);transition:box-shadow .4s ease,border-color .4s ease}
+.ev.focus-pulse,.couple-photo-wrap.focus-pulse,.card.focus-pulse,.cl.focus-pulse{border-color:#d49a3a!important;box-shadow:0 0 0 4px rgba(229,168,66,.35),0 10px 26px rgba(162,74,106,.22)!important}
+.ev-pic{margin:10px auto 12px;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;border:2px solid #e6cfa6;background:#f9ecda;box-shadow:0 4px 12px rgba(90,58,58,.12)}
+.ev-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.couple-photo-wrap{margin:16px auto 4px;max-width:260px;aspect-ratio:4/5;border-radius:140px 140px 18px 18px;overflow:hidden;border:3px solid #d9b86a;padding:5px;background:#fff;box-shadow:0 8px 22px rgba(120,60,40,.18);transition:box-shadow .4s ease,border-color .4s ease}
+.couple-photo-inner{width:100%;height:100%;border-radius:134px 134px 13px 13px;overflow:hidden;position:relative;background:#f8ead6}
+.couple-photo-inner img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s ease}
 .ev::before{content:"";position:absolute;top:0;left:0;right:0;height:30px;border-radius:18px 18px 0 0;background:conic-gradient(from 90deg at 50% 0,transparent 50%,var(--c) 50%) 0 0/28px 30px,linear-gradient(var(--bg),var(--bg));clip-path:none;opacity:.9}
 .ev h3{font-size:46px;line-height:1;margin:0}
 .ev .tg{font-style:italic;font-size:14px;margin:2px 0 12px}
@@ -211,9 +217,14 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
 </div>
 
 <div id="app">
-  <section><div class="rv card">
+  <section id="letterSection"><div class="rv card">
     <div class="ey" style="color:var(--plum)">॥ Shri Ganeshaya Namah ॥</div>
-    <p style="margin:10px 0 12px"><b>Dear family &amp; friends,</b><br>Together with our families, we invite you to celebrate our wedding. Open the doors of our little paper palace, and come fill it with your blessings.</p>
+    <div class="couple-photo-wrap" id="couplePhotoWrap">
+      <div class="couple-photo-inner">
+        <img id="couplePhotoImg" alt="The couple" src="/images/templates/udaipur-palace-wedding-card.jpg" />
+      </div>
+    </div>
+    <p id="letterMsg" style="margin:10px 0 12px"><b>Dear family &amp; friends,</b><br>Together with our families, we invite you to celebrate our wedding. Open the doors of our little paper palace, and come fill it with your blessings.</p>
     <span class="sc" id="lN1"></span><small id="lP1"></small>
     <div class="ey" style="margin:4px 0">Weds</div>
     <span class="sc" id="lN2"></span><small id="lP2"></small>
@@ -225,8 +236,9 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
     <div class="board" id="board"></div><div id="mmsg"></div>
   </section>
 
-  <section class="cl" style="margin:0;padding-left:22px;padding-right:22px">
+  <section id="celebrationsSection" class="cl" style="margin:0;padding-left:22px;padding-right:22px">
     <div class="ey">The Celebrations</div><h2 class="sc">Join us for</h2><div class="scr" id="cs" style="margin:10px 0 0"><div></div></div><div class="cd" id="cd"></div>
+    <div id="mainVenueLine" style="margin-top:10px;font-size:13px;font-weight:600;color:#7a3e4d"></div>
   </section>
 
   <section style="padding-top:10px"><div id="events"></div></section>
@@ -261,19 +273,128 @@ const C={
  ]
 };
 
+const DEFAULT_EV_PHOTOS = [
+  "/template-01/event-haldi.jpg",
+  "/template-01/event-mehendi.jpg",
+  "/template-01/event-sangeet.jpg",
+  "/template-01/event-wedding.jpg",
+  "/template-01/event-reception.jpg"
+];
+const EVENT_COLORS = ["#f2b705", "#6fae6a", "#b36bc4", "#d9506f", "#c98b32"];
+C.photoUrl = "/images/templates/udaipur-palace-wedding-card.jpg";
+C.photoFit = "cover";
+C.photoPosX = 50;
+C.photoPosY = 50;
+C.photoScale = 1;
+C.mainDate = "Saturday, 13 March 2027";
+C.mainTime = "6:30 PM Onwards";
+C.mainVenue = "The Grand Mahal, City Palace Road";
+C.mainCity = "Udaipur, Rajasthan";
+C.message = "";
+const revealedScratchIdx = new Set();
+
 // Dynamic Synchronization & URL Query Parameters
 const urlParams = new URLSearchParams(window.location.search);
 let audioSrc = urlParams.get('audioSource') || '/audio/mangal-rang.mp3';
 let audioStart = Number(urlParams.get('audioStart')) || 0;
 
+function pickDefaultEvPhoto(nameOrIcon, idx) {
+  const s = String(nameOrIcon || '').toLowerCase();
+  if (s.includes('haldi')) return '/template-01/event-haldi.jpg';
+  if (s.includes('mehendi') || s.includes('mehndi')) return '/template-01/event-mehendi.jpg';
+  if (s.includes('sangeet')) return '/template-01/event-sangeet.jpg';
+  if (s.includes('reception')) return '/template-01/event-reception.jpg';
+  if (s.includes('wedding') || s.includes('muhurtham') || s.includes('pheras')) return '/template-01/event-wedding.jpg';
+  return DEFAULT_EV_PHOTOS[idx] || '/images/templates/udaipur-palace-wedding-card.jpg';
+}
+
+function parseEventDate(dateStr, timeStr, fallbackIso) {
+  const combined = `${dateStr || ''} ${timeStr || ''}`.trim();
+  const cleaned = combined.replace(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s*/i, '').replace(/\bonwards\b/i, '').trim();
+  let d = cleaned ? new Date(cleaned) : new Date(fallbackIso || Date.now());
+  if (isNaN(d.getTime()) && dateStr) {
+    const cleanDateOnly = String(dateStr).replace(/^(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s*/i, '').trim();
+    d = new Date(cleanDateOnly);
+  }
+  if (isNaN(d.getTime())) {
+    d = new Date(fallbackIso || '2027-03-13T18:30');
+  }
+  return d;
+}
+
+function applyPayload(p) {
+  if (!p || typeof p !== 'object') return;
+  if (p.names) {
+    const parts = String(p.names).split(/&|\band\b/i).map(s => s.trim());
+    if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
+    else if (parts[0]) { C.bride = parts[0]; }
+  }
+  if (p.groom) C.groom = p.groom;
+  if (p.bride) C.bride = p.bride;
+  if (p.groomParents) C.groomP = p.groomParents;
+  if (p.brideParents) C.brideP = p.brideParents;
+  if (p.family || p.host) C.family = p.family || p.host;
+  if (p.whatsapp || p.rsvp) C.whatsapp = String(p.whatsapp || p.rsvp).replace(/[^\d+]/g, '') || C.whatsapp;
+  if (p.message !== undefined) C.message = p.message;
+  if (p.date) C.mainDate = p.date;
+  if (p.time) C.mainTime = p.time;
+  if (p.venue) C.mainVenue = p.venue;
+  if (p.city) C.mainCity = p.city;
+  if (p.photoUrl && !String(p.photoUrl).startsWith('blob:')) C.photoUrl = p.photoUrl;
+  if (p.photoFit) C.photoFit = p.photoFit;
+  if (p.photoPositionX !== undefined) C.photoPosX = Number(p.photoPositionX);
+  if (p.photoPosX !== undefined) C.photoPosX = Number(p.photoPosX);
+  if (p.photoPositionY !== undefined) C.photoPosY = Number(p.photoPositionY);
+  if (p.photoPosY !== undefined) C.photoPosY = Number(p.photoPosY);
+  if (p.photoScale !== undefined) C.photoScale = Number(p.photoScale);
+  if (Array.isArray(p.events) && p.events.length > 0) {
+    C.events = p.events.map((ev, idx) => {
+      const prev = C.events[idx] || C.events[C.events.length - 1] || {};
+      const dateStr = ev.date || ev.when || C.mainDate;
+      const timeStr = ev.time || prev.displayTime || '11:00 AM';
+      const venueStr = ev.venue || ev.where || prev.v || C.mainVenue;
+      const evPhoto = ev.photo || p[`evPhoto${idx + 1}`] || prev.photo || pickDefaultEvPhoto(`${ev.icon || ''} ${ev.name || ''}`, idx);
+      return {
+        n: ev.name || prev.n || `Function ${idx + 1}`,
+        tag: ev.description || ev.tag || prev.tag || 'With joy & celebration',
+        d: ev.isoDate || prev.d || '2027-03-13T18:30',
+        displayDate: dateStr,
+        displayTime: timeStr,
+        wear: ev.wear || prev.wear || 'Festive Royal Attire',
+        v: venueStr,
+        a: ev.city || prev.a || C.mainCity || 'Udaipur, Rajasthan',
+        c: prev.c || EVENT_COLORS[idx % EVENT_COLORS.length],
+        photo: evPhoto,
+        map: `https://maps.google.com/?q=${encodeURIComponent(`${venueStr} ${C.mainCity || ''}`.trim())}`
+      };
+    });
+  } else {
+    C.events = C.events.map((ev, idx) => {
+      const overridePhoto = p[`evPhoto${idx + 1}`];
+      return overridePhoto ? { ...ev, photo: overridePhoto } : ev;
+    });
+    if (C.events.length > 0) {
+      const last = C.events[C.events.length - 1];
+      if (p.date) last.displayDate = p.date;
+      if (p.time) last.displayTime = p.time;
+      if (p.venue) last.v = p.venue;
+      if (p.city) last.a = p.city;
+    }
+  }
+  if (p.audioSource && p.audioSource !== audioSrc) {
+    audioSrc = p.audioSource;
+    if (audioEl) {
+      audioEl.src = audioSrc;
+      audioEl.currentTime = Number(p.audioStartTime) || 0;
+      audioEl.play().catch(() => {});
+    }
+  }
+}
+
 if (urlParams.get('names')) {
   const parts = urlParams.get('names').split(/&|\band\b/i).map(s => s.trim());
-  if (parts.length >= 2) {
-    C.bride = parts[0];
-    C.groom = parts[1];
-  } else if (parts[0]) {
-    C.bride = parts[0];
-  }
+  if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
+  else if (parts[0]) { C.bride = parts[0]; }
 }
 if (urlParams.get('groom')) C.groom = urlParams.get('groom');
 if (urlParams.get('bride')) C.bride = urlParams.get('bride');
@@ -281,27 +402,25 @@ if (urlParams.get('groomParents')) C.groomP = urlParams.get('groomParents');
 if (urlParams.get('brideParents')) C.brideP = urlParams.get('brideParents');
 if (urlParams.get('family')) C.family = urlParams.get('family');
 if (urlParams.get('whatsapp')) C.whatsapp = urlParams.get('whatsapp');
-if (urlParams.get('venue') && C.events && C.events.length > 0) {
-  C.events[C.events.length - 1].v = urlParams.get('venue');
-}
-if (urlParams.get('city') && C.events && C.events.length > 0) {
-  C.events[C.events.length - 1].a = urlParams.get('city');
+if (urlParams.get('date')) C.mainDate = urlParams.get('date');
+if (urlParams.get('time')) C.mainTime = urlParams.get('time');
+if (urlParams.get('venue')) { C.mainVenue = urlParams.get('venue'); if (C.events.length) C.events[C.events.length - 1].v = C.mainVenue; }
+if (urlParams.get('city')) { C.mainCity = urlParams.get('city'); if (C.events.length) C.events[C.events.length - 1].a = C.mainCity; }
+if (urlParams.get('photoUrl')) C.photoUrl = urlParams.get('photoUrl');
+if (urlParams.get('photoFit')) C.photoFit = urlParams.get('photoFit');
+if (urlParams.get('photoPosX') || urlParams.get('photoPositionX')) C.photoPosX = Number(urlParams.get('photoPosX') || urlParams.get('photoPositionX'));
+if (urlParams.get('photoPosY') || urlParams.get('photoPositionY')) C.photoPosY = Number(urlParams.get('photoPosY') || urlParams.get('photoPositionY'));
+if (urlParams.get('photoScale')) C.photoScale = Number(urlParams.get('photoScale'));
+for (let i = 1; i <= 8; i++) {
+  const evP = urlParams.get(`evPhoto${i}`);
+  if (evP && C.events[i - 1]) C.events[i - 1].photo = evP;
 }
 
 try {
   const stored = sessionStorage.getItem('youaremine_custom_template-04') || sessionStorage.getItem('ink_ivory_custom_template-04');
   if (stored) {
     const p = JSON.parse(stored);
-    if (p.names) {
-      const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
-      if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
-      else { C.bride = p.names; }
-    }
-    if (p.groom) C.groom = p.groom;
-    if (p.bride) C.bride = p.bride;
-    if (p.groomParents) C.groomP = p.groomParents;
-    if (p.brideParents) C.brideP = p.brideParents;
-    if (p.family || p.host) C.family = p.family || p.host;
+    applyPayload(p);
     if (p.audioSource) audioSrc = p.audioSource;
     if (p.audioStartTime) audioStart = Number(p.audioStartTime);
   }
@@ -345,45 +464,118 @@ function updateDOM() {
   const lP2 = document.querySelector('#lP2'); if (lP2) lP2.innerHTML = C.groomP;
   const lF = document.querySelector('#lF'); if (lF) lF.innerHTML = C.family;
   const fN = document.querySelector('#fN'); if (fN) fN.innerHTML = full;
+  const lMsg = document.querySelector('#letterMsg');
+  if (lMsg && C.message) {
+    lMsg.innerHTML = `<b>Dear family &amp; friends,</b><br>${C.message}`;
+  }
+  const cImg = document.querySelector('#couplePhotoImg');
+  if (cImg) {
+    if (C.photoUrl && cImg.getAttribute('src') !== C.photoUrl) cImg.src = C.photoUrl;
+    cImg.style.objectFit = C.photoFit || 'cover';
+    cImg.style.objectPosition = `${C.photoPosX ?? 50}% ${C.photoPosY ?? 50}%`;
+    cImg.style.transform = `scale(${C.photoScale ?? 1})`;
+  }
   const gDate = document.querySelector('#gDate');
-  if (gDate && C.events && C.events.length > 0) {
-    const wed = C.events[C.events.length - 1];
-    const d = new Date(wed.d);
-    if (!isNaN(d.getTime())) {
-      const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-      gDate.textContent = `${dayNames[d.getDay()]}, ${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()}`;
-    }
+  if (gDate) {
+    gDate.textContent = C.mainDate || 'Saturday, 13 March 2027';
+  }
+  const csDiv = document.querySelector('#cs div');
+  if (csDiv) {
+    csDiv.textContent = `${C.mainDate || 'Saturday, 13 March 2027'}${C.mainTime ? ' · ' + C.mainTime : ''}`;
   }
   const gVenue = document.querySelector('#gVenue');
-  if (gVenue && C.events && C.events.length > 0) {
-    const wed = C.events[C.events.length - 1];
-    const city = wed.a.split(',').pop()?.trim() || 'Udaipur';
-    gVenue.textContent = `${wed.v} • ${city}`;
+  if (gVenue) {
+    const city = C.mainCity ? C.mainCity.split(',')[0].trim() : 'Udaipur';
+    gVenue.textContent = `${C.mainVenue || 'The Grand Mahal'} • ${city}`;
+  }
+  const mainVenueLine = document.querySelector('#mainVenueLine');
+  if (mainVenueLine) {
+    mainVenueLine.textContent = `${C.mainVenue || ''}${C.mainCity ? ' • ' + C.mainCity : ''}`;
+  }
+  if (typeof renderEvents === 'function') {
+    renderEvents();
+  }
+}
+
+function dismissGateImmediate() {
+  const g = document.getElementById('gate');
+  if (g) {
+    g.style.pointerEvents = 'none';
+    g.classList.add('open', 'up');
+    document.body.classList.remove('lock');
+    setTimeout(() => { if (g && g.parentNode) g.remove(); }, 650);
+  } else {
+    document.body.classList.remove('lock');
+  }
+  document.querySelectorAll('.rv').forEach(el => el.classList.add('in'));
+}
+
+function pulseFocus(el) {
+  if (!el) return;
+  el.classList.remove('focus-pulse');
+  void el.offsetWidth;
+  el.classList.add('focus-pulse');
+  setTimeout(() => el.classList.remove('focus-pulse'), 1800);
+}
+
+function revealScratchCard(box) {
+  if (!box) return;
+  box.classList.add('ok');
+  const cv = box.querySelector('canvas');
+  if (cv) {
+    cv.style.opacity = '0';
+    setTimeout(() => { if (cv.parentNode) cv.remove(); }, 350);
+  }
+  const evCard = box.closest('.ev');
+  if (evCard) {
+    const gGrid = evCard.querySelector('.cal .g');
+    if (gGrid) {
+      const targetDayEl = gGrid.querySelector(`i[data-d="${gGrid.dataset.targetDay}"]`);
+      if (targetDayEl) targetDayEl.classList.add('on');
+    }
+  }
+}
+
+function focusSection(payload) {
+  if (!payload || typeof payload !== 'object') return;
+  dismissGateImmediate();
+  const section = payload.section || 'hero';
+  let target = null;
+  if (section === 'event') {
+    let idx = typeof payload.eventIndex === 'number' ? payload.eventIndex : -1;
+    if (idx < 0 && payload.eventName && Array.isArray(C.events)) {
+      const q = String(payload.eventName).toLowerCase();
+      idx = C.events.findIndex(ev => String(ev.n || '').toLowerCase().includes(q));
+    }
+    if (idx < 0) idx = 0;
+    revealedScratchIdx.add(idx);
+    target = document.getElementById(`ev-${idx}`);
+    if (target) {
+      target.classList.add('in');
+      revealScratchCard(target.querySelector('.scr'));
+    }
+  } else if (section === 'photo') {
+    target = document.getElementById('couplePhotoWrap') || document.getElementById('letterSection');
+  } else if (section === 'details') {
+    target = document.getElementById('celebrationsSection');
+  } else if (section === 'hero' || section === 'family') {
+    target = document.getElementById('letterSection');
+  }
+  if (target) {
+    setTimeout(() => {
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      pulseFocus(target);
+    }, 80);
   }
 }
 
 window.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
-    const p = e.data.payload;
-    if (p.names) {
-      const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
-      if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
-      else { C.bride = p.names; }
-    }
-    if (p.groom) C.groom = p.groom;
-    if (p.bride) C.bride = p.bride;
-    if (p.groomParents) C.groomP = p.groomParents;
-    if (p.brideParents) C.brideP = p.brideParents;
-    if (p.family || p.host) C.family = p.family || p.host;
-    if (p.audioSource && p.audioSource !== audioSrc) {
-      audioSrc = p.audioSource;
-      if (audioEl) {
-        audioEl.src = audioSrc;
-        audioEl.currentTime = Number(p.audioStartTime) || 0;
-        audioEl.play().catch(() => {});
-      }
-    }
+  if (!e.data) return;
+  if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
+    applyPayload(e.data.payload);
     updateDOM();
+  } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+    focusSection(e.data.payload);
   }
 });
 
@@ -394,7 +586,17 @@ function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");setT
 function petal(){const p=document.createElement("div");p.className="pt";p.textContent=["🌸","🌼","🌺"][Math.random()*3|0];p.style.left=Math.random()*100+"vw";p.style.fontSize=12+Math.random()*12+"px";p.style.animationDuration=4+Math.random()*4+"s";document.body.appendChild(p);setTimeout(()=>p.remove(),8500)}
 function burst(n){for(let i=0;i<n;i++)setTimeout(petal,i*90)}
 
+
+try {
+  const urlP = new URLSearchParams(window.location.search);
+  if (urlP.get('pure') === 'true' || urlP.get('gate') === 'open') {
+    const g = document.getElementById('gate');
+    if (g) g.remove();
+    document.body.classList.remove('lock');
+  }
+} catch(e) {}
 // Gate
+
 $("#openD").onclick=()=>{
   $("#gate").classList.add("open");toast("The royal palace doors open ✨");
   setTimeout(()=>toast("✨ Welcome to our royal palace celebration!"),3000);
@@ -409,32 +611,49 @@ function spark(el){const r=el.getBoundingClientRect();for(let i=0;i<8;i++){const
 document.querySelectorAll(".slot").forEach(s=>s.querySelector(".tp").onclick=()=>{s.classList.add("pop");spark(s);if(++popped==P.length){$("#mmsg").innerHTML="🏰 <b>The Grand Udaipur Palace is blessed &amp; ready for our celebration!</b>";$("#board").classList.add("done");burst(25)}});
 
 // Countdown
-const T0=new Date(C.events[0].d);
-function tick(){let d=Math.max(0,T0-new Date());const v=[["Days",d/864e5],["Hrs",d/36e5%24],["Min",d/6e4%60],["Sec",d/1e3%60]];
+function tick(){const targetDate=parseEventDate(C.mainDate,C.mainTime,C.events[0]&&C.events[0].d);let d=Math.max(0,targetDate-new Date());const v=[["Days",d/864e5],["Hrs",d/36e5%24],["Min",d/6e4%60],["Sec",d/1e3%60]];
  $("#cd").innerHTML=v.map(([l,n])=>`<div><b>${Math.floor(n)}</b><small>${l}</small></div>`).join("")}
 tick();setInterval(tick,1000);
 
 // Events
-const pad=n=>String(n).padStart(2,"0");
+function pad(n){return String(n).padStart(2,"0");}
 function cal(d){const y=d.getFullYear(),m=d.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate();
  let h=`<b>${M[m]} ${y}</b><div class="g" data-target-day="${d.getDate()}">`+"SMTWTFS".split("").map(x=>`<i>${x}</i>`).join("")+"<i></i>".repeat(f);
  for(let i=1;i<=n;i++)h+=`<i data-d="${i}">${i}</i>`;return h+"</div>"}
-$("#events").innerHTML=C.events.map(e=>{const d=new Date(e.d),end=new Date(+d+36e5*3);
- const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";
- const h=d.getHours()%12||12,ap=d.getHours()<12?"am":"pm";
- return `<div class="ev rv" style="--c:${e.c}"><h3 class="sc">${e.n}</h3><div class="tg">${e.tag}</div>
- <div class="scr"><div>${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()} · ${h}:${pad(d.getMinutes())} ${ap}</div><canvas></canvas></div>
- <div class="wear">Wear: <b>${e.wear}</b></div>
- <div class="ven"><b>${e.v}</b><br>${e.a}<br><a target="_blank" rel="noopener" href="${e.map}">📍 Find the way</a></div>
- <div class="cal">${cal(d)}</div>
- <a class="sv" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.n+" – "+C.bride+" & "+C.groom)}&dates=${f(d)}/${f(end)}&location=${encodeURIComponent(e.v+", "+e.a)}">📅 Save the date</a></div>`}).join("");
+function renderEvents(){
+  const gateRemoved=!document.getElementById("gate");
+  const container=$("#events");
+  if(!container)return;
+  container.innerHTML=C.events.map((e,idx)=>{
+    const d=parseEventDate(e.displayDate,e.displayTime,e.d);
+    const end=new Date(+d+36e5*3);
+    const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+"T"+pad(x.getHours())+pad(x.getMinutes())+"00";
+    const h=d.getHours()%12||12,ap=d.getHours()<12?"am":"pm";
+    const whenText=e.displayDate
+      ? `${e.displayDate}${e.displayTime ? ' · ' + e.displayTime : ''}`
+      : `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()} · ${h}:${pad(d.getMinutes())} ${ap}`;
+    const imgSrc=e.photo||pickDefaultEvPhoto(e.n,idx);
+    const isOk=revealedScratchIdx.has(idx);
+    return `<div id="ev-${idx}" class="ev rv${gateRemoved?' in':''}" style="--c:${e.c}"><h3 class="sc">${e.n}</h3><div class="tg">${e.tag}</div>
+    <div class="ev-pic"><img src="${imgSrc}" alt="${e.n}"></div>
+    <div class="scr${isOk?' ok':''}" data-ev-idx="${idx}"><div>${whenText}</div>${isOk?'':'<canvas></canvas>'}</div>
+    <div class="wear">Wear: <b>${e.wear}</b></div>
+    <div class="ven"><b>${e.v}</b><br>${e.a}<br><a target="_blank" rel="noopener" href="${e.map}">📍 Find the way</a></div>
+    <div class="cal">${cal(d)}</div>
+    <a class="sv" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.n+" – "+C.bride+" & "+C.groom)}&dates=${f(d)}/${f(end)}&location=${encodeURIComponent(e.v+", "+e.a)}">📅 Save the date</a></div>`;
+  }).join("");
+  if(typeof observeScratchers==="function")observeScratchers();
+  if(gateRemoved){document.querySelectorAll("#events .rv").forEach(el=>el.classList.add("in"))}
+}
+renderEvents();
 
 // Scratch cards
-const fd=new Date(C.events[0].d);$("#cs div").textContent=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][fd.getDay()]+", "+fd.getDate()+" "+M[fd.getMonth()]+" "+fd.getFullYear();
+const fd=parseEventDate(C.mainDate,C.mainTime,C.events[0].d);
+if($("#cs div")&&!$("#cs div").textContent){$("#cs div").textContent=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][fd.getDay()]+", "+fd.getDate()+" "+M[fd.getMonth()]+" "+fd.getFullYear()}
 function initScr(box){
- if(box.dataset.i)return;box.dataset.i=1;
+ if(box.dataset.i||box.classList.contains("ok"))return;box.dataset.i=1;
  let cv=box.querySelector("canvas");if(!cv){cv=document.createElement("canvas");box.appendChild(cv)}
- const w=cv.width=box.clientWidth,h=cv.height=box.clientHeight,x=cv.getContext("2d");
+ const w=cv.width=box.clientWidth||280,h=cv.height=box.clientHeight||72,x=cv.getContext("2d");
  const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#f2c66b");g.addColorStop(.35,"#fff0b8");g.addColorStop(.65,"#e6b04f");g.addColorStop(1,"#f9e08f");
  x.fillStyle=g;x.fillRect(0,0,w,h);
  for(let i=0;i<60;i++){x.fillStyle="rgba(255,255,255,"+Math.random()*.6+")";x.fillRect(Math.random()*w,Math.random()*h,2,2)}
@@ -442,6 +661,7 @@ function initScr(box){
  let down=false,n=0;
  const sc=e=>{if(!down)return;const r=cv.getBoundingClientRect();x.globalCompositeOperation="destination-out";x.beginPath();x.arc((e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height,18,0,7);x.fill();
   if(++n%10==0){const d=x.getImageData(0,0,w,h).data;let c=0,t=0;for(let i=3;i<d.length;i+=64){t++;if(!d[i])c++}if(c/t>.4){
+    if(box.dataset.evIdx!==undefined)revealedScratchIdx.add(Number(box.dataset.evIdx));
     cv.style.opacity=0;box.classList.add("ok");setTimeout(()=>cv.remove(),900);burst(8);
     const evCard=box.closest(".ev");
     if(evCard){
@@ -457,8 +677,11 @@ function initScr(box){
   }}};
  cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);sc(e)};cv.onpointermove=sc;cv.onpointerup=cv.onpointercancel=()=>down=false;
 }
-const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){initScr(e.target);so.unobserve(e.target)}}),{threshold:.2});
-document.querySelectorAll(".scr").forEach(b=>so.observe(b));
+function observeScratchers(){
+  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){initScr(e.target);so.unobserve(e.target)}}),{threshold:.1});
+  document.querySelectorAll(".scr:not(.ok)").forEach(b=>so.observe(b));
+}
+observeScratchers();
 
 // Garland
 const gb=$("#gb"),COL=["#f4a63a","#e9567a","#ffffff","#c58be0","#f68fa6","#f2c94c","#ff7a59"],NS=7;let gd=0;

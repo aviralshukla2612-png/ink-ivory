@@ -59,7 +59,20 @@ export default function ValentinePage() {
         const pUrl = urlParams.get('photoUrl');
         setData((prev) => ({
           ...prev,
-          story: prev.story?.map((st, i) => (i === 0 ? { ...st, image: pUrl } : st)) || prev.story,
+          couplePhoto: pUrl,
+        }));
+      }
+      const posX = urlParams.get('photoPosX') || urlParams.get('photoPositionX');
+      const posY = urlParams.get('photoPosY') || urlParams.get('photoPositionY');
+      const fit = urlParams.get('photoFit');
+      const scale = urlParams.get('photoScale');
+      if (posX || posY || fit || scale) {
+        setData((prev) => ({
+          ...prev,
+          ...(posX ? { photoPositionX: Number(posX) } : {}),
+          ...(posY ? { photoPositionY: Number(posY) } : {}),
+          ...(fit ? { photoFit: fit } : {}),
+          ...(scale ? { photoScale: Number(scale) } : {}),
         }));
       }
       // Check stored custom values
@@ -86,14 +99,28 @@ export default function ValentinePage() {
             if (parsed.headline && next.proposal) next.proposal.heading = parsed.headline;
             if (parsed.message && next.proposal) next.proposal.subheading = parsed.message;
             if (parsed.letterMessage && next.letter) next.letter.paragraphs = [parsed.letterMessage];
+            if (parsed.photoUrl && !String(parsed.photoUrl).startsWith('blob:')) next.couplePhoto = parsed.photoUrl;
+            if (parsed.photoFit) next.photoFit = parsed.photoFit;
+            if (parsed.photoPositionX !== undefined) next.photoPositionX = Number(parsed.photoPositionX);
+            if (parsed.photoPositionY !== undefined) next.photoPositionY = Number(parsed.photoPositionY);
+            if (parsed.photoScale !== undefined) next.photoScale = Number(parsed.photoScale);
             if (parsed.story && Array.isArray(parsed.story) && next.story) {
-              parsed.story.forEach((st, idx) => {
-                if (next.story[idx]) {
-                  if (st.title) next.story[idx].title = st.title;
-                  if (st.date) next.story[idx].date = st.date;
-                  if (st.description) next.story[idx].description = st.description;
-                }
+              next.story = next.story.map((st, idx) => {
+                const incoming = parsed.story[idx] || {};
+                const imgOverride = incoming.image || parsed[`storyImg${idx + 1}`];
+                return {
+                  ...st,
+                  ...(incoming.title ? { title: incoming.title } : {}),
+                  ...(incoming.date ? { date: incoming.date } : {}),
+                  ...(incoming.description ? { description: incoming.description } : {}),
+                  ...(imgOverride ? { image: imgOverride } : {}),
+                };
               });
+            }
+            if (next.gallery) {
+              next.gallery = next.gallery.map((g, idx) =>
+                parsed[`galleryImg${idx + 1}`] ? { ...g, image: parsed[`galleryImg${idx + 1}`] } : g
+              );
             }
             return next;
           });
@@ -117,6 +144,26 @@ export default function ValentinePage() {
   useEffect(() => {
     const handleMessage = (e) => {
       if (!e.data) return;
+      if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+        const payload = e.data.payload || {};
+        setShowOpening(false);
+        const sec = payload.section || 'hero';
+        setTimeout(() => {
+          let targetId = 'proposal-hero';
+          if (sec === 'story') {
+            targetId = `story-${typeof payload.itemIndex === 'number' ? payload.itemIndex : 0}`;
+          } else if (sec === 'gallery') {
+            targetId = `gallery-${typeof payload.itemIndex === 'number' ? payload.itemIndex : 0}`;
+          } else if (sec === 'letter') {
+            targetId = 'love-letter';
+          } else if (sec === 'photo') {
+            targetId = 'valentineHeroPhoto';
+          }
+          const el = document.getElementById(targetId) || document.getElementById('proposal-hero');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+        return;
+      }
       if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
         const p = e.data.payload || {};
         setData((prev) => {
@@ -144,16 +191,35 @@ export default function ValentinePage() {
             if (updated.letter) updated.letter.date = p.date;
             if (updated.story && updated.story[4]) updated.story[4].date = p.date;
           }
-          if (p.photoUrl && updated.story) {
-            updated.story[0].image = p.photoUrl;
+          if (p.photoUrl && !String(p.photoUrl).startsWith('blob:')) {
+            updated.couplePhoto = p.photoUrl;
           }
+          if (p.photoFit) updated.photoFit = p.photoFit;
+          if (p.photoPositionX !== undefined) updated.photoPositionX = Number(p.photoPositionX);
+          if (p.photoPositionY !== undefined) updated.photoPositionY = Number(p.photoPositionY);
+          if (p.photoScale !== undefined) updated.photoScale = Number(p.photoScale);
           if (p.story && Array.isArray(p.story) && updated.story) {
-            p.story.forEach((st, idx) => {
-              if (updated.story[idx]) {
-                if (st.title) updated.story[idx].title = st.title;
-                if (st.date) updated.story[idx].date = st.date;
-                if (st.description) updated.story[idx].description = st.description;
-              }
+            updated.story = updated.story.map((st, idx) => {
+              const incoming = p.story[idx] || {};
+              const hasExplicitImg = incoming.image !== undefined || p[`storyImg${idx + 1}`] !== undefined;
+              const imgVal = incoming.image !== undefined ? incoming.image : p[`storyImg${idx + 1}`];
+              const fallbackImg = valentineData.story?.[idx]?.image || st.image;
+              return {
+                ...st,
+                ...(incoming.title ? { title: incoming.title } : {}),
+                ...(incoming.date ? { date: incoming.date } : {}),
+                ...(incoming.description ? { description: incoming.description } : {}),
+                ...(hasExplicitImg ? { image: imgVal || fallbackImg } : {}),
+              };
+            });
+          }
+          if (updated.gallery) {
+            updated.gallery = updated.gallery.map((g, idx) => {
+              if (p[`galleryImg${idx + 1}`] === undefined) return g;
+              return {
+                ...g,
+                image: p[`galleryImg${idx + 1}`] || valentineData.gallery?.[idx]?.image || g.image,
+              };
             });
           }
           if (p.audioSource && audioRef.current) {

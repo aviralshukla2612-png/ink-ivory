@@ -58,6 +58,12 @@ export default function DatePlannerPage() {
     const customDate = params.get("date");
     const customTime = params.get("time");
     const customVenue = params.get("venue");
+    const qPhotoUrl = params.get("photoUrl");
+    const qVenuePhoto = params.get("venuePhoto");
+    const qPhotoFit = params.get("photoFit");
+    const qPhotoPosX = params.get("photoPosX") || params.get("photoPositionX");
+    const qPhotoPosY = params.get("photoPosY") || params.get("photoPositionY");
+    const qPhotoScale = params.get("photoScale");
 
     if (customDate) {
       setPlannerState((prev) => ({ ...prev, date: customDate }));
@@ -69,10 +75,12 @@ export default function DatePlannerPage() {
       setPlannerState((prev) => ({ ...prev, location: customVenue }));
     }
 
+    let storedData = {};
     try {
       const stored = sessionStorage.getItem("ink_ivory_custom_date-planner");
       if (stored) {
         const parsed = JSON.parse(stored);
+        storedData = parsed;
         if (parsed.date) setPlannerState((prev) => ({ ...prev, date: parsed.date }));
         if (parsed.time) setPlannerState((prev) => ({ ...prev, timeSlot: parsed.time }));
         if (parsed.venue) setPlannerState((prev) => ({ ...prev, location: parsed.venue }));
@@ -91,19 +99,40 @@ export default function DatePlannerPage() {
       ...prev,
       recipientName: rName || prev.recipientName,
       senderName: sName || prev.senderName,
-      heading: heading || prev.heading,
-      description: description || prev.description,
-      eyebrow: eyebrow || prev.eyebrow,
+      heading: heading || storedData.headline || prev.heading,
+      description: description || storedData.message || prev.description,
+      eyebrow: eyebrow || storedData.eyebrow || prev.eyebrow,
+      photoUrl: qPhotoUrl || (!String(storedData.photoUrl || "").startsWith("blob:") ? storedData.photoUrl : "") || prev.photoUrl,
+      venuePhoto: qVenuePhoto || storedData.venuePhoto || prev.venuePhoto,
+      photoFit: qPhotoFit || storedData.photoFit || prev.photoFit,
+      photoPositionX: qPhotoPosX ? Number(qPhotoPosX) : (storedData.photoPositionX ?? prev.photoPositionX),
+      photoPositionY: qPhotoPosY ? Number(qPhotoPosY) : (storedData.photoPositionY ?? prev.photoPositionY),
+      photoScale: qPhotoScale ? Number(qPhotoScale) : (storedData.photoScale ?? prev.photoScale),
       music: {
         ...prev.music,
-        src: songUrl || prev.music?.src,
+        src: songUrl || storedData.audioSource || prev.music?.src,
       },
     }));
   }, []);
 
-  // Listen to postMessage for live updates from /customize studio
+  // Listen to postMessage for live updates & section focusing from /customize studio
   useEffect(() => {
     const handleMessage = (event) => {
+      if (event.data?.type === "INK_IVORY_FOCUS_SECTION" && event.data?.payload) {
+        setShowOpening(false);
+        const sec = event.data.payload.section || "hero";
+        setTimeout(() => {
+          const id =
+            sec === "photo"
+              ? "datePlannerHeroPhoto"
+              : sec === "letter" || sec === "details"
+                ? "hero"
+                : "hero";
+          const el = document.getElementById(id) || document.getElementById("hero");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 80);
+        return;
+      }
       if (event.data?.type === "INK_IVORY_CUSTOM_UPDATE" && event.data?.payload) {
         const payload = event.data.payload;
 
@@ -135,6 +164,15 @@ export default function DatePlannerPage() {
           heading: payload.heading || payload.headline || prev.heading,
           description: payload.description || payload.message || prev.description,
           eyebrow: payload.eyebrow || prev.eyebrow,
+          photoUrl:
+            payload.photoUrl !== undefined && !String(payload.photoUrl).startsWith("blob:")
+              ? payload.photoUrl
+              : prev.photoUrl,
+          venuePhoto: payload.venuePhoto !== undefined ? payload.venuePhoto : prev.venuePhoto,
+          photoFit: payload.photoFit || prev.photoFit,
+          photoPositionX: payload.photoPositionX !== undefined ? Number(payload.photoPositionX) : prev.photoPositionX,
+          photoPositionY: payload.photoPositionY !== undefined ? Number(payload.photoPositionY) : prev.photoPositionY,
+          photoScale: payload.photoScale !== undefined ? Number(payload.photoScale) : prev.photoScale,
           music: {
             ...prev.music,
             src: newSongUrl || prev.music?.src,
@@ -294,6 +332,12 @@ export default function DatePlannerPage() {
           heading={data.heading}
           eyebrow={data.eyebrow}
           description={data.description}
+          photoUrl={data.photoUrl}
+          venuePhoto={data.venuePhoto}
+          photoFit={data.photoFit}
+          photoPositionX={data.photoPositionX}
+          photoPositionY={data.photoPositionY}
+          photoScale={data.photoScale}
           onStartPlanning={handleStartPlanning}
         />
 

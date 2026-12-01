@@ -143,11 +143,15 @@ export default function BirthdayPage() {
           if (parsed.photoFit && next.hero) next.hero.photoFit = parsed.photoFit;
           if (parsed.photoScale !== undefined && next.hero) next.hero.photoScale = parsed.photoScale;
           if (parsed.memories && Array.isArray(parsed.memories) && next.memories) {
-            parsed.memories.forEach((m, idx) => {
-              if (next.memories[idx]) {
-                if (m.date) next.memories[idx].date = m.date;
-                if (m.caption) next.memories[idx].caption = m.caption;
-              }
+            next.memories = next.memories.map((mem, idx) => {
+              const incoming = parsed.memories[idx] || {};
+              const imgOverride = incoming.image || parsed[`memPhoto${idx + 1}`];
+              return {
+                ...mem,
+                ...(incoming.date ? { date: incoming.date } : {}),
+                ...(incoming.caption ? { caption: incoming.caption } : {}),
+                ...(imgOverride ? { image: imgOverride } : {}),
+              };
             });
           }
           return next;
@@ -175,7 +179,26 @@ export default function BirthdayPage() {
   // Listen for Live Studio postMessage updates
   useEffect(() => {
     const handleMessage = (e) => {
-      if (!e.data || e.data.type !== 'INK_IVORY_CUSTOM_UPDATE') return;
+      if (!e.data) return;
+      if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+        const payload = e.data.payload || {};
+        setShowOpening(false);
+        const sec = payload.section || 'hero';
+        setTimeout(() => {
+          let targetId = 'hero';
+          if (sec === 'memory') {
+            targetId = `memory-${typeof payload.itemIndex === 'number' ? payload.itemIndex : 0}`;
+          } else if (sec === 'letter') {
+            targetId = 'note';
+          } else {
+            targetId = 'hero';
+          }
+          const el = document.getElementById(targetId) || document.getElementById('hero');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 80);
+        return;
+      }
+      if (e.data.type !== 'INK_IVORY_CUSTOM_UPDATE') return;
       const p = e.data.payload || {};
 
       setData((prev) => {
@@ -215,11 +238,17 @@ export default function BirthdayPage() {
           next.hero = { ...next.hero, photoScale: p.photoScale };
         }
         if (p.memories && Array.isArray(p.memories) && next.memories) {
-          p.memories.forEach((m, idx) => {
-            if (next.memories[idx]) {
-              if (m.date) next.memories[idx].date = m.date;
-              if (m.caption) next.memories[idx].caption = m.caption;
-            }
+          next.memories = next.memories.map((mem, idx) => {
+            const incoming = p.memories[idx] || {};
+            const hasExplicitImg = incoming.image !== undefined || p[`memPhoto${idx + 1}`] !== undefined;
+            const imgVal = incoming.image !== undefined ? incoming.image : p[`memPhoto${idx + 1}`];
+            const fallbackImg = birthdayData.memories?.[idx]?.image || mem.image;
+            return {
+              ...mem,
+              ...(incoming.date ? { date: incoming.date } : {}),
+              ...(incoming.caption ? { caption: incoming.caption } : {}),
+              ...(hasExplicitImg ? { image: imgVal || fallbackImg } : {}),
+            };
           });
         }
         if (p.letterMessage) {

@@ -34,14 +34,22 @@ export const WelcomeSection = () => {
     } catch (e) {}
   }
 
-  const coupleNames = queryNames || sessionCustom.names || couple?.names || 'Aarav & Riya';
-  const dateDisplay = queryDate || sessionCustom.date || couple?.dateDisplay || 'Friday, 18 December 2026';
-  const cityDisplay = queryCity || sessionCustom.city || couple?.cityDisplay || 'Jaipur, Rajasthan';
+  const coupleNames = queryNames || couple?.names || sessionCustom.names || 'Aarav & Riya';
+  const dateDisplay = queryDate || couple?.dateDisplay || sessionCustom.date || 'Friday, 18 December 2026';
+  const cityDisplay = queryCity || couple?.cityDisplay || sessionCustom.city || 'Jaipur, Rajasthan';
+  const couplePhoto =
+    couple?.heroImage ||
+    (sessionCustom.photoUrl && !String(sessionCustom.photoUrl).startsWith('blob:') ? sessionCustom.photoUrl : null) ||
+    '/template-01/gallery-1.jpg';
+  const photoFit = couple?.photoFit || sessionCustom.photoFit || 'cover';
+  const photoPosX = couple?.photoPositionX ?? sessionCustom.photoPositionX ?? 50;
+  const photoPosY = couple?.photoPositionY ?? sessionCustom.photoPositionY ?? 50;
+  const photoScale = couple?.photoScale ?? sessionCustom.photoScale ?? 1;
 
   return (
     <section
       id="welcome"
-      className="relative h-full min-h-screen w-full flex flex-col items-center justify-center pt-8 sm:pt-12 pb-14 sm:pb-24 px-3.5 sm:px-6 overflow-hidden select-none"
+      className="relative h-full min-h-screen w-full flex flex-col items-center justify-center pt-6 sm:pt-10 pb-12 sm:pb-20 px-3.5 sm:px-6 overflow-hidden select-none"
     >
       {/* Background Graphic: 04_welcome_intro.png */}
       <div className="absolute inset-0 w-full h-full pointer-events-none">
@@ -57,6 +65,23 @@ export const WelcomeSection = () => {
 
       {/* Pure Floating Typography inside the Arch — Grand, majestic, perfectly centered in clear golden sky */}
       <div className="relative z-10 max-w-2xl w-full mx-auto text-center flex flex-col items-center px-3 sm:px-6">
+        {/* Royal Couple Framed Portrait */}
+        <div className="mb-2 sm:mb-3 w-24 h-28 sm:w-32 sm:h-40 rounded-t-full rounded-b-xl overflow-hidden border-2 border-[#C59B4E] bg-[#FBF6EC]/85 p-0.5 shadow-lg">
+          <div className="w-full h-full rounded-t-full rounded-b-lg overflow-hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={couplePhoto}
+              alt={coupleNames}
+              className="w-full h-full transition-transform duration-150"
+              style={{
+                objectFit: photoFit,
+                objectPosition: `${photoPosX}% ${photoPosY}%`,
+                transform: `scale(${photoScale})`,
+              }}
+            />
+          </div>
+        </div>
+
         {/* Sanskrit Invocation */}
         {shloka?.enabled && (
           <div className="mb-1.5 sm:mb-2 text-center">

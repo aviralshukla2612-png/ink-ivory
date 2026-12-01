@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import Image from "next/image";
 import { Heart, Sparkles, ArrowDown } from "lucide-react";
 
 export default function DatePlannerHero({
@@ -11,10 +10,19 @@ export default function DatePlannerHero({
   heading = "Our Perfect Date ♡",
   eyebrow = "LET'S PLAN",
   description = "Tell me what you'd love most, and I'll plan every detail for an unforgettable time together.",
+  photoUrl = "/images/date-planner/sunset-date.jpg",
+  venuePhoto = "/images/date-planner/rose-candle.png",
+  photoFit = "cover",
+  photoPositionX = 50,
+  photoPositionY = 50,
+  photoScale = 1,
   onStartPlanning,
 }) {
   return (
-    <section className="relative min-h-[85vh] sm:min-h-[92vh] flex items-center justify-center px-4 py-12 sm:py-20 overflow-hidden bg-gradient-to-b from-[#FFF2ED] via-[#F9E4DE] to-[#FFF2ED]">
+    <section
+      id="hero"
+      className="relative min-h-[85vh] sm:min-h-[92vh] flex items-center justify-center px-4 py-12 sm:py-20 overflow-hidden bg-gradient-to-b from-[#FFF2ED] via-[#F9E4DE] to-[#FFF2ED]"
+    >
       {/* Background Subtle Gradient & Glow */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#E7A5A4]/20 rounded-full blur-3xl" />
@@ -64,15 +72,22 @@ export default function DatePlannerHero({
         </div>
 
         {/* Right Column: Romantic Visual Composition */}
-        <div className="flex-1 relative w-full max-w-[290px] sm:max-w-md lg:max-w-lg aspect-square">
+        <div
+          id="datePlannerHeroPhoto"
+          className="flex-1 relative w-full max-w-[290px] sm:max-w-md lg:max-w-lg aspect-square"
+        >
           {/* Main Sunset Date Photo with luxury border & shadow */}
           <div className="relative w-full h-full rounded-3xl overflow-hidden border-8 border-[#FFF9F4] shadow-2xl rotate-1 hover:rotate-0 transition-transform duration-500">
-            <Image
-              src="/images/date-planner/sunset-date.jpg"
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoUrl || "/images/date-planner/sunset-date.jpg"}
               alt="Romantic Sunset Date"
-              fill
-              className="object-cover"
-              priority
+              className="w-full h-full transition-all duration-200"
+              style={{
+                objectFit: photoFit || "cover",
+                objectPosition: `${photoPositionX ?? 50}% ${photoPositionY ?? 50}%`,
+                transform: `scale(${photoScale ?? 1})`,
+              }}
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
             <div className="absolute bottom-4 left-4 right-4 text-white text-xs font-serif italic text-center drop-shadow-md">
@@ -81,12 +96,12 @@ export default function DatePlannerHero({
           </div>
 
           {/* Overlapping Floating Rose & Candle Accent */}
-          <div className="absolute -bottom-6 -left-6 w-36 h-36 sm:w-44 sm:h-44 rounded-2xl overflow-hidden border-4 border-[#FFF9F4] shadow-xl -rotate-6 hidden sm:block">
-            <Image
-              src="/images/date-planner/rose-candle.png"
+          <div className="absolute -bottom-4 -left-3 sm:-bottom-6 sm:-left-6 w-24 h-24 sm:w-40 sm:h-40 rounded-2xl overflow-hidden border-4 border-[#FFF9F4] shadow-xl -rotate-6 bg-[#FFF9F4]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={venuePhoto || "/images/date-planner/rose-candle.png"}
               alt="Candlelight & Roses"
-              fill
-              className="object-cover"
+              className="w-full h-full object-cover"
             />
           </div>
 

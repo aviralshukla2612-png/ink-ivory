@@ -12,6 +12,7 @@ import {
   Smartphone,
   Music,
   ExternalLink,
+  Eye,
   Upload,
   Link as LinkIcon,
   Play,
@@ -343,6 +344,12 @@ export default function CustomizePage() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const lastFocusRef = useRef<{
+    section: string;
+    eventIndex?: number;
+    eventName?: string;
+    itemIndex?: number;
+  } | null>(null);
 
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
@@ -351,21 +358,90 @@ export default function CustomizePage() {
   const [saveBannerMessage, setSaveBannerMessage] = useState<string | null>(null);
   const [genericUploadProgress, setGenericUploadProgress] = useState<Record<string, boolean>>({});
 
+  const safeSessionSave = (updated: EditableFields) => {
+    if (typeof window === 'undefined') return;
+    const keysToWrite =
+      templateKey === 'template-01'
+        ? [`ink_ivory_custom_${templateKey}`, 'ink_ivory_custom_wedding_data']
+        : [`ink_ivory_custom_${templateKey}`];
+    try {
+      const raw = JSON.stringify(updated);
+      keysToWrite.forEach((k) => sessionStorage.setItem(k, raw));
+    } catch (e) {
+      try {
+        const compact: any = { ...updated };
+        Object.keys(compact).forEach((k) => {
+          if (typeof compact[k] === 'string' && compact[k].startsWith('data:') && compact[k].length > 50000) {
+            delete compact[k];
+          }
+        });
+        if (Array.isArray(compact.events)) {
+          compact.events = compact.events.map((ev: any) =>
+            ev && typeof ev.photo === 'string' && ev.photo.startsWith('data:') && ev.photo.length > 50000
+              ? { ...ev, photo: undefined }
+              : ev
+          );
+        }
+        if (Array.isArray(compact.story)) {
+          compact.story = compact.story.map((st: any) =>
+            st && typeof st.image === 'string' && st.image.startsWith('data:') && st.image.length > 50000
+              ? { ...st, image: undefined }
+              : st
+          );
+        }
+        if (Array.isArray(compact.memories)) {
+          compact.memories = compact.memories.map((m: any) =>
+            m && typeof m.image === 'string' && m.image.startsWith('data:') && m.image.length > 50000
+              ? { ...m, image: undefined }
+              : m
+          );
+        }
+        const compactRaw = JSON.stringify(compact);
+        keysToWrite.forEach((k) => sessionStorage.setItem(k, compactRaw));
+      } catch (err) { }
+    }
+  };
+
+  const postCustomUpdate = (updated: EditableFields) => {
+    try {
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated },
+        '*'
+      );
+    } catch (e) { }
+  };
+
+  const focusPreviewSection = (
+    section: string,
+    meta?: { eventIndex?: number; eventName?: string; itemIndex?: number }
+  ) => {
+    const payload = { section, ...meta };
+    lastFocusRef.current = payload;
+    try {
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: 'INK_IVORY_FOCUS_SECTION', payload },
+        '*'
+      );
+    } catch (e) { }
+  };
+
   const getEffectivePhoto = () => {
     if (fields.photoUrl && !fields.photoUrl.startsWith('blob:')) return fields.photoUrl;
     if (templateKey === 'template-05') return '/images/templates/traditional-south-indian/hero.jpg';
+    if (templateKey === 'template-04') return '/images/templates/udaipur-palace-wedding-card.jpg';
     if (templateKey === 'birthday') return '/images/birthday/profile.jpg';
-    if (templateKey === 'valentine') return '/bgv.png';
+    if (templateKey === 'valentine') return '/images/valentine/valentine-preview-card.jpg';
     if (templateKey === 'template-01') return '/template-01/gallery-1.jpg';
-    if (templateKey === 'template-02') return '/images/hero-luxury.png';
-    if (templateKey === 'template-03') return '/images/templates/thirumanam-temple-card.jpg';
-    if (templateKey === 'date-planner') return '/images/templates/date-planner.png';
+    if (templateKey === 'template-02') return '/images/templates/arjun-sia-heritage-card.jpg';
+    if (templateKey === 'template-03') return '/template-03/couple.jpg';
+    if (templateKey === 'date-planner') return '/images/date-planner/sunset-date.jpg';
     return '/images/birthday/profile.jpg';
   };
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    focusPreviewSection('photo');
 
     // Instant, persistent local preview via Base64 Data URL (survives refresh and avoids dead blob: URLs)
     const reader = new FileReader();
@@ -373,6 +449,7 @@ export default function CustomizePage() {
       const dataUrl = ev.target?.result as string;
       if (dataUrl) {
         handleFieldChange('photoUrl', dataUrl);
+        focusPreviewSection('photo');
       }
     };
     reader.readAsDataURL(file);
@@ -396,6 +473,7 @@ export default function CustomizePage() {
       }
 
       handleFieldChange('photoUrl', data.url);
+      focusPreviewSection('photo');
       setPhotoUploadSuccess(`✓ Photo uploaded & framed successfully!`);
       setTimeout(() => setPhotoUploadSuccess(null), 5000);
     } catch (err: any) {
@@ -411,27 +489,55 @@ export default function CustomizePage() {
   const handleApplyCustomPhotoUrl = () => {
     if (!customPhotoUrlInput.trim()) return;
     handleFieldChange('photoUrl', customPhotoUrlInput.trim());
+    focusPreviewSection('photo');
     setPhotoUploadSuccess(`✓ Photo URL applied!`);
     setTimeout(() => setPhotoUploadSuccess(null), 4000);
     setCustomPhotoUrlInput('');
   };
 
-  const handleGenericImageUpload = async (fieldKey: string, file: File, eventIndex?: number) => {
+  const handleGenericImageUpload = async (
+    fieldKey: string,
+    file: File,
+    eventIndex?: number,
+    itemType: 'event' | 'story' | 'memory' | 'gallery' = 'event'
+  ) => {
     if (!file) return;
-    const progressKey = eventIndex !== undefined ? `event_${eventIndex}` : fieldKey;
+    const progressKey = eventIndex !== undefined ? `${itemType}_${eventIndex}` : fieldKey;
     setGenericUploadProgress((prev) => ({ ...prev, [progressKey]: true }));
+
+    const applyUploadedUrl = (url: string) => {
+      if (eventIndex !== undefined) {
+        if (itemType === 'event') {
+          handleEventChange(eventIndex, 'photo', url);
+          handleFieldChange(`evPhoto${eventIndex + 1}` as any, url);
+          focusPreviewSection('event', {
+            eventIndex,
+            eventName: fields.events?.[eventIndex]?.name || '',
+          });
+        } else if (itemType === 'story') {
+          handleStoryChange(eventIndex, 'image', url);
+          handleFieldChange(`storyImg${eventIndex + 1}` as any, url);
+          focusPreviewSection('story', { itemIndex: eventIndex });
+        } else if (itemType === 'memory') {
+          handleMemoryChange(eventIndex, 'image', url);
+          handleFieldChange(`memPhoto${eventIndex + 1}` as any, url);
+          focusPreviewSection('memory', { itemIndex: eventIndex });
+        } else if (itemType === 'gallery') {
+          handleFieldChange(`galleryImg${eventIndex + 1}` as any, url);
+          focusPreviewSection('gallery', { itemIndex: eventIndex });
+        }
+      } else {
+        handleFieldChange(fieldKey as any, url);
+        focusPreviewSection(fieldKey);
+      }
+    };
 
     // Instant, persistent local preview via Base64 Data URL
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result as string;
       if (dataUrl) {
-        if (eventIndex !== undefined) {
-          handleEventChange(eventIndex, 'photo', dataUrl);
-          handleFieldChange(`evPhoto${eventIndex + 1}` as any, dataUrl);
-        } else {
-          handleFieldChange(fieldKey as any, dataUrl);
-        }
+        applyUploadedUrl(dataUrl);
       }
     };
     reader.readAsDataURL(file);
@@ -448,12 +554,7 @@ export default function CustomizePage() {
       if (!res.ok || !data.success) {
         throw new Error(data.error || 'Failed to upload image');
       }
-      if (eventIndex !== undefined) {
-        handleEventChange(eventIndex, 'photo', data.url);
-        handleFieldChange(`evPhoto${eventIndex + 1}` as any, data.url);
-      } else {
-        handleFieldChange(fieldKey as any, data.url);
-      }
+      applyUploadedUrl(data.url);
       setPhotoUploadSuccess(`✓ Photo updated successfully!`);
       setTimeout(() => setPhotoUploadSuccess(null), 4000);
     } catch (err: any) {
@@ -467,23 +568,8 @@ export default function CustomizePage() {
 
   const handleManualSave = async () => {
     setIsDraftSaving(true);
-    // 1. Sync sessionStorage immediately
-    if (typeof window !== 'undefined') {
-      try {
-        sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(fields));
-        if (templateKey === 'template-01') {
-          sessionStorage.setItem('ink_ivory_custom_wedding_data', JSON.stringify(fields));
-        }
-      } catch (e) { }
-    }
-    // 2. Broadcast to iframe
-    try {
-      iframeRef.current?.contentWindow?.postMessage(
-        { type: 'INK_IVORY_CUSTOM_UPDATE', payload: fields },
-        '*'
-      );
-    } catch (e) { }
-    // 3. Save draft to server
+    safeSessionSave(fields);
+    postCustomUpdate(fields);
     await saveDraftToServer();
     setSaveBannerMessage('✓ Dates, photos and details saved & updated in preview!');
     setTimeout(() => setSaveBannerMessage(null), 5000);
@@ -500,17 +586,8 @@ export default function CustomizePage() {
     setHasUnsavedChanges(true);
     setFields((prev) => {
       const updated = { ...prev, [key]: value };
-      if (typeof window !== 'undefined') {
-        try {
-          sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated));
-        } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage(
-          { type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated },
-          '*'
-        );
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
   };
@@ -532,17 +609,8 @@ export default function CustomizePage() {
       }
       evList[index] = { ...evList[index], [key]: value };
       const updated = { ...prev, events: evList };
-      if (typeof window !== 'undefined') {
-        try {
-          sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated));
-        } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage(
-          { type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated },
-          '*'
-        );
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
   };
@@ -550,6 +618,8 @@ export default function CustomizePage() {
   // Add a new celebration function
   const handleAddEvent = () => {
     setHasUnsavedChanges(true);
+    let addedIndex = 0;
+    let addedName = '';
     setFields((prev) => {
       const defaultEvs = baseTemplate.defaultFields.events || [
         { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family home, Jaipur' },
@@ -559,21 +629,20 @@ export default function CustomizePage() {
         { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'Rambagh Palace, Jaipur' },
       ];
       const evList = prev.events && prev.events.length > 0 ? [...prev.events] : [...defaultEvs];
+      addedIndex = evList.length;
+      addedName = `Function ${evList.length + 1}`;
       evList.push({
-        name: `Function ${evList.length + 1}`,
+        name: addedName,
         date: prev.date || 'Saturday, 13 February 2027',
         time: '7:00 PM',
         venue: prev.venue || '',
       });
       const updated = { ...prev, events: evList };
-      if (typeof window !== 'undefined') {
-        try { sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated)); } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage({ type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated }, '*');
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
+    setTimeout(() => focusPreviewSection('event', { eventIndex: addedIndex, eventName: addedName }), 60);
   };
 
   // Remove a celebration function
@@ -584,12 +653,8 @@ export default function CustomizePage() {
       const evList = prev.events && prev.events.length > 0 ? [...prev.events] : [...defaultEvs];
       evList.splice(index, 1);
       const updated = { ...prev, events: evList };
-      if (typeof window !== 'undefined') {
-        try { sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated)); } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage({ type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated }, '*');
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
   };
@@ -609,12 +674,8 @@ export default function CustomizePage() {
       if (!storyList[index]) storyList[index] = { title: '', date: '', description: '' };
       storyList[index] = { ...storyList[index], [key]: value };
       const updated = { ...prev, story: storyList };
-      if (typeof window !== 'undefined') {
-        try { sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated)); } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage({ type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated }, '*');
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
   };
@@ -633,14 +694,44 @@ export default function CustomizePage() {
       if (!memList[index]) memList[index] = { caption: '', date: '' };
       memList[index] = { ...memList[index], [key]: value };
       const updated = { ...prev, memories: memList };
-      if (typeof window !== 'undefined') {
-        try { sessionStorage.setItem(`ink_ivory_custom_${templateKey}`, JSON.stringify(updated)); } catch (e) { }
-      }
-      try {
-        iframeRef.current?.contentWindow?.postMessage({ type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated }, '*');
-      } catch (e) { }
+      safeSessionSave(updated);
+      postCustomUpdate(updated);
       return updated;
     });
+  };
+
+  // Keep sessionStorage & iframe synced whenever fields load asynchronously (e.g. draftId/cartItemId)
+  useEffect(() => {
+    safeSessionSave(fields);
+    postCustomUpdate(fields);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fields]);
+
+  // Re-focus active section when switching to preview tab on mobile viewports
+  useEffect(() => {
+    if (mobileView === 'preview') {
+      const t = setTimeout(() => {
+        postCustomUpdate(fields);
+        if (lastFocusRef.current) {
+          focusPreviewSection(lastFocusRef.current.section, lastFocusRef.current);
+        }
+      }, 90);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mobileView]);
+
+  const handleIframeLoad = () => {
+    postCustomUpdate(fields);
+    if (lastFocusRef.current) {
+      focusPreviewSection(lastFocusRef.current.section, lastFocusRef.current);
+    }
+    setTimeout(() => {
+      postCustomUpdate(fields);
+      if (lastFocusRef.current) {
+        focusPreviewSection(lastFocusRef.current.section, lastFocusRef.current);
+      }
+    }, 240);
   };
 
   // Initialize or retrieve active preview audio element
@@ -919,157 +1010,258 @@ export default function CustomizePage() {
     }, 2500);
   };
 
-  // Build dynamic live preview URL based on templateKey
-  const getPreviewUrl = () => {
+  // Build live preview URL based on templateKey (safe against large data: URIs)
+  const buildPreviewUrl = (sourceFields: EditableFields) => {
+    const safeUrl = (val?: string | null) =>
+      val && typeof val === 'string' && !(val.startsWith('data:') && val.length > 1500) ? val : '';
     const params = new URLSearchParams();
     params.set('mode', 'demo');
     params.set('view', 'phone');
     params.set('auto', 'false');
-    if (fields.photoUrl) params.set('photoUrl', fields.photoUrl);
-    if (fields.photoPositionY !== undefined) params.set('photoPosY', String(fields.photoPositionY));
-    if (fields.photoPositionX !== undefined) params.set('photoPosX', String(fields.photoPositionX));
-    if (fields.photoFit) params.set('photoFit', fields.photoFit);
-    if (fields.photoScale !== undefined) params.set('photoScale', String(fields.photoScale));
+    const safeMainPhoto = safeUrl(sourceFields.photoUrl);
+    if (safeMainPhoto) params.set('photoUrl', safeMainPhoto);
+    if (sourceFields.photoPositionY !== undefined) {
+      params.set('photoPosY', String(sourceFields.photoPositionY));
+      params.set('photoPositionY', String(sourceFields.photoPositionY));
+    }
+    if (sourceFields.photoPositionX !== undefined) {
+      params.set('photoPosX', String(sourceFields.photoPositionX));
+      params.set('photoPositionX', String(sourceFields.photoPositionX));
+    }
+    if (sourceFields.photoFit) params.set('photoFit', sourceFields.photoFit);
+    if (sourceFields.photoScale !== undefined) params.set('photoScale', String(sourceFields.photoScale));
 
     if (templateKey === 'valentine') {
-      params.set('names', fields.names || 'Aarav & Riya');
-      params.set('headline', fields.headline || 'Will You Be My Valentine?');
-      params.set('date', fields.date || '14 February 2026');
-      if (fields.venue) params.set('venue', fields.venue);
-      params.set('message', fields.message || '');
-      if (fields.letterMessage) params.set('letterMessage', fields.letterMessage);
-      params.set('audioSource', fields.audioSource || '/audio/mangal-rang.mp3');
-      if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+      params.set('names', sourceFields.names || 'Aarav & Riya');
+      params.set('headline', sourceFields.headline || 'Will You Be My Valentine?');
+      params.set('date', sourceFields.date || '14 February 2026');
+      if (sourceFields.venue) params.set('venue', sourceFields.venue);
+      params.set('message', sourceFields.message || '');
+      if (sourceFields.letterMessage) params.set('letterMessage', sourceFields.letterMessage);
+      params.set('audioSource', sourceFields.audioSource || '/audio/mangal-rang.mp3');
+      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
       return `/valentine?${params.toString()}`;
     }
 
     if (templateKey === 'birthday') {
-      params.set('names', fields.names || 'Ananya & Kabir');
-      params.set('heading', fields.headline || 'Birthday');
-      params.set('date', fields.date || 'Saturday, 14 November 2026');
-      if (fields.time) params.set('time', fields.time);
-      if (fields.venue) params.set('venue', fields.venue);
-      if (fields.city) params.set('city', fields.city);
-      params.set('message', fields.message || 'To the one who makes life more special, may your day be as beautiful, kind and happy as you are.');
-      if (fields.letterMessage) params.set('letterMessage', fields.letterMessage);
-      params.set('audioSource', fields.audioSource || '/audio/happy-birthday.mp3');
-      if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+      params.set('names', sourceFields.names || 'Ananya & Kabir');
+      params.set('heading', sourceFields.headline || 'Birthday');
+      params.set('date', sourceFields.date || 'Saturday, 14 November 2026');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      if (sourceFields.venue) params.set('venue', sourceFields.venue);
+      if (sourceFields.city) params.set('city', sourceFields.city);
+      params.set('message', sourceFields.message || 'To the one who makes life more special, may your day be as beautiful, kind and happy as you are.');
+      if (sourceFields.letterMessage) params.set('letterMessage', sourceFields.letterMessage);
+      params.set('audioSource', sourceFields.audioSource || '/audio/happy-birthday.mp3');
+      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
       return `/birthday?${params.toString()}`;
     }
 
     if (templateKey === 'date-planner') {
-      const namesList = (fields.names || 'Riya & Aarav').split('&');
+      const namesList = (sourceFields.names || 'Riya & Aarav').split('&');
       const recipient = namesList[0]?.trim() || 'Riya';
-      const sender = namesList[1]?.trim() || (fields.host ? fields.host.replace(/^Planned with love by\s*/i, '').trim() : 'Aarav');
+      const sender = namesList[1]?.trim() || (sourceFields.host ? sourceFields.host.replace(/^Planned with love by\s*/i, '').trim() : 'Aarav');
       params.set('recipient', recipient);
       params.set('sender', sender);
-      params.set('heading', fields.headline || 'Our Perfect Date ♡');
-      params.set('date', fields.date || 'Saturday, 14 February 2026');
-      if (fields.time) params.set('time', fields.time);
-      if (fields.venue) params.set('venue', fields.venue);
-      params.set('description', fields.message || "Tell me what you'd love most, and I'll plan every detail for an unforgettable time together.");
-      params.set('eyebrow', fields.eyebrow || "LET'S PLAN");
-      if (fields.audioSource) params.set('songUrl', fields.audioSource);
+      params.set('heading', sourceFields.headline || 'Our Perfect Date ♡');
+      params.set('date', sourceFields.date || 'Saturday, 14 February 2026');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      if (sourceFields.venue) params.set('venue', sourceFields.venue);
+      params.set('description', sourceFields.message || "Tell me what you'd love most, and I'll plan every detail for an unforgettable time together.");
+      params.set('eyebrow', sourceFields.eyebrow || "LET'S PLAN");
+      const safeVenuePhoto = safeUrl(sourceFields.venuePhoto);
+      if (safeVenuePhoto) params.set('venuePhoto', safeVenuePhoto);
+      if (sourceFields.audioSource) params.set('songUrl', sourceFields.audioSource);
       params.set('skipOpening', 'true');
       return `/date-planner?${params.toString()}`;
     }
 
     if (templateKey === 'template-05') {
-      params.set('names', fields.names || 'Arun Kumar & Meenakshi Priya');
-      params.set('date', fields.date || '25 – 26 January 2027');
-      if (fields.time) params.set('time', fields.time);
-      params.set('venue', fields.venue || 'AVM Rajeswari Kalyana Mandapam');
-      params.set('city', fields.city || 'Chennai, Tamil Nadu');
-      if (fields.venueAddress) params.set('venueAddress', fields.venueAddress);
-      if (fields.stayInfo) params.set('stayInfo', fields.stayInfo);
-      if (fields.mapUrl) params.set('mapUrl', fields.mapUrl);
-      if (fields.brideParents) params.set('brideParents', fields.brideParents);
-      if (fields.groomParents) params.set('groomParents', fields.groomParents);
-      if (fields.eyebrow) params.set('eyebrow', fields.eyebrow);
-      if (fields.tamilBlessing) params.set('tamilBlessing', fields.tamilBlessing);
-      if (fields.tamilTagline) params.set('tamilTagline', fields.tamilTagline);
-      if (fields.closingBlessing) params.set('closingBlessing', fields.closingBlessing);
-      params.set('photoUrl', getEffectivePhoto());
-      if (fields.photoPositionX !== undefined) params.set('photoPositionX', String(fields.photoPositionX));
-      if (fields.photoPositionY !== undefined) params.set('photoPositionY', String(fields.photoPositionY));
-      if (fields.photoScale !== undefined) params.set('photoScale', String(fields.photoScale));
-      if (fields.photoFit) params.set('photoFit', fields.photoFit);
-      if (fields.ringsPhoto) params.set('ringsPhoto', fields.ringsPhoto);
-      if (fields.venuePhoto) params.set('venuePhoto', fields.venuePhoto);
-      if (fields.endPhoto) params.set('endPhoto', fields.endPhoto);
-      if (fields.audioSource) params.set('audioSource', fields.audioSource);
-      if (fields.audioStartTime !== undefined) params.set('audioStart', String(fields.audioStartTime));
-      if (fields.audioClipDuration !== undefined) params.set('audioDuration', String(fields.audioClipDuration));
+      params.set('names', sourceFields.names || 'Arun Kumar & Meenakshi Priya');
+      params.set('date', sourceFields.date || '25 – 26 January 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'AVM Rajeswari Kalyana Mandapam');
+      params.set('city', sourceFields.city || 'Chennai, Tamil Nadu');
+      if (sourceFields.venueAddress) params.set('venueAddress', sourceFields.venueAddress);
+      if (sourceFields.stayInfo) params.set('stayInfo', sourceFields.stayInfo);
+      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.eyebrow) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.tamilBlessing) params.set('tamilBlessing', sourceFields.tamilBlessing);
+      if (sourceFields.tamilTagline) params.set('tamilTagline', sourceFields.tamilTagline);
+      if (sourceFields.closingBlessing) params.set('closingBlessing', sourceFields.closingBlessing);
+      params.set('photoUrl', safeUrl(sourceFields.photoUrl) || '/images/templates/traditional-south-indian/hero.jpg');
+      if (safeUrl(sourceFields.ringsPhoto)) params.set('ringsPhoto', safeUrl(sourceFields.ringsPhoto));
+      if (safeUrl(sourceFields.venuePhoto)) params.set('venuePhoto', safeUrl(sourceFields.venuePhoto));
+      if (safeUrl(sourceFields.endPhoto)) params.set('endPhoto', safeUrl(sourceFields.endPhoto));
+      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
       for (let i = 1; i <= 5; i++) {
-        if (fields[`storyImg${i}`]) params.set(`storyImg${i}`, fields[`storyImg${i}`]);
-        if (fields[`storyTitle${i}`]) params.set(`storyTitle${i}`, fields[`storyTitle${i}`]);
-        if (fields[`storySub${i}`]) params.set(`storySub${i}`, fields[`storySub${i}`]);
-        if (fields[`storyDesc${i}`]) params.set(`storyDesc${i}`, fields[`storyDesc${i}`]);
+        if (safeUrl(sourceFields[`storyImg${i}`])) params.set(`storyImg${i}`, safeUrl(sourceFields[`storyImg${i}`]));
+        if (sourceFields[`storyTitle${i}`]) params.set(`storyTitle${i}`, sourceFields[`storyTitle${i}`]);
+        if (sourceFields[`storySub${i}`]) params.set(`storySub${i}`, sourceFields[`storySub${i}`]);
+        if (sourceFields[`storyDesc${i}`]) params.set(`storyDesc${i}`, sourceFields[`storyDesc${i}`]);
       }
-      for (let i = 1; i <= 4; i++) {
-        if (fields[`evPhoto${i}`]) params.set(`evPhoto${i}`, fields[`evPhoto${i}`]);
+      for (let i = 1; i <= 8; i++) {
+        const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
+        if (evP) params.set(`evPhoto${i}`, evP);
       }
       return `/template-05.html?${params.toString()}`;
     }
 
     if (templateKey === 'template-04') {
-      const parts = (fields.names || 'Tara & Kabir').split(/&|\band\b/i).map((s) => s.trim());
+      const parts = (sourceFields.names || 'Tara & Kabir').split(/&|\band\b/i).map((s) => s.trim());
       const bride = parts[0] || 'Tara';
       const groom = parts[1] || 'Kabir';
-      params.set('names', fields.names || 'Tara & Kabir');
+      params.set('names', sourceFields.names || 'Tara & Kabir');
       params.set('groom', groom);
       params.set('bride', bride);
-      if (fields.groomParents) params.set('groomParents', fields.groomParents);
-      if (fields.brideParents) params.set('brideParents', fields.brideParents);
-      if (fields.host) params.set('family', fields.host);
-      params.set('date', fields.date || 'Saturday, 13 March 2027');
-      if (fields.time) params.set('time', fields.time);
-      params.set('venue', fields.venue || 'The Grand Mahal, City Palace Road, Udaipur');
-      params.set('city', fields.city || 'Udaipur, Rajasthan');
-      if (fields.rsvp) params.set('whatsapp', fields.rsvp);
-      params.set('audioSource', fields.audioSource || '/audio/mangal-rang.mp3');
-      if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+      if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.host) params.set('family', sourceFields.host);
+      params.set('date', sourceFields.date || 'Saturday, 13 March 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'The Grand Mahal, City Palace Road, Udaipur');
+      params.set('city', sourceFields.city || 'Udaipur, Rajasthan');
+      if (sourceFields.rsvp) params.set('whatsapp', sourceFields.rsvp);
+      for (let i = 1; i <= 8; i++) {
+        const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
+        if (evP) params.set(`evPhoto${i}`, evP);
+      }
+      params.set('audioSource', sourceFields.audioSource || '/audio/mangal-rang.mp3');
+      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
       return `/template-04.html?${params.toString()}`;
     }
 
     if (templateKey === 'template-03') {
-      params.set('names', fields.names || 'Karthik & Meenakshi');
-      params.set('date', fields.date || 'Sunday, 14 February 2027');
-      if (fields.time) params.set('time', fields.time);
-      params.set('venue', fields.venue || 'Sri Meenakshi Sundareswarar Kalyana Mandapam, Madurai');
-      params.set('city', fields.city || 'Madurai, Tamil Nadu');
-      if (fields.host) params.set('family', fields.host);
-      if (fields.audioSource) params.set('audioSource', fields.audioSource);
-      if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+      params.set('names', sourceFields.names || 'Karthik & Meenakshi');
+      params.set('date', sourceFields.date || 'Sunday, 14 February 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'Sri Meenakshi Sundareswarar Kalyana Mandapam, Madurai');
+      params.set('city', sourceFields.city || 'Madurai, Tamil Nadu');
+      if (sourceFields.host) params.set('family', sourceFields.host);
+      if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+      for (let i = 1; i <= 8; i++) {
+        const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
+        if (evP) params.set(`evPhoto${i}`, evP);
+      }
+      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
       return `/template-03.html?${params.toString()}`;
     }
 
     if (templateKey === 'template-02') {
-      params.set('names', fields.names || 'Arjun & Sia');
-      params.set('date', fields.date || 'Saturday, 13 February 2027');
-      if (fields.time) params.set('time', fields.time);
-      params.set('venue', fields.venue || 'Rambagh Palace, Jaipur');
-      params.set('city', fields.city || 'Jaipur, Rajasthan');
-      if (fields.rsvp) params.set('rsvp', fields.rsvp);
-      if (fields.audioSource) params.set('audioSource', fields.audioSource);
-      if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+      params.set('names', sourceFields.names || 'Arjun & Sia');
+      params.set('date', sourceFields.date || 'Saturday, 13 February 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'Rambagh Palace, Jaipur');
+      params.set('city', sourceFields.city || 'Jaipur, Rajasthan');
+      if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
+      for (let i = 1; i <= 8; i++) {
+        const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
+        if (evP) params.set(`evPhoto${i}`, evP);
+      }
+      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
       return `/template-02.html?${params.toString()}`;
     }
 
     // Default: template-01
-    params.set('names', fields.names || 'Aarav & Riya');
-    params.set('date', fields.date || 'Friday, 18 December 2026');
-    params.set('time', fields.time || '5:00 PM Onwards');
-    params.set('venue', fields.venue || 'The Heritage Palace & Gardens');
-    params.set('city', fields.city || 'Jaipur, Rajasthan');
-    if (fields.brideParents) params.set('brideParents', fields.brideParents);
-    if (fields.groomParents) params.set('groomParents', fields.groomParents);
-    if (fields.audioSource) params.set('audioSource', fields.audioSource);
-    if (fields.audioStartTime) params.set('audioStart', String(fields.audioStartTime));
+    params.set('names', sourceFields.names || 'Aarav & Riya');
+    params.set('date', sourceFields.date || 'Friday, 18 December 2026');
+    params.set('time', sourceFields.time || '5:00 PM Onwards');
+    params.set('venue', sourceFields.venue || 'The Heritage Palace & Gardens');
+    params.set('city', sourceFields.city || 'Jaipur, Rajasthan');
+    if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+    if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+    for (let i = 1; i <= 8; i++) {
+      const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
+      if (evP) params.set(`evPhoto${i}`, evP);
+    }
+    if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+    if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
     return `/template-01?${params.toString()}`;
   };
 
-  const fullInvitationUrl = getPreviewUrl().replace('&mode=demo&view=phone&auto=false', '');
+  // Keep iframe URL stable per templateKey so live edits sync seamlessly without resetting entrance gates!
+  const initialPreviewUrl = useMemo(() => {
+    return buildPreviewUrl(fields);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [templateKey]);
+
+  const fullInvitationUrl = buildPreviewUrl(fields).replace('&mode=demo&view=phone&auto=false', '');
+
+  // Shared photo uploader strip for ceremonies, story milestones, memories & gallery items
+  const renderItemPhotoUploader = ({
+    previewSrc,
+    label,
+    progressKey,
+    uploadFieldKey,
+    index,
+    itemType,
+    onClear,
+  }: {
+    previewSrc: string;
+    label: string;
+    progressKey: string;
+    uploadFieldKey: string;
+    index?: number;
+    itemType?: 'event' | 'story' | 'memory' | 'gallery';
+    onClear?: () => void;
+  }) => {
+    const busy = !!genericUploadProgress[progressKey];
+    return (
+      <div className="flex items-center gap-2.5 p-2 rounded-lg bg-white/80 border border-[#E5D7BE]">
+        <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40 shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={previewSrc} alt={label} className="w-full h-full object-cover" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 bg-[#A77B35] hover:bg-[#8F6E3B] text-white rounded-md transition-all shadow-2xs">
+              {busy ? (
+                <>
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Uploading...</span>
+                </>
+              ) : (
+                <>
+                  <Camera className="w-3 h-3" />
+                  <span>{label}</span>
+                </>
+              )}
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={busy}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleGenericImageUpload(uploadFieldKey, f, index, itemType);
+                }}
+                className="hidden"
+              />
+            </label>
+            {onClear && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="text-[10px] font-medium px-2 py-1 rounded border border-[#DFCEAF] text-[#7A634E] hover:text-[#2C2114] hover:bg-[#FAF7F0] cursor-pointer"
+                title="Reset to default artwork"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <p className="text-[10px] text-[#7A634E] mt-0.5 truncate">
+            Updates photo in the live left preview immediately
+          </p>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="w-full h-screen max-h-screen bg-[#F4EFE6] flex flex-col select-none overflow-hidden">
@@ -1240,8 +1432,9 @@ export default function CustomizePage() {
               {/* Dynamic Live Invitation Iframe */}
               <iframe
                 ref={iframeRef}
-                key={`${templateKey}-${fields.names}-${fields.audioSource}-${fields.audioStartTime || 0}`}
-                src={getPreviewUrl()}
+                key={templateKey}
+                src={initialPreviewUrl}
+                onLoad={handleIframeLoad}
                 title="Live Mobile Invitation Preview"
                 className="w-full h-full border-none bg-[#091321] no-scrollbar"
                 allow="autoplay; encrypted-media"
@@ -1328,14 +1521,31 @@ export default function CustomizePage() {
           {/* TAB 1: DETAILS (DYNAMIC FOR TEMPLATE 1, 2, 3 & VALENTINE) */}
           {activeTab === 'text' && (
             <div className="p-4 sm:p-6 space-y-4 pb-36">
-              <div className="text-xs text-[#7A634E] pb-2 border-b border-[#F2ECE0]">
-                Customize the names, dates, venue, and heartfelt messages. All changes reflect instantly on the live preview!
+              <div className="text-xs text-[#7A634E] pb-2.5 border-b border-[#F2ECE0] flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  Customize names, dates, venues &amp; photos. Editing any section automatically opens it on the left preview!
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    focusPreviewSection('photo');
+                    document.getElementById('photo-framing-studio')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] border border-[#DFCDB0] text-[#8F6E3B] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                >
+                  <Camera className="w-3 h-3" />
+                  <span>Change Main Photo</span>
+                </button>
               </div>
 
               {/* Template-Specific Form Fields */}
               {templateKey === 'valentine' ? (
                 <>
-                  {/* Valentine: Names */}
+                  {/* Valentine: Names & Hero */}
+                  <div
+                    onFocusCapture={() => focusPreviewSection('hero')}
+                    className="space-y-4"
+                  >
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
@@ -1426,9 +1636,10 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+                  </div>
 
                   {/* Wax-Sealed Love Letter Content */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('letter')}>
                     <label className="block text-xs font-medium text-[#49341F] mb-1">
                       Wax-Sealed Love Letter Paragraph
                     </label>
@@ -1453,7 +1664,7 @@ export default function CustomizePage() {
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7A634E] leading-normal">
-                      Customize every milestone date and memory in your journey together!
+                      Click or edit any chapter to jump straight to it on the left preview and swap its photo!
                     </p>
 
                     <div className="space-y-3">
@@ -1464,12 +1675,38 @@ export default function CustomizePage() {
                         { title: 'The Little Everyday Things', date: '12 November 2024', description: 'Midnight ice cream runs, cooking dinners together that never went according to recipe.' },
                         { title: 'Today & All Our Tomorrows', date: fields.date || '14 February 2026', description: 'Standing right here, asking you the simplest and most profound question of my life.' },
                       ]).map((st, idx) => (
-                        <div key={idx} className="p-3 bg-[#FFFDFB] border border-[#F3D0C9] rounded-xl space-y-2">
+                        <div
+                          key={idx}
+                          onFocusCapture={() => focusPreviewSection('story', { itemIndex: idx })}
+                          className="p-3 bg-[#FFFDFB] border border-[#F3D0C9] rounded-xl space-y-2 transition-colors focus-within:border-[#B51F3B]"
+                        >
                           <div className="flex items-center justify-between pb-1 border-b border-[#F4E3DF]">
                             <span className="text-xs font-serif font-bold text-[#481321]">
                               Chapter {idx + 1}: {st.title}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => focusPreviewSection('story', { itemIndex: idx })}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF2ED] hover:bg-[#FBE2DB] text-[#B51F3B] border border-[#F3D0C9] cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Preview</span>
+                            </button>
                           </div>
+                          {renderItemPhotoUploader({
+                            previewSrc: st.image || fields[`storyImg${idx + 1}`] || '/images/valentine/valentine-preview-card.jpg',
+                            label: `Change Chapter ${idx + 1} Photo`,
+                            progressKey: `story_${idx}`,
+                            uploadFieldKey: `storyImg${idx + 1}`,
+                            index: idx,
+                            itemType: 'story',
+                            onClear: st.image || fields[`storyImg${idx + 1}`]
+                              ? () => {
+                                  handleStoryChange(idx, 'image', '');
+                                  handleFieldChange(`storyImg${idx + 1}` as any, '');
+                                }
+                              : undefined,
+                          })}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="block text-[11px] font-medium text-[#49341F] mb-0.5">Chapter Title</label>
@@ -1507,10 +1744,49 @@ export default function CustomizePage() {
                       ))}
                     </div>
                   </div>
+
+                  {/* Valentine Gallery Photos */}
+                  <div
+                    onFocusCapture={() => focusPreviewSection('gallery', { itemIndex: 0 })}
+                    className="pt-3 border-t border-[#EFE7D5] space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8F6E3B] uppercase tracking-wider">
+                        <Camera className="w-3.5 h-3.5 text-[#B51F3B]" />
+                        <span>Polaroid Gallery Photos</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => focusPreviewSection('gallery', { itemIndex: 0 })}
+                        className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF2ED] hover:bg-[#FBE2DB] text-[#B51F3B] border border-[#F3D0C9] cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>View Gallery</span>
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {[0, 1, 2, 3, 4, 5].map((idx) => (
+                        <div key={idx} onClick={() => focusPreviewSection('gallery', { itemIndex: idx })}>
+                          {renderItemPhotoUploader({
+                            previewSrc: fields[`galleryImg${idx + 1}`] || '/images/valentine/valentine-preview-card.jpg',
+                            label: `Gallery Photo ${idx + 1}`,
+                            progressKey: `gallery_${idx}`,
+                            uploadFieldKey: `galleryImg${idx + 1}`,
+                            index: idx,
+                            itemType: 'gallery',
+                            onClear: fields[`galleryImg${idx + 1}`]
+                              ? () => handleFieldChange(`galleryImg${idx + 1}` as any, '')
+                              : undefined,
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </>
               ) : templateKey === 'birthday' ? (
                 <>
-                  {/* Birthday: Recipient & Sender Names */}
+                  {/* Birthday: Recipient & Sender Names + Hero */}
+                  <div onFocusCapture={() => focusPreviewSection('hero')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
@@ -1630,9 +1906,10 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+                  </div>
 
                   {/* Wax-Sealed Birthday Letter Content */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('letter')}>
                     <label className="block text-xs font-medium text-[#49341F] mb-1">
                       Wax-Sealed Love Note / Birthday Letter
                     </label>
@@ -1657,7 +1934,7 @@ export default function CustomizePage() {
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7A634E] leading-normal">
-                      Customize the date and caption printed beneath each polaroid memory!
+                      Click or edit any polaroid memory to preview it on the left and upload a custom photo!
                     </p>
 
                     <div className="space-y-3">
@@ -1667,12 +1944,38 @@ export default function CustomizePage() {
                         { caption: 'Under fairy lights, celebrating how magical life can be with you.', date: 'December Magic' },
                         { caption: "Here's to another year of dreams, joy, and unforgettable stories.", date: 'Golden Hour' },
                       ]).map((mem, idx) => (
-                        <div key={idx} className="p-3 bg-[#FFFDFB] border border-[#F4CFCA] rounded-xl space-y-2">
+                        <div
+                          key={idx}
+                          onFocusCapture={() => focusPreviewSection('memory', { itemIndex: idx })}
+                          className="p-3 bg-[#FFFDFB] border border-[#F4CFCA] rounded-xl space-y-2 transition-colors focus-within:border-[#B62A42]"
+                        >
                           <div className="flex items-center justify-between pb-1 border-b border-[#F9E3DE]">
                             <span className="text-xs font-serif font-bold text-[#481321]">
                               Memory {idx + 1}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => focusPreviewSection('memory', { itemIndex: idx })}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#FFF3EE] hover:bg-[#FDE2DC] text-[#B62A42] border border-[#F4CFCA] cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Preview</span>
+                            </button>
                           </div>
+                          {renderItemPhotoUploader({
+                            previewSrc: mem.image || fields[`memPhoto${idx + 1}`] || '/images/birthday/profile.jpg',
+                            label: `Change Memory ${idx + 1} Photo`,
+                            progressKey: `memory_${idx}`,
+                            uploadFieldKey: `memPhoto${idx + 1}`,
+                            index: idx,
+                            itemType: 'memory',
+                            onClear: mem.image || fields[`memPhoto${idx + 1}`]
+                              ? () => {
+                                  handleMemoryChange(idx, 'image', '');
+                                  handleFieldChange(`memPhoto${idx + 1}` as any, '');
+                                }
+                              : undefined,
+                          })}
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             <div>
                               <label className="block text-[11px] font-semibold text-[#B62A42] mb-0.5 flex items-center gap-1">
@@ -1704,7 +2007,8 @@ export default function CustomizePage() {
                 </>
               ) : templateKey === 'date-planner' ? (
                 <>
-                  {/* Date Planner: Recipient & Sender Names */}
+                  {/* Date Planner: Recipient & Sender Names + Details */}
+                  <div onFocusCapture={() => focusPreviewSection('hero')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
@@ -1824,9 +2128,10 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+                  </div>
 
                   {/* Opening Love Note */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('letter')}>
                     <label className="block text-xs font-medium text-[#49341F] mb-1">
                       Love Note in Envelope
                     </label>
@@ -1838,11 +2143,25 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+
+                  {/* Secondary Romantic Corner Photo */}
+                  <div onFocusCapture={() => focusPreviewSection('hero')} className="space-y-1.5 pt-2">
+                    <label className="block text-xs font-semibold text-[#8F6E3B]">
+                      Floating Corner Photo (Rose / Candle Moment)
+                    </label>
+                    {renderItemPhotoUploader({
+                      previewSrc: fields.venuePhoto || '/images/date-planner/rose-candle.png',
+                      label: 'Change Corner Photo',
+                      progressKey: 'venuePhoto',
+                      uploadFieldKey: 'venuePhoto',
+                      onClear: fields.venuePhoto ? () => handleFieldChange('venuePhoto', '') : undefined,
+                    })}
+                  </div>
                 </>
               ) : templateKey === 'template-03' ? (
                 <>
                   {/* Template 3: South Indian Temple Wedding */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('hero')}>
                     <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
                       Couple&apos;s Names (Groom &amp; Bride)
                     </label>
@@ -1855,6 +2174,7 @@ export default function CustomizePage() {
                     />
                   </div>
 
+                  <div onFocusCapture={() => focusPreviewSection('details')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1 flex items-center gap-1.5">
@@ -1911,6 +2231,7 @@ export default function CustomizePage() {
                       />
                     </div>
                   </div>
+                  </div>
 
                   {/* Template 3: Celebration Functions / Auspicious Events */}
                   <div className="pt-3 border-t border-[#EFE7D5] space-y-3">
@@ -1931,15 +2252,28 @@ export default function CustomizePage() {
                         { name: 'Muhurtham', icon: 'muhurtham', date: 'Sunday, 14 February 2027', time: '6:00 AM – 7:30 AM', venue: 'Sri Meenakshi Sundareswarar Kalyana Mandapam, Madurai' },
                         { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '7:00 PM Onwards', venue: 'Heritage Royal Hall, Madurai' },
                       ]).map((ev, idx) => (
-                        <div key={idx} className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2">
+                        <div
+                          key={idx}
+                          onFocusCapture={() =>
+                            focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                          }
+                          className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 transition-colors focus-within:border-[#A77B35]"
+                        >
                           <div className="flex items-center justify-between pb-1 border-b border-[#EFE7D5]">
                             <span className="text-xs font-serif font-bold text-[#2C2114]">
                               {idx + 1}. {ev.name}
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] uppercase font-semibold text-[#8F6E3B]">
-                                Ceremony {idx + 1}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                                }
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Preview</span>
+                              </button>
                               {fields.events && fields.events.length > 1 && (
                                 <button
                                   type="button"
@@ -1952,6 +2286,24 @@ export default function CustomizePage() {
                               )}
                             </div>
                           </div>
+                          {renderItemPhotoUploader({
+                            previewSrc:
+                              ev.photo ||
+                              fields[`evPhoto${idx + 1}`] ||
+                              `/images/templates/traditional-south-indian/ev${Math.min(idx + 1, 4)}.jpg`,
+                            label: `Change ${ev.name || `Event ${idx + 1}`} Photo`,
+                            progressKey: `event_${idx}`,
+                            uploadFieldKey: `evPhoto${idx + 1}`,
+                            index: idx,
+                            itemType: 'event',
+                            onClear:
+                              ev.photo || fields[`evPhoto${idx + 1}`]
+                                ? () => {
+                                    handleEventChange(idx, 'photo', '');
+                                    handleFieldChange(`evPhoto${idx + 1}` as any, '');
+                                  }
+                                : undefined,
+                          })}
                           <div>
                             <label className="block text-[11px] font-medium text-[#49341F] mb-0.5">Function Name</label>
                             <input
@@ -2010,6 +2362,7 @@ export default function CustomizePage() {
                     </div>
                   </div>
 
+                  <div onFocusCapture={() => focusPreviewSection('family')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div>
                       <label className="block text-[11px] font-medium text-[#49341F] mb-1">
@@ -2062,11 +2415,12 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+                  </div>
                 </>
               ) : templateKey === 'template-05' ? (
                 <>
                   {/* Template 5: Arun & Meenakshi Traditional South Indian Wedding */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('hero')}>
                     <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
                       Couple&apos;s Names (Groom &amp; Bride)
                     </label>
@@ -2079,6 +2433,7 @@ export default function CustomizePage() {
                     />
                   </div>
 
+                  <div onFocusCapture={() => focusPreviewSection('details')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1 flex items-center gap-1.5">
@@ -2134,8 +2489,9 @@ export default function CustomizePage() {
                       />
                     </div>
                   </div>
+                  </div>
 
-                  <div className="pt-3 border-t border-[#EFE7D5] space-y-3">
+                  <div onFocusCapture={() => focusPreviewSection('family')} className="pt-3 border-t border-[#EFE7D5] space-y-3">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8F6E3B] uppercase tracking-wider">
                       <Heart className="w-3.5 h-3.5 text-[#A77B35]" />
                       <span>Family Hosts &amp; Parents</span>
@@ -2231,7 +2587,11 @@ export default function CustomizePage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       {/* Rings Photo */}
-                      <div className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2">
+                      <div
+                        onClick={() => focusPreviewSection('ringsPhoto')}
+                        onFocusCapture={() => focusPreviewSection('ringsPhoto')}
+                        className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2"
+                      >
                         <span className="text-[11px] font-bold text-[#49341F] block">Ring Ceremony</span>
                         <div className="w-full h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40 relative">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2267,7 +2627,11 @@ export default function CustomizePage() {
                       </div>
 
                       {/* Mandapam / Venue Photo */}
-                      <div className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2">
+                      <div
+                        onClick={() => focusPreviewSection('venuePhoto')}
+                        onFocusCapture={() => focusPreviewSection('venuePhoto')}
+                        className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2"
+                      >
                         <span className="text-[11px] font-bold text-[#49341F] block">Kalyana Mandapam</span>
                         <div className="w-full h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40 relative">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2303,7 +2667,11 @@ export default function CustomizePage() {
                       </div>
 
                       {/* Closing Photo */}
-                      <div className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2">
+                      <div
+                        onClick={() => focusPreviewSection('endPhoto')}
+                        onFocusCapture={() => focusPreviewSection('endPhoto')}
+                        className="p-2.5 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2"
+                      >
                         <span className="text-[11px] font-bold text-[#49341F] block">Farewell &amp; Blessing</span>
                         <div className="w-full h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40 relative">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2360,7 +2728,28 @@ export default function CustomizePage() {
                         const isUploadingThisEvent = !!genericUploadProgress[`event_${idx}`];
 
                         return (
-                          <div key={idx} className="p-3 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2.5">
+                          <div
+                            key={idx}
+                            onFocusCapture={() =>
+                              focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                            }
+                            className="p-3 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2.5 transition-colors focus-within:border-[#A77B35]"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-bold text-[#2C2114]">
+                                {idx + 1}. {ev.name || `Event ${idx + 1}`}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                                }
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Preview</span>
+                              </button>
+                            </div>
                             <div className="flex items-center gap-3">
                               <div className="w-16 h-16 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40 flex-shrink-0 relative">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2462,9 +2851,21 @@ export default function CustomizePage() {
                         const isUploadingStory = !!genericUploadProgress[`storyImg${i}`];
 
                         return (
-                          <div key={i} className="p-3 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2.5">
+                          <div
+                            key={i}
+                            onFocusCapture={() => focusPreviewSection('story', { itemIndex: i - 1 })}
+                            className="p-3 bg-[#FAF7F0] border border-[#DFCEAF] rounded-xl space-y-2.5 transition-colors focus-within:border-[#A77B35]"
+                          >
                             <div className="flex items-center justify-between">
                               <span className="text-[11px] font-bold text-[#8F6E3B]">Milestone {i}</span>
+                              <button
+                                type="button"
+                                onClick={() => focusPreviewSection('story', { itemIndex: i - 1 })}
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Preview</span>
+                              </button>
                             </div>
 
                             <div className="flex items-center gap-3">
@@ -2546,7 +2947,7 @@ export default function CustomizePage() {
               ) : templateKey === 'template-02' ? (
                 <>
                   {/* Template 2: Arjun & Sia Royal Heritage */}
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('hero')}>
                     <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
                       Couple&apos;s Names
                     </label>
@@ -2559,6 +2960,7 @@ export default function CustomizePage() {
                     />
                   </div>
 
+                  <div onFocusCapture={() => focusPreviewSection('details')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-[#8F6E3B] mb-1 flex items-center gap-1.5">
@@ -2615,6 +3017,7 @@ export default function CustomizePage() {
                       />
                     </div>
                   </div>
+                  </div>
 
                   {/* ======================================================== */}
                   {/* WEDDING FUNCTIONS & ITINERARY (Haldi, Mehendi, Sangeet, Wedding, Reception) */}
@@ -2630,7 +3033,7 @@ export default function CustomizePage() {
                       </span>
                     </div>
                     <p className="text-[11px] text-[#7A634E] leading-normal">
-                      Customize dates, times, and venues for each ceremony. Changes update the event cards in the live preview immediately!
+                      Click or edit any ceremony (like Haldi) to open it automatically in the live preview and replace its photo!
                     </p>
 
                     <div className="space-y-3">
@@ -2640,8 +3043,23 @@ export default function CustomizePage() {
                         { name: 'Sangeet', icon: 'sangeet', date: 'Friday, 12 February 2027', time: '8:00 PM', venue: 'Rooftop lawns, Jaipur' },
                         { name: 'Wedding', icon: 'wedding', date: 'Saturday, 13 February 2027', time: '7:30 PM', venue: 'Rambagh Palace, Jaipur' },
                         { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'Rambagh Palace, Jaipur' },
-                      ]).map((ev, idx) => (
-                        <div key={idx} className="p-3.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 transition-all hover:border-[#A77B35] shadow-xs">
+                      ]).map((ev, idx) => {
+                        const fallbackEvPhotos = [
+                          '/template-01/event-haldi.jpg',
+                          '/template-01/event-mehendi.jpg',
+                          '/template-01/event-sangeet.jpg',
+                          '/template-01/event-wedding.jpg',
+                          '/template-01/event-reception.jpg',
+                        ];
+                        const defaultEvPhoto = fallbackEvPhotos[idx] || '/images/templates/arjun-sia-heritage-card.jpg';
+                        return (
+                        <div
+                          key={idx}
+                          onFocusCapture={() =>
+                            focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                          }
+                          className="p-3.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 transition-all hover:border-[#A77B35] focus-within:border-[#A77B35] shadow-xs"
+                        >
                           <div className="flex items-center justify-between pb-1.5 border-b border-[#EFE7D5]">
                             <span className="text-xs font-serif font-bold text-[#2C2114] flex items-center gap-1.5">
                               <span className="w-4 h-4 rounded-full bg-[#8F6E3B] text-white text-[10px] flex items-center justify-center font-sans font-bold">
@@ -2650,9 +3068,16 @@ export default function CustomizePage() {
                               {ev.name || `Event ${idx + 1}`}
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10.5px] uppercase font-semibold text-[#8F6E3B]">
-                                Ceremony {idx + 1}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                                }
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Preview</span>
+                              </button>
                               {fields.events && fields.events.length > 1 && (
                                 <button
                                   type="button"
@@ -2665,6 +3090,22 @@ export default function CustomizePage() {
                               )}
                             </div>
                           </div>
+
+                          {renderItemPhotoUploader({
+                            previewSrc: ev.photo || fields[`evPhoto${idx + 1}`] || defaultEvPhoto,
+                            label: `Change ${ev.name || `Event ${idx + 1}`} Photo`,
+                            progressKey: `event_${idx}`,
+                            uploadFieldKey: `evPhoto${idx + 1}`,
+                            index: idx,
+                            itemType: 'event',
+                            onClear:
+                              ev.photo || fields[`evPhoto${idx + 1}`]
+                                ? () => {
+                                    handleEventChange(idx, 'photo', '');
+                                    handleFieldChange(`evPhoto${idx + 1}` as any, '');
+                                  }
+                                : undefined,
+                          })}
 
                           <div>
                             <label className="block text-[11px] font-medium text-[#49341F] mb-1">
@@ -2721,7 +3162,8 @@ export default function CustomizePage() {
                             />
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
 
                       <button
                         type="button"
@@ -2737,6 +3179,7 @@ export default function CustomizePage() {
                   {/* ======================================================== */}
                   {/* FAMILY HOSTS & ELDERS */}
                   {/* ======================================================== */}
+                  <div onFocusCapture={() => focusPreviewSection('family')} className="space-y-4">
                   <div className="pt-3 border-t border-[#EFE7D5] space-y-3">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8F6E3B] uppercase tracking-wider">
                       <Heart className="w-3.5 h-3.5 text-[#A77B35]" />
@@ -2809,11 +3252,12 @@ export default function CustomizePage() {
                       className="w-full px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
                     />
                   </div>
+                  </div>
                 </>
               ) : (
                 <>
-                  {/* Template 1: The Royal Navy Wedding */}
-                  <div>
+                  {/* Template 1 & Template 4: Names, Date, Venue, Parents, Functions */}
+                  <div onFocusCapture={() => focusPreviewSection('hero')}>
                     <label className="block text-xs font-semibold text-[#8F6E3B] mb-1">
                       Couple&apos;s Names
                     </label>
@@ -2826,6 +3270,7 @@ export default function CustomizePage() {
                     />
                   </div>
 
+                  <div onFocusCapture={() => focusPreviewSection('details')} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-[#49341F] mb-1">
@@ -2879,8 +3324,9 @@ export default function CustomizePage() {
                       />
                     </div>
                   </div>
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div onFocusCapture={() => focusPreviewSection('family')} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-medium text-[#49341F] mb-1">
                         Bride&apos;s Parents
@@ -2925,16 +3371,40 @@ export default function CustomizePage() {
                         { name: 'Mehendi & Sangeet', icon: 'mehendi', date: 'Thursday, 17 December 2026', time: '6:30 PM', venue: 'The Royal Lawns, Jaipur' },
                         { name: 'Wedding Ceremony', icon: 'wedding', date: 'Friday, 18 December 2026', time: '5:00 PM', venue: 'The Heritage Palace, Jaipur' },
                         { name: 'Grand Reception', icon: 'reception', date: 'Saturday, 19 December 2026', time: '8:00 PM', venue: 'Palace Ballroom, Jaipur' },
-                      ]).map((ev, idx) => (
-                        <div key={idx} className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2">
+                      ]).map((ev, idx) => {
+                        const evKeyLower = `${ev.icon || ''} ${ev.name || ''}`.toLowerCase();
+                        const defaultEvImg = evKeyLower.includes('haldi')
+                          ? '/template-01/event-haldi.jpg'
+                          : evKeyLower.includes('mehendi')
+                            ? '/template-01/event-mehendi.jpg'
+                            : evKeyLower.includes('sangeet')
+                              ? '/template-01/event-sangeet.jpg'
+                              : evKeyLower.includes('reception')
+                                ? '/template-01/event-reception.jpg'
+                                : '/template-01/event-wedding.jpg';
+                        return (
+                        <div
+                          key={idx}
+                          onFocusCapture={() =>
+                            focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                          }
+                          className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 transition-colors focus-within:border-[#A77B35]"
+                        >
                           <div className="flex items-center justify-between pb-1 border-b border-[#EFE7D5]">
                             <span className="text-xs font-serif font-bold text-[#2C2114]">
                               {idx + 1}. {ev.name}
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] uppercase font-semibold text-[#8F6E3B]">
-                                Function {idx + 1}
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  focusPreviewSection('event', { eventIndex: idx, eventName: ev.name || '' })
+                                }
+                                className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>Open on Left</span>
+                              </button>
                               {fields.events && fields.events.length > 1 && (
                                 <button
                                   type="button"
@@ -2947,6 +3417,21 @@ export default function CustomizePage() {
                               )}
                             </div>
                           </div>
+                          {renderItemPhotoUploader({
+                            previewSrc: ev.photo || fields[`evPhoto${idx + 1}`] || defaultEvImg,
+                            label: `Change ${ev.name || `Function ${idx + 1}`} Photo`,
+                            progressKey: `event_${idx}`,
+                            uploadFieldKey: `evPhoto${idx + 1}`,
+                            index: idx,
+                            itemType: 'event',
+                            onClear:
+                              ev.photo || fields[`evPhoto${idx + 1}`]
+                                ? () => {
+                                    handleEventChange(idx, 'photo', '');
+                                    handleFieldChange(`evPhoto${idx + 1}` as any, '');
+                                  }
+                                : undefined,
+                          })}
                           <div>
                             <label className="block text-[11px] font-medium text-[#49341F] mb-0.5">Function Name</label>
                             <input
@@ -2992,7 +3477,8 @@ export default function CustomizePage() {
                             />
                           </div>
                         </div>
-                      ))}
+                        );
+                      })}
 
                       <button
                         type="button"
@@ -3005,7 +3491,7 @@ export default function CustomizePage() {
                     </div>
                   </div>
 
-                  <div>
+                  <div onFocusCapture={() => focusPreviewSection('family')}>
                     <label className="block text-xs font-medium text-[#49341F] mb-1">
                       Personal Invitation Message
                     </label>
@@ -3023,15 +3509,24 @@ export default function CustomizePage() {
               {/* ======================================================== */}
               {/* PHOTO & VISUAL FRAMING STUDIO (Fix cutting & reposition) */}
               {/* ======================================================== */}
-              <div className="pt-5 border-t border-[#EFE7D5] space-y-4">
+              <div
+                id="photo-framing-studio"
+                onFocusCapture={() => focusPreviewSection('photo')}
+                className="pt-5 border-t border-[#EFE7D5] space-y-4"
+              >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#8F6E3B] uppercase tracking-wider">
                     <Camera className="w-3.5 h-3.5 text-[#A77B35]" />
                     <span>Photo &amp; Framing Studio</span>
                   </div>
-                  <span className="text-[10px] text-[#A77B35] font-semibold bg-[#F5EEDB] border border-[#DFCDB0] px-2 py-0.5 rounded-full">
-                    Visual Framing
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => focusPreviewSection('photo')}
+                    className="inline-flex items-center gap-1 text-[10px] text-[#A77B35] hover:bg-[#EDE1C2] font-semibold bg-[#F5EEDB] border border-[#DFCDB0] px-2 py-0.5 rounded-full cursor-pointer transition-colors"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Preview Photo on Left</span>
+                  </button>
                 </div>
                 <p className="text-[11px] text-[#7A634E] leading-normal">
                   Upload your photo and adjust framing sliders so faces, outfits, or celebration elements are never cut off.

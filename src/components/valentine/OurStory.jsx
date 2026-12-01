@@ -41,7 +41,8 @@ export const OurStory = ({ story = [] }) => {
 
               return (
                 <div
-                  key={item.title}
+                  key={item.title || index}
+                  id={`story-${index}`}
                   className={`flex flex-col md:flex-row items-center gap-8 md:gap-14 ${
                     isEven ? 'md:flex-row-reverse' : ''
                   }`}

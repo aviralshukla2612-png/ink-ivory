@@ -88,6 +88,7 @@ export function MemoriesGallery({
             return (
               <motion.div
                 key={photo.id || index}
+                id={`memory-${index}`}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-40px' }}

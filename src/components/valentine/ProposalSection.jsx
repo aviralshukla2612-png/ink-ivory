@@ -65,6 +65,26 @@ export const ProposalSection = ({
           <Heart className="w-6 h-6 fill-current animate-pulse" />
         </div>
 
+        {/* Changeable Framed Couple Portrait */}
+        <div
+          id="valentineHeroPhoto"
+          className="w-40 sm:w-48 aspect-[4/5] rounded-2xl p-2 bg-white border border-[#F6D3D0] shadow-lg mb-5"
+        >
+          <div className="w-full h-full rounded-xl overflow-hidden bg-[#FBE7E3]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={data.couplePhoto || '/images/valentine/valentine-preview-card.jpg'}
+              alt={`${data.senderName || 'Us'} & ${data.recipientName || ''}`}
+              className="w-full h-full transition-all duration-200"
+              style={{
+                objectFit: data.photoFit || 'cover',
+                objectPosition: `${data.photoPositionX ?? 50}% ${data.photoPositionY ?? 50}%`,
+                transform: `scale(${data.photoScale ?? 1})`,
+              }}
+            />
+          </div>
+        </div>
+
         {/* Small Eyebrow */}
         <p className="text-xs sm:text-sm font-sans font-bold tracking-[0.3em] uppercase text-[#B51F3B] mb-3">
           {data.proposal.eyebrow}

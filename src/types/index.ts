@@ -35,12 +35,14 @@ export interface StoryMilestoneItem {
   description?: string;
   milestone?: string;
   tag?: string;
+  image?: string | null;
 }
 
 export interface MemoryItem {
   id?: number;
   caption?: string;
   date: string;
+  image?: string | null;
 }
 
 export interface EditableFields {

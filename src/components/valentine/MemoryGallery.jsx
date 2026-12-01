@@ -36,7 +36,8 @@ export const MemoryGallery = ({ gallery = [] }) => {
 
             return (
               <motion.div
-                key={item.id}
+                key={item.id || index}
+                id={`gallery-${index}`}
                 initial={{ opacity: 0, y: 30 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: "-80px" }}
