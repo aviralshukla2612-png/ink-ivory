@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { weddingData } from '@/data/weddingData';
 import { Calendar, MapPin } from 'lucide-react';
-import CeremonyPhotoFrame from './CeremonyPhotoFrame';
 
 /**
  * Section 09: Mehendi Ceremony
@@ -40,11 +39,10 @@ export const MehendiSection = () => {
           — Sacred Henna Soirée —
         </span>
 
-        <h2 className="font-cormorant text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#22160C] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
-          {mehendi.name || 'Mehendi Ceremony'}
+        <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#22160C] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
+          Mehendi <br />
+          <span className="italic font-cormorant text-[#382313]">Ceremony</span>
         </h2>
-
-        <CeremonyPhotoFrame src={mehendi.photo || mehendi.image} alt={mehendi.name || 'Mehendi Ceremony'} />
 
         {/* Delicate Gold Divider */}
         <div className="flex items-center gap-2.5 my-1.5">

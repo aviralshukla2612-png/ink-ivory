@@ -32,7 +32,13 @@ export default function BirthdayPage() {
       setShowOpening(false);
     }
 
-    if (params.get('names') || params.get('recipientName')) {
+    if (params.get('firstName') || params.get('secondName')) {
+      setData((prev) => ({
+        ...prev,
+        recipientName: params.get('firstName') || prev.recipientName,
+        senderName: params.get('secondName') || prev.senderName,
+      }));
+    } else if (params.get('names') || params.get('recipientName')) {
       const raw = params.get('names') || params.get('recipientName') || '';
       const parts = raw.split(/&|\band\b/i).map((s) => s.trim());
       setData((prev) => ({
@@ -111,7 +117,10 @@ export default function BirthdayPage() {
         const parsed = JSON.parse(stored);
         setData((prev) => {
           const next = { ...prev };
-          if (parsed.names) {
+          if (parsed.firstName || parsed.secondName) {
+            if (parsed.firstName) next.recipientName = parsed.firstName;
+            if (parsed.secondName) next.senderName = parsed.secondName;
+          } else if (parsed.names) {
             const parts = parsed.names.split(/&|\band\b/i).map((s) => s.trim());
             if (parts.length >= 2) {
               next.recipientName = parts[0];
@@ -203,7 +212,10 @@ export default function BirthdayPage() {
 
       setData((prev) => {
         const next = { ...prev };
-        if (p.names) {
+        if (p.firstName || p.secondName) {
+          if (p.firstName) next.recipientName = p.firstName;
+          if (p.secondName) next.senderName = p.secondName;
+        } else if (p.names) {
           const parts = p.names.split(/&|\band\b/i).map((s) => s.trim());
           if (parts.length >= 2) {
             next.recipientName = parts[0];

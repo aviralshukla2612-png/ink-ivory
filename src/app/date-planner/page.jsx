@@ -48,8 +48,8 @@ export default function DatePlannerPage() {
       setShowOpening(false);
     }
 
-    const recipient = params.get("recipient") || params.get("recipientName");
-    const sender = params.get("sender") || params.get("senderName");
+    const recipient = params.get("firstName") || params.get("recipient") || params.get("recipientName");
+    const sender = params.get("secondName") || params.get("sender") || params.get("senderName");
     const names = params.get("names");
     const heading = params.get("heading") || params.get("headline");
     const description = params.get("description") || params.get("message");
@@ -87,10 +87,10 @@ export default function DatePlannerPage() {
       }
     } catch (e) {}
 
-    let rName = recipient;
-    let sName = sender;
-    if (names && !rName) {
-      const parts = names.split("&");
+    let rName = recipient || storedData.firstName || storedData.recipientName;
+    let sName = sender || storedData.secondName || storedData.senderName;
+    if ((names || storedData.names) && !rName) {
+      const parts = (names || storedData.names).split("&");
       rName = parts[0]?.trim();
       if (parts[1]?.trim()) sName = parts[1].trim();
     }
@@ -136,9 +136,9 @@ export default function DatePlannerPage() {
       if (event.data?.type === "INK_IVORY_CUSTOM_UPDATE" && event.data?.payload) {
         const payload = event.data.payload;
 
-        let rName = payload.recipientName;
-        let sName = payload.senderName;
-        if (payload.names) {
+        let rName = payload.firstName || payload.recipientName;
+        let sName = payload.secondName || payload.senderName;
+        if (!rName && !sName && payload.names) {
           const parts = payload.names.split("&");
           if (parts[0]?.trim()) rName = parts[0].trim();
           if (parts[1]?.trim()) sName = parts[1].trim();

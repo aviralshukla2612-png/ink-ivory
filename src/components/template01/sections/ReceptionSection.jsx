@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { weddingData } from '@/data/weddingData';
 import { Calendar, MapPin } from 'lucide-react';
-import CeremonyPhotoFrame from './CeremonyPhotoFrame';
 
 /**
  * Section 12: Reception Gala
@@ -40,11 +39,10 @@ export const ReceptionSection = () => {
           — An Evening of Celebration —
         </span>
 
-        <h2 className="font-cormorant text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#FFFDF7] leading-[1.05] tracking-tight mb-2 drop-shadow-md">
-          {reception.name || 'Imperial Reception'}
+        <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#FFFDF7] leading-[1.05] tracking-tight mb-2 drop-shadow-md">
+          Imperial <br />
+          <span className="italic font-cormorant text-[#D6B477]">Reception</span>
         </h2>
-
-        <CeremonyPhotoFrame src={reception.photo || reception.image} alt={reception.name || 'Imperial Reception'} dark />
 
         {/* Delicate Gold Divider */}
         <div className="flex items-center gap-2.5 my-1.5">

@@ -1,0 +1,1830 @@
+'use client';
+
+import React from 'react';
+import {
+  AlertCircle,
+  Calendar,
+  Camera,
+  Check,
+  Clock,
+  Eye,
+  Heart,
+  Loader2,
+  MapPin,
+  MoveHorizontal,
+  MoveVertical,
+  Music,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Upload,
+  Users,
+  ZoomIn,
+} from 'lucide-react';
+import { EditableFields } from '@/types';
+import { AccordionStep, CARD_LANGUAGES } from './StudioAccordion';
+
+export type AccordionStepId =
+  | 'names'
+  | 'when_where'
+  | 'family'
+  | 'photos'
+  | 'words'
+  | 'music';
+
+export interface TemplatePhotoConfig {
+  hasHeroPhoto: boolean;
+  heroLabel: string;
+  heroHint: string;
+  supportsFraming: boolean;
+  hasCornerPhoto: boolean;
+  hasFeaturePhotos: boolean;
+  eventPhotoMode: 'none' | 'template-02' | 'template-05';
+  storyCount: number;
+  memoryCount: number;
+  galleryCount: number;
+  totalSlots: number;
+}
+
+export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig {
+  switch (templateKey) {
+    case 'template-01':
+    case 'template-04':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 0,
+      };
+    case 'template-02':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'template-02',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 5,
+      };
+    case 'template-03':
+      return {
+        hasHeroPhoto: true,
+        heroLabel: 'Main Couple Portrait',
+        heroHint: 'Displays inside the golden temple arch above your names.',
+        supportsFraming: true,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 1,
+      };
+    case 'template-05':
+      return {
+        hasHeroPhoto: true,
+        heroLabel: 'Main Couple Portrait',
+        heroHint: 'Full-screen entrance & hero backdrop with framing controls.',
+        supportsFraming: true,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: true,
+        eventPhotoMode: 'template-05',
+        storyCount: 5,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 13,
+      };
+    case 'birthday':
+      return {
+        hasHeroPhoto: true,
+        heroLabel: 'Birthday Star Portrait',
+        heroHint: 'Hero circular keepsake portrait & framing sliders.',
+        supportsFraming: true,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 4,
+        galleryCount: 0,
+        totalSlots: 5,
+      };
+    case 'valentine':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 5,
+        memoryCount: 0,
+        galleryCount: 6,
+        totalSlots: 11,
+      };
+    case 'date-planner':
+      return {
+        hasHeroPhoto: true,
+        heroLabel: 'Main Date Photo',
+        heroHint: 'Hero portrait & floating rose-candle moment.',
+        supportsFraming: true,
+        hasCornerPhoto: true,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 2,
+      };
+    default:
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 0,
+      };
+  }
+}
+
+export function splitNamesPair(
+  rawNames?: string,
+  fallbackFirst = 'Aarav',
+  fallbackSecond = 'Riya'
+): [string, string] {
+  if (!rawNames || !rawNames.trim()) return [fallbackFirst, fallbackSecond];
+  const parts = rawNames
+    .split(/\s*(?:&|\band\b|\bweds\b|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s*/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (parts.length >= 2) return [parts[0], parts[1]];
+  if (parts.length === 1) return [parts[0], ''];
+  return [fallbackFirst, fallbackSecond];
+}
+
+const T5_DEFAULT_STORIES = [
+  {
+    num: 1,
+    title: 'One match away',
+    sub: 'from forever',
+    desc: 'A little swipe, a matrimony match, and two cities suddenly felt a little closer. Chennai met Bengaluru, and a simple hello began a story neither had planned but both were ready to discover.',
+  },
+  {
+    num: 2,
+    title: 'A message that stayed',
+    sub: 'hello, from a screen',
+    desc: 'A first message turned into easy conversation, and a smile every time the phone lit up.',
+  },
+  {
+    num: 3,
+    title: 'Chennai to Bengaluru',
+    sub: 'one call at a time',
+    desc: 'Different cities, busy days, and conversations that never seemed long enough. With every call and every shared laugh, the miles mattered a little less.',
+  },
+  {
+    num: 4,
+    title: 'Oh Manapenne!',
+    sub: 'a first hello',
+    desc: 'A warm welcome, a little nervousness, filter coffee, and smiles that said more than words. The first meeting made the possibility of a shared future feel wonderfully real.',
+  },
+  {
+    num: 5,
+    title: 'Nichayathartham',
+    sub: 'a promise made',
+    desc: 'With blessings from both families, a promise was celebrated and the next chapter began to take shape with joy, tradition, and hearts full of hope.',
+  },
+];
+
+const DEFAULT_WEDDING_EVENTS = [
+  { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family home, Jaipur' },
+  { name: 'Mehendi', icon: 'mehendi', date: 'Friday, 12 February 2027', time: '4:00 PM', venue: 'The courtyard, Jaipur' },
+  { name: 'Sangeet', icon: 'sangeet', date: 'Friday, 12 February 2027', time: '8:00 PM', venue: 'Rooftop lawns, Jaipur' },
+  { name: 'Wedding', icon: 'wedding', date: 'Saturday, 13 February 2027', time: '7:30 PM', venue: 'Rambagh Palace, Jaipur' },
+  { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'Rambagh Palace, Jaipur' },
+];
+
+const DEFAULT_VALENTINE_STORIES = [
+  { title: 'The Day We Met', date: '14 February 2024', description: 'A quiet café, an accidental glance across the room...' },
+  { title: 'Our First Conversation', date: '20 February 2024', description: 'Three hours melted away in minutes...' },
+  { title: 'Our First Road Trip', date: '18 June 2024', description: 'Driving up the misty hill roads with the windows down...' },
+  { title: 'The Little Everyday Things', date: '12 November 2024', description: 'Midnight ice cream runs, cooking dinners together...' },
+  { title: 'Today & All Our Tomorrows', date: '14 February 2026', description: 'Standing right here, asking you the simplest question...' },
+];
+
+const DEFAULT_BIRTHDAY_MEMORIES = [
+  { caption: "That spontaneous sunset walk where we couldn't stop laughing.", date: 'Spring Evening' },
+  { caption: 'Coffee dates that turn into hours of heartfelt conversations.', date: 'Autumn Days' },
+  { caption: 'Under fairy lights, celebrating how magical life can be with you.', date: 'December Magic' },
+  { caption: "Here's to another year of dreams, joy, and unforgettable stories.", date: 'Golden Hour' },
+];
+
+export interface StudioDetailsStepsProps {
+  templateKey: string;
+  fields: EditableFields;
+  defaultEvents?: any[];
+  photoConfig: TemplatePhotoConfig;
+  openStep: AccordionStepId | null;
+  setOpenStep: (step: AccordionStepId | null) => void;
+  handleFieldChange: (key: keyof EditableFields, value: any) => void;
+  updateNamesAndJoiner: (patch: {
+    firstName?: string;
+    secondName?: string;
+    nameJoiner?: string;
+    cardLanguage?: string;
+  }) => void;
+  handleEventChange: (index: number, key: string, value: string) => void;
+  handleAddEvent: () => void;
+  handleRemoveEvent: (index: number) => void;
+  handleStoryChange: (index: number, key: string, value: string) => void;
+  handleMemoryChange: (index: number, key: string, value: string) => void;
+  handleGenericImageUpload: (
+    fieldKey: string,
+    file: File,
+    eventIndex?: number,
+    itemType?: 'event' | 'story' | 'memory' | 'gallery'
+  ) => void;
+  genericUploadProgress: Record<string, boolean>;
+  renderItemPhotoUploader: (opts: {
+    previewSrc: string;
+    label: string;
+    progressKey: string;
+    uploadFieldKey: string;
+    index?: number;
+    itemType?: 'event' | 'story' | 'memory' | 'gallery';
+    onClear?: () => void;
+  }) => React.ReactNode;
+  focusPreviewSection: (
+    section: string,
+    meta?: { eventIndex?: number; eventName?: string; itemIndex?: number }
+  ) => void;
+  photoInputRef: React.RefObject<HTMLInputElement | null>;
+  handlePhotoUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  isUploadingPhoto: boolean;
+  photoUploadSuccess: string | null;
+  photoUploadError: string | null;
+  customPhotoUrlInput: string;
+  setCustomPhotoUrlInput: (val: string) => void;
+  handleApplyCustomPhotoUrl: () => void;
+  getEffectivePhoto: () => string;
+  isPlayingAudio: boolean;
+  toggleAudioPreview: () => void;
+  formatSeconds: (sec: number) => string;
+  onOpenMusicTab: () => void;
+}
+
+export function StudioDetailsSteps({
+  templateKey,
+  fields,
+  defaultEvents,
+  photoConfig,
+  openStep,
+  setOpenStep,
+  handleFieldChange,
+  updateNamesAndJoiner,
+  handleEventChange,
+  handleAddEvent,
+  handleRemoveEvent,
+  handleStoryChange,
+  handleMemoryChange,
+  handleGenericImageUpload,
+  genericUploadProgress,
+  renderItemPhotoUploader,
+  focusPreviewSection,
+  photoInputRef,
+  handlePhotoUpload,
+  isUploadingPhoto,
+  photoUploadSuccess,
+  photoUploadError,
+  customPhotoUrlInput,
+  setCustomPhotoUrlInput,
+  handleApplyCustomPhotoUrl,
+  getEffectivePhoto,
+  isPlayingAudio,
+  toggleAudioPreview,
+  formatSeconds,
+  onOpenMusicTab,
+}: StudioDetailsStepsProps) {
+  const isWedding =
+    templateKey !== 'valentine' &&
+    templateKey !== 'birthday' &&
+    templateKey !== 'date-planner';
+
+  const hasFamilyStep = templateKey !== 'valentine';
+  const hasPhotoStep = photoConfig.totalSlots > 0;
+
+  let nextNum = 1;
+  const stepNum = {
+    names: nextNum++,
+    when_where: nextNum++,
+    family: hasFamilyStep ? nextNum++ : 0,
+    photos: hasPhotoStep ? nextNum++ : 0,
+    words: nextNum++,
+    music: nextNum++,
+  };
+
+  const activeLangCode = fields.cardLanguage || 'en';
+  const activeLang =
+    CARD_LANGUAGES.find((l) => l.code === activeLangCode) || CARD_LANGUAGES[0];
+
+  const [fallbackFirst, fallbackSecond] = splitNamesPair(fields.names);
+  const firstVal =
+    fields.firstName !== undefined ? String(fields.firstName) : fallbackFirst;
+  const secondVal =
+    fields.secondName !== undefined ? String(fields.secondName) : fallbackSecond;
+  const joinerVal =
+    fields.nameJoiner !== undefined ? String(fields.nameJoiner) : '&';
+
+  const evList =
+    fields.events && fields.events.length > 0
+      ? fields.events
+      : defaultEvents && defaultEvents.length > 0
+        ? defaultEvents
+        : DEFAULT_WEDDING_EVENTS;
+
+  const storyList =
+    fields.story && fields.story.length > 0
+      ? fields.story
+      : DEFAULT_VALENTINE_STORIES;
+
+  const memList =
+    fields.memories && fields.memories.length > 0
+      ? fields.memories
+      : DEFAULT_BIRTHDAY_MEMORIES;
+
+  const firstLabel =
+    templateKey === 'birthday'
+      ? 'Birthday Star name'
+      : templateKey === 'date-planner'
+        ? 'Partner name (To)'
+        : templateKey === 'valentine'
+          ? 'Your name (From)'
+          : 'First name';
+
+  const secondLabel =
+    templateKey === 'birthday'
+      ? 'Wisher / From name'
+      : templateKey === 'date-planner'
+        ? 'Your name (From)'
+        : templateKey === 'valentine'
+          ? 'Partner name (To)'
+          : 'Second name';
+
+  const toggle = (id: AccordionStepId, focusTarget?: string) => {
+    const opening = openStep !== id;
+    setOpenStep(opening ? id : null);
+    if (opening && focusTarget) {
+      focusPreviewSection(focusTarget);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      {/* ========================================================== */}
+      {/* STEP 1: NAMES (Matches Screenshot 2 in Ivory & Gold theme) */}
+      {/* ========================================================== */}
+      <AccordionStep
+        stepNumber={stepNum.names}
+        title="Names"
+        subtitle={[firstVal, joinerVal, secondVal].filter(Boolean).join(' ') || 'Couple & card language'}
+        isOpen={openStep === 'names'}
+        onToggle={() => toggle('names', 'hero')}
+      >
+        <div
+          onFocusCapture={() => focusPreviewSection('hero')}
+          className="space-y-4"
+        >
+          {/* Card Language Selector Pills */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[#5C4523]">
+              Card language
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {CARD_LANGUAGES.map((lang) => {
+                const selected = activeLang.code === lang.code;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() =>
+                      updateNamesAndJoiner({
+                        cardLanguage: lang.code,
+                        nameJoiner: lang.defaultJoiner,
+                      })
+                    }
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
+                      selected
+                        ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold shadow-2xs'
+                        : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60 hover:bg-[#FAF7F2]'
+                    }`}
+                  >
+                    <span>{lang.label}</span>
+                    {selected && (
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#A77B35]" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* First name * + counter */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-[#2C2114]">
+                {firstLabel} <span className="text-[#B51F3B]">*</span>
+              </label>
+              <span className="text-[11px] font-mono text-[#8F6E3B]">
+                {firstVal.length}/24
+              </span>
+            </div>
+            <input
+              type="text"
+              maxLength={24}
+              value={firstVal}
+              onChange={(e) => updateNamesAndJoiner({ firstName: e.target.value })}
+              placeholder={activeLang.firstPlaceholder}
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] text-[#2C2114] placeholder:text-[#A4917A] focus:outline-none focus:border-[#A77B35] focus:ring-2 focus:ring-[#A77B35]/20 transition-all"
+            />
+          </div>
+
+          {/* Between the names + Optional + quick chips */}
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-[#2C2114]">
+              Between the names{' '}
+              <span className="text-[11px] font-normal text-[#7A634E] ml-1">
+                Optional
+              </span>
+            </label>
+            <input
+              type="text"
+              maxLength={12}
+              value={joinerVal}
+              onChange={(e) =>
+                updateNamesAndJoiner({ nameJoiner: e.target.value })
+              }
+              placeholder={activeLang.defaultJoiner}
+              className="w-full sm:w-2/3 px-3.5 py-2 text-sm rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] text-[#2C2114] placeholder:text-[#A4917A] focus:outline-none focus:border-[#A77B35] focus:ring-2 focus:ring-[#A77B35]/20 transition-all"
+            />
+            <div className="flex items-center gap-2 flex-wrap pt-0.5">
+              <Sparkles className="w-3.5 h-3.5 text-[#A77B35] shrink-0" />
+              {activeLang.joiners.map((chip) => {
+                const isChipActive = joinerVal.trim() === chip;
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => updateNamesAndJoiner({ nameJoiner: chip })}
+                    className={`px-3.5 py-1 rounded-full text-xs border transition-all cursor-pointer ${
+                      isChipActive
+                        ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
+                        : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60'
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Second name * + counter */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-[#2C2114]">
+                {secondLabel} <span className="text-[#B51F3B]">*</span>
+              </label>
+              <span className="text-[11px] font-mono text-[#8F6E3B]">
+                {secondVal.length}/24
+              </span>
+            </div>
+            <input
+              type="text"
+              maxLength={24}
+              value={secondVal}
+              onChange={(e) =>
+                updateNamesAndJoiner({ secondName: e.target.value })
+              }
+              placeholder={activeLang.secondPlaceholder}
+              className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] text-[#2C2114] placeholder:text-[#A4917A] focus:outline-none focus:border-[#A77B35] focus:ring-2 focus:ring-[#A77B35]/20 transition-all"
+            />
+          </div>
+        </div>
+      </AccordionStep>
+
+      {/* ========================================================== */}
+      {/* STEP 2: WHEN AND WHERE                                     */}
+      {/* ========================================================== */}
+      <AccordionStep
+        stepNumber={stepNum.when_where}
+        title="When and where"
+        subtitle={
+          templateKey === 'valentine'
+            ? 'Date, place & love story timeline'
+            : templateKey === 'birthday'
+              ? 'Birthday date, venue & memories'
+              : templateKey === 'date-planner'
+                ? 'Date evening, time & location'
+                : 'Wedding'
+        }
+        badge={
+          isWedding
+            ? `${evList.length} ${evList.length === 1 ? 'Function' : 'Functions'}`
+            : undefined
+        }
+        isOpen={openStep === 'when_where'}
+        onToggle={() => toggle('when_where', 'details')}
+      >
+        <div
+          onFocusCapture={() => focusPreviewSection('details')}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                {templateKey === 'valentine'
+                  ? 'Special Date'
+                  : templateKey === 'birthday'
+                    ? 'Birthday Date'
+                    : templateKey === 'date-planner'
+                      ? 'Proposed Date'
+                      : 'Wedding Date'}
+              </label>
+              <input
+                type="text"
+                value={fields.date || ''}
+                onChange={(e) => handleFieldChange('date', e.target.value)}
+                placeholder="e.g. Saturday, 13 February 2027"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+
+            {templateKey !== 'valentine' && (
+              <div>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  {templateKey === 'date-planner' ? 'Preferred Time' : 'Muhurat / Time'}
+                </label>
+                <input
+                  type="text"
+                  value={fields.time || ''}
+                  onChange={(e) => handleFieldChange('time', e.target.value)}
+                  placeholder="e.g. 6:30 PM Onwards"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                {templateKey === 'date-planner' ? 'Starting Location / Idea' : 'Venue'}
+              </label>
+              <input
+                type="text"
+                value={fields.venue || ''}
+                onChange={(e) => handleFieldChange('venue', e.target.value)}
+                placeholder="e.g. Rambagh Palace, Jaipur"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+
+            {templateKey !== 'date-planner' && templateKey !== 'valentine' && (
+              <div>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  City &amp; State
+                </label>
+                <input
+                  type="text"
+                  value={fields.city || ''}
+                  onChange={(e) => handleFieldChange('city', e.target.value)}
+                  placeholder="e.g. Jaipur, Rajasthan"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Wedding Ceremony Itinerary (NO forced images inside functions!) */}
+          {isWedding && (
+            <div className="pt-3 border-t border-[#EFE7D5] space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#A77B35]" />
+                  <span>Functions &amp; Itinerary</span>
+                </span>
+                <span className="text-[10.5px] text-[#7A634E]">
+                  Click any function to jump left preview
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {evList.map((ev: any, idx: number) => (
+                  <div
+                    key={idx}
+                    onClick={() =>
+                      focusPreviewSection('event', {
+                        eventIndex: idx,
+                        eventName: ev.name || '',
+                      })
+                    }
+                    onFocusCapture={() =>
+                      focusPreviewSection('event', {
+                        eventIndex: idx,
+                        eventName: ev.name || '',
+                      })
+                    }
+                    className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 transition-colors focus-within:border-[#A77B35] hover:border-[#C9B288]"
+                  >
+                    <div className="flex items-center justify-between pb-1 border-b border-[#EFE7D5]">
+                      <span className="text-xs font-serif font-bold text-[#2C2114]">
+                        {idx + 1}. {ev.name || `Function ${idx + 1}`}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            focusPreviewSection('event', {
+                              eventIndex: idx,
+                              eventName: ev.name || '',
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer transition-colors"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Open on Left</span>
+                        </button>
+                        {templateKey !== 'template-05' && evList.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRemoveEvent(idx);
+                            }}
+                            className="text-red-500 hover:text-red-700 p-1 rounded cursor-pointer"
+                            title="Remove function"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#49341F] mb-0.5">
+                        Function Name
+                      </label>
+                      <input
+                        type="text"
+                        value={ev.name || ''}
+                        onChange={(e) =>
+                          handleEventChange(idx, 'name', e.target.value)
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#8F6E3B] mb-0.5 flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-[#A77B35]" />
+                          <span>Date</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={ev.date || ev.when || ''}
+                          onChange={(e) =>
+                            handleEventChange(idx, 'date', e.target.value)
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#8F6E3B] mb-0.5 flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-[#A77B35]" />
+                          <span>Time</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={ev.time || ''}
+                          onChange={(e) =>
+                            handleEventChange(idx, 'time', e.target.value)
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] font-medium text-[#49341F] mb-0.5 flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-[#A77B35]" />
+                        <span>Venue Location</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={ev.venue || ev.where || ''}
+                        onChange={(e) =>
+                          handleEventChange(idx, 'venue', e.target.value)
+                        }
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                      />
+                    </div>
+
+                    {templateKey === 'template-05' && (
+                      <div>
+                        <label className="block text-[11px] font-medium text-[#49341F] mb-0.5">
+                          Ceremony Note
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={ev.description || ''}
+                          onChange={(e) =>
+                            handleEventChange(idx, 'description', e.target.value)
+                          }
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+
+                {templateKey !== 'template-05' && (
+                  <button
+                    type="button"
+                    onClick={handleAddEvent}
+                    className="w-full py-2.5 px-3 border border-dashed border-[#A77B35] rounded-xl text-xs font-semibold text-[#8F6E3B] hover:bg-[#F5EEDB]/60 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Celebration Function</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Valentine Love Story Text */}
+          {templateKey === 'valentine' && (
+            <div className="pt-3 border-t border-[#EFE7D5] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider flex items-center gap-1.5">
+                  <Heart className="w-3.5 h-3.5 text-[#A77B35]" />
+                  <span>Love Story Chapters</span>
+                </span>
+              </div>
+              {storyList.map((st: any, idx: number) => (
+                <div
+                  key={idx}
+                  onFocusCapture={() =>
+                    focusPreviewSection('story', { itemIndex: idx })
+                  }
+                  className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-serif font-bold text-[#2C2114]">
+                      Chapter {idx + 1}: {st.title}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        focusPreviewSection('story', { itemIndex: idx })
+                      }
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>Open on Left</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={st.title || ''}
+                      onChange={(e) =>
+                        handleStoryChange(idx, 'title', e.target.value)
+                      }
+                      placeholder="Chapter Title"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={st.date || ''}
+                      onChange={(e) =>
+                        handleStoryChange(idx, 'date', e.target.value)
+                      }
+                      placeholder="Milestone Date"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                    />
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={st.description || ''}
+                    onChange={(e) =>
+                      handleStoryChange(idx, 'description', e.target.value)
+                    }
+                    placeholder="Memory note..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Birthday Memory Captions */}
+          {templateKey === 'birthday' && (
+            <div className="pt-3 border-t border-[#EFE7D5] space-y-2.5">
+              <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                Polaroid Memory Dates &amp; Notes
+              </span>
+              {memList.map((mem: any, idx: number) => (
+                <div
+                  key={idx}
+                  onFocusCapture={() =>
+                    focusPreviewSection('memory', { itemIndex: idx })
+                  }
+                  className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-serif font-bold text-[#2C2114]">
+                      Memory {idx + 1}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        focusPreviewSection('memory', { itemIndex: idx })
+                      }
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>Preview</span>
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={mem.date || ''}
+                      onChange={(e) =>
+                        handleMemoryChange(idx, 'date', e.target.value)
+                      }
+                      placeholder="Date / Season"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={mem.caption || ''}
+                      onChange={(e) =>
+                        handleMemoryChange(idx, 'caption', e.target.value)
+                      }
+                      placeholder="Polaroid Caption"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </AccordionStep>
+
+      {/* ========================================================== */}
+      {/* STEP 3: FAMILY NAMES (Only when relevant for template)     */}
+      {/* ========================================================== */}
+      {hasFamilyStep && (
+        <AccordionStep
+          stepNumber={stepNum.family}
+          title={isWedding ? 'Family names' : 'Host details'}
+          subtitle={
+            isWedding
+              ? "Parents & blessing hosts"
+              : 'Who is hosting this celebration'
+          }
+          isOpen={openStep === 'family'}
+          onToggle={() => toggle('family', 'family')}
+        >
+          <div
+            onFocusCapture={() => focusPreviewSection('family')}
+            className="space-y-3"
+          >
+            {isWedding ? (
+              <>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                      Groom&apos;s Parents
+                    </label>
+                    <input
+                      type="text"
+                      value={fields.groomParents || ''}
+                      onChange={(e) =>
+                        handleFieldChange('groomParents', e.target.value)
+                      }
+                      placeholder="Son of Smt. & Shri..."
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                      Bride&apos;s Parents
+                    </label>
+                    <input
+                      type="text"
+                      value={fields.brideParents || ''}
+                      onChange={(e) =>
+                        handleFieldChange('brideParents', e.target.value)
+                      }
+                      placeholder="Daughter of Smt. & Shri..."
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-[#A77B35]" />
+                    <span>Hosts / Family Blessings Line</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.host || ''}
+                    onChange={(e) => handleFieldChange('host', e.target.value)}
+                    placeholder="e.g. With love, the Kapoor & Mehta Families"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+
+                {templateKey === 'template-05' && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                        Tamil Blessing Header
+                      </label>
+                      <input
+                        type="text"
+                        value={fields.tamilBlessing || 'ஸ்ரீ கணேசாய நமஹ'}
+                        onChange={(e) =>
+                          handleFieldChange('tamilBlessing', e.target.value)
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                        Tamil Tagline
+                      </label>
+                      <input
+                        type="text"
+                        value={fields.tamilTagline || 'இரு இதயங்கள், ஒரு பயணம்'}
+                        onChange={(e) =>
+                          handleFieldChange('tamilTagline', e.target.value)
+                        }
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Hosted / Planned By
+                </label>
+                <input
+                  type="text"
+                  value={fields.host || ''}
+                  onChange={(e) => handleFieldChange('host', e.target.value)}
+                  placeholder="e.g. Hosted with love by family & friends"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
+          </div>
+        </AccordionStep>
+      )}
+
+      {/* ========================================================== */}
+      {/* STEP 4: YOUR PHOTOS (ONLY IF TEMPLATE HAS REAL IMAGE SLOTS)*/}
+      {/* ========================================================== */}
+      {hasPhotoStep && (
+        <AccordionStep
+          stepNumber={stepNum.photos}
+          title="Your photos"
+          subtitle={
+            photoConfig.eventPhotoMode === 'template-02'
+              ? 'Optional ceremony arch frames'
+              : photoConfig.heroHint || 'Personalize template photos'
+          }
+          badge={`${photoConfig.totalSlots} ${
+            photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'
+          }`}
+          isOpen={openStep === 'photos'}
+          onToggle={() =>
+            toggle(
+              'photos',
+              photoConfig.hasHeroPhoto
+                ? 'photo'
+                : templateKey === 'valentine'
+                  ? 'story'
+                  : 'event'
+            )
+          }
+        >
+          <div className="space-y-4">
+            {photoUploadSuccess && (
+              <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium flex items-center gap-2">
+                <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <span>{photoUploadSuccess}</span>
+              </div>
+            )}
+            {photoUploadError && (
+              <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] font-medium flex items-center gap-2">
+                <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
+                <span>{photoUploadError}</span>
+              </div>
+            )}
+
+            {/* Main Hero Portrait & Framing Studio */}
+            {photoConfig.hasHeroPhoto && (
+              <div
+                id="photo-framing-studio"
+                onFocusCapture={() => focusPreviewSection('photo')}
+                className="p-3.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-serif font-bold text-[#2C2114] flex items-center gap-1.5">
+                    <Camera className="w-3.5 h-3.5 text-[#A77B35]" />
+                    <span>{photoConfig.heroLabel}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => focusPreviewSection('photo')}
+                    className="inline-flex items-center gap-1 text-[10px] text-[#8F6E3B] hover:bg-[#EDE1C2] font-semibold bg-[#F5EEDB] border border-[#DFCDB0] px-2.5 py-0.5 rounded-full cursor-pointer transition-colors"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>Open on Left</span>
+                  </button>
+                </div>
+
+                <div className="flex items-start gap-3.5">
+                  <div className="relative w-24 h-28 rounded-xl overflow-hidden border-2 border-[#A77B35] bg-black/10 shrink-0 shadow-inner">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getEffectivePhoto()}
+                      alt="Framed Photo Preview"
+                      className="w-full h-full transition-all duration-150"
+                      style={{
+                        objectFit: fields.photoFit || 'cover',
+                        objectPosition: `${fields.photoPositionX ?? 50}% ${
+                          fields.photoPositionY ?? 50
+                        }%`,
+                        transform: `scale(${fields.photoScale ?? 1})`,
+                      }}
+                    />
+                    <span className="absolute bottom-1 right-1 bg-black/60 text-white text-[9px] px-1 py-0.5 rounded font-mono">
+                      Preview
+                    </span>
+                  </div>
+
+                  <div className="flex-1 space-y-2">
+                    <input
+                      ref={photoInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={isUploadingPhoto}
+                      className="w-full py-2 px-3 rounded-lg bg-[#A77B35] hover:bg-[#8F6E3B] text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                    >
+                      {isUploadingPhoto ? (
+                        <>
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          <span>Uploading Photo...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Upload New Photo</span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center gap-1.5 pt-1">
+                      <input
+                        type="text"
+                        value={customPhotoUrlInput}
+                        onChange={(e) => setCustomPhotoUrlInput(e.target.value)}
+                        placeholder="Or paste photo URL..."
+                        className="flex-1 px-2 py-1 text-[11px] rounded border border-[#DFCEAF] bg-white focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleApplyCustomPhotoUrl}
+                        className="px-2.5 py-1 text-[11px] font-semibold bg-[#FAF5EA] hover:bg-[#F2ECE0] text-[#5C4523] border border-[#DFCDB0] rounded transition-colors cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {photoConfig.supportsFraming && (
+                  <div className="pt-3 border-t border-[#EFE7D5] space-y-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-[#8F6E3B] mb-1">
+                        Frame Fit Style
+                      </label>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange('photoFit', 'cover')}
+                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${
+                            (fields.photoFit || 'cover') === 'cover'
+                              ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
+                              : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
+                          }`}
+                        >
+                          Fill Frame (Cover)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleFieldChange('photoFit', 'contain')}
+                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${
+                            fields.photoFit === 'contain'
+                              ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
+                              : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
+                          }`}
+                        >
+                          Show Full (No Cut)
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#49341F] mb-1">
+                        <span className="flex items-center gap-1">
+                          <MoveVertical className="w-3 h-3 text-[#A77B35]" />
+                          <span>Vertical Position</span>
+                        </span>
+                        <span className="font-mono text-[#8F6E3B]">
+                          {fields.photoPositionY ?? 50}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={fields.photoPositionY ?? 50}
+                        onChange={(e) =>
+                          handleFieldChange('photoPositionY', Number(e.target.value))
+                        }
+                        className="w-full accent-[#A77B35] cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#49341F] mb-1">
+                        <span className="flex items-center gap-1">
+                          <MoveHorizontal className="w-3 h-3 text-[#A77B35]" />
+                          <span>Horizontal Position</span>
+                        </span>
+                        <span className="font-mono text-[#8F6E3B]">
+                          {fields.photoPositionX ?? 50}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={1}
+                        value={fields.photoPositionX ?? 50}
+                        onChange={(e) =>
+                          handleFieldChange('photoPositionX', Number(e.target.value))
+                        }
+                        className="w-full accent-[#A77B35] cursor-pointer"
+                      />
+                    </div>
+
+                    <div>
+                      <div className="flex items-center justify-between text-[11px] font-semibold text-[#49341F] mb-1">
+                        <span className="flex items-center gap-1">
+                          <ZoomIn className="w-3 h-3 text-[#A77B35]" />
+                          <span>Scale &amp; Zoom</span>
+                        </span>
+                        <span className="font-mono text-[#8F6E3B]">
+                          {Math.round((fields.photoScale ?? 1) * 100)}%
+                        </span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.7}
+                        max={1.5}
+                        step={0.05}
+                        value={fields.photoScale ?? 1}
+                        onChange={(e) =>
+                          handleFieldChange('photoScale', Number(e.target.value))
+                        }
+                        className="w-full accent-[#A77B35] cursor-pointer"
+                      />
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleFieldChange('photoPositionY', 50);
+                          handleFieldChange('photoPositionX', 50);
+                          handleFieldChange('photoScale', 1);
+                          handleFieldChange('photoFit', 'cover');
+                        }}
+                        className="text-[10.5px] text-[#7A634E] hover:text-[#2C2114] flex items-center gap-1 underline cursor-pointer"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>Reset to Default Framing</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Date Planner Corner Rose Photo */}
+            {photoConfig.hasCornerPhoto && (
+              <div
+                onFocusCapture={() => focusPreviewSection('hero')}
+                className="space-y-1.5"
+              >
+                <label className="block text-xs font-semibold text-[#8F6E3B]">
+                  Floating Corner Photo (Rose / Candle Moment)
+                </label>
+                {renderItemPhotoUploader({
+                  previewSrc:
+                    fields.venuePhoto || '/images/date-planner/rose-candle.png',
+                  label: 'Change Corner Photo',
+                  progressKey: 'venuePhoto',
+                  uploadFieldKey: 'venuePhoto',
+                  onClear: fields.venuePhoto
+                    ? () => handleFieldChange('venuePhoto', '')
+                    : undefined,
+                })}
+              </div>
+            )}
+
+            {/* Template 05 Feature Photos (Rings, Mandapam, Closing) */}
+            {photoConfig.hasFeaturePhotos && (
+              <div className="space-y-2">
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Key Feature Photos
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  {[
+                    {
+                      key: 'ringsPhoto',
+                      title: 'Ring Ceremony',
+                      section: 'ringsPhoto',
+                      fallback: '/images/templates/traditional-south-indian/rings.jpg',
+                    },
+                    {
+                      key: 'venuePhoto',
+                      title: 'Kalyana Mandapam',
+                      section: 'venuePhoto',
+                      fallback: '/images/templates/traditional-south-indian/venue.jpg',
+                    },
+                    {
+                      key: 'endPhoto',
+                      title: 'Farewell & Blessing',
+                      section: 'endPhoto',
+                      fallback: '/images/templates/traditional-south-indian/end.jpg',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.key}
+                      onClick={() => focusPreviewSection(item.section)}
+                      className="p-2.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                    >
+                      <span className="text-[11px] font-bold text-[#49341F] block truncate">
+                        {item.title}
+                      </span>
+                      <div className="w-full h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/40">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={(fields as any)[item.key] || item.fallback}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <label className="cursor-pointer text-[11px] font-semibold px-2 py-1.5 bg-[#A77B35] hover:bg-[#8F6E3B] text-white rounded-lg flex items-center justify-center gap-1 transition-all">
+                        {genericUploadProgress[item.key] ? (
+                          <>
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                            <span>Uploading...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="w-3 h-3" />
+                            <span>Replace</span>
+                          </>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={genericUploadProgress[item.key]}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            if (f) handleGenericImageUpload(item.key, f);
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Ceremony Arch Photos (template-02 optional OR template-05 4 events) */}
+            {photoConfig.eventPhotoMode !== 'none' && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider">
+                    {photoConfig.eventPhotoMode === 'template-02'
+                      ? 'Optional Ceremony Arch Photos'
+                      : 'Ceremony Feature Photos'}
+                  </span>
+                  {photoConfig.eventPhotoMode === 'template-02' && (
+                    <span className="text-[10.5px] text-[#7A634E]">
+                      Leave blank for clean floral frames
+                    </span>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  {evList.map((ev: any, idx: number) => {
+                    const customSrc = ev.photo || fields[`evPhoto${idx + 1}`];
+                    const defaultSrc =
+                      photoConfig.eventPhotoMode === 'template-05'
+                        ? `/images/templates/traditional-south-indian/ev${Math.min(
+                            idx + 1,
+                            4
+                          )}.jpg`
+                        : '';
+                    const activeSrc = customSrc || defaultSrc;
+                    const busy = !!genericUploadProgress[`event_${idx}`];
+
+                    return (
+                      <div
+                        key={idx}
+                        onClick={() =>
+                          focusPreviewSection('event', {
+                            eventIndex: idx,
+                            eventName: ev.name || '',
+                          })
+                        }
+                        className="flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF7F0] border border-[#E4D8BA]"
+                      >
+                        {activeSrc ? (
+                          <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#DFCEAF] bg-white shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={activeSrc}
+                              alt={ev.name || `Event ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="w-12 h-12 rounded-lg border border-dashed border-[#C9B288] bg-white/80 flex items-center justify-center shrink-0 text-[#A77B35]">
+                            <Camera className="w-4 h-4 opacity-75" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <div className="text-xs font-serif font-bold text-[#2C2114] truncate">
+                            {idx + 1}. {ev.name || `Function ${idx + 1}`}
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                            <label className="cursor-pointer inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 bg-[#A77B35] hover:bg-[#8F6E3B] text-white rounded-md transition-all">
+                              {busy ? (
+                                <>
+                                  <Loader2 className="w-3 h-3 animate-spin" />
+                                  <span>Uploading...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3 h-3" />
+                                  <span>
+                                    {activeSrc ? 'Change Photo' : 'Add Optional Photo'}
+                                  </span>
+                                </>
+                              )}
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={busy}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) {
+                                    handleGenericImageUpload(
+                                      `evPhoto${idx + 1}`,
+                                      f,
+                                      idx,
+                                      'event'
+                                    );
+                                  }
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                            {customSrc && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEventChange(idx, 'photo', '');
+                                  handleFieldChange(`evPhoto${idx + 1}` as any, '');
+                                }}
+                                className="text-[10.5px] font-medium px-2 py-1 rounded-md border border-[#E5D7BE] text-[#7A634E] hover:text-red-600 bg-white cursor-pointer"
+                              >
+                                Remove
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Template-05 Love Story Photos (5) */}
+            {templateKey === 'template-05' && photoConfig.storyCount > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-[#EFE7D5]">
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Our Love Story Milestones (5 Photos &amp; Text)
+                </span>
+                {T5_DEFAULT_STORIES.map((st) => {
+                  const i = st.num;
+                  const currentImg =
+                    fields[`storyImg${i}`] ||
+                    `/images/templates/traditional-south-indian/story${i}.jpg`;
+                  return (
+                    <div
+                      key={i}
+                      onFocusCapture={() =>
+                        focusPreviewSection('story', { itemIndex: i - 1 })
+                      }
+                      className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                    >
+                      {renderItemPhotoUploader({
+                        previewSrc: currentImg,
+                        label: `Change Story ${i} Photo`,
+                        progressKey: `storyImg${i}`,
+                        uploadFieldKey: `storyImg${i}`,
+                      })}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={
+                            fields[`storyTitle${i}`] !== undefined
+                              ? fields[`storyTitle${i}`]
+                              : st.title
+                          }
+                          onChange={(e) =>
+                            handleFieldChange(`storyTitle${i}`, e.target.value)
+                          }
+                          placeholder="Milestone Title"
+                          className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={
+                            fields[`storySub${i}`] !== undefined
+                              ? fields[`storySub${i}`]
+                              : st.sub
+                          }
+                          onChange={(e) =>
+                            handleFieldChange(`storySub${i}`, e.target.value)
+                          }
+                          placeholder="Subtitle"
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                        />
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={
+                          fields[`storyDesc${i}`] !== undefined
+                            ? fields[`storyDesc${i}`]
+                            : st.desc
+                        }
+                        onChange={(e) =>
+                          handleFieldChange(`storyDesc${i}`, e.target.value)
+                        }
+                        placeholder="Story Details..."
+                        className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Valentine Story & Polaroid Gallery Photos */}
+            {templateKey === 'valentine' && (
+              <>
+                <div className="space-y-2.5">
+                  <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                    Story Chapter Photos (5 Chapters)
+                  </span>
+                  {storyList.map((st: any, idx: number) => (
+                    <div
+                      key={idx}
+                      onClick={() =>
+                        focusPreviewSection('story', { itemIndex: idx })
+                      }
+                    >
+                      {renderItemPhotoUploader({
+                        previewSrc:
+                          st.image ||
+                          fields[`storyImg${idx + 1}`] ||
+                          '/images/valentine/valentine-preview-card.jpg',
+                        label: `Chapter ${idx + 1}: ${st.title || 'Photo'}`,
+                        progressKey: `story_${idx}`,
+                        uploadFieldKey: `storyImg${idx + 1}`,
+                        index: idx,
+                        itemType: 'story',
+                        onClear:
+                          st.image || fields[`storyImg${idx + 1}`]
+                            ? () => {
+                                handleStoryChange(idx, 'image', '');
+                                handleFieldChange(
+                                  `storyImg${idx + 1}` as any,
+                                  ''
+                                );
+                              }
+                            : undefined,
+                      })}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-2.5 pt-2 border-t border-[#EFE7D5]">
+                  <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                    Polaroid Gallery Photos (6 Slots)
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {[0, 1, 2, 3, 4, 5].map((idx) => (
+                      <div
+                        key={idx}
+                        onClick={() =>
+                          focusPreviewSection('gallery', { itemIndex: idx })
+                        }
+                      >
+                        {renderItemPhotoUploader({
+                          previewSrc:
+                            fields[`galleryImg${idx + 1}`] ||
+                            '/images/valentine/valentine-preview-card.jpg',
+                          label: `Gallery Photo ${idx + 1}`,
+                          progressKey: `gallery_${idx}`,
+                          uploadFieldKey: `galleryImg${idx + 1}`,
+                          index: idx,
+                          itemType: 'gallery',
+                          onClear: fields[`galleryImg${idx + 1}`]
+                            ? () =>
+                                handleFieldChange(
+                                  `galleryImg${idx + 1}` as any,
+                                  ''
+                                )
+                            : undefined,
+                        })}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Birthday 4 Memory Polaroid Photos */}
+            {templateKey === 'birthday' && photoConfig.memoryCount > 0 && (
+              <div className="space-y-2.5 pt-2 border-t border-[#EFE7D5]">
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Memory Polaroid Photos (4 Memories)
+                </span>
+                {memList.map((mem: any, idx: number) => (
+                  <div
+                    key={idx}
+                    onClick={() =>
+                      focusPreviewSection('memory', { itemIndex: idx })
+                    }
+                  >
+                    {renderItemPhotoUploader({
+                      previewSrc:
+                        mem.image ||
+                        fields[`memPhoto${idx + 1}`] ||
+                        '/images/birthday/profile.jpg',
+                      label: `Memory ${idx + 1} Photo`,
+                      progressKey: `memory_${idx}`,
+                      uploadFieldKey: `memPhoto${idx + 1}`,
+                      index: idx,
+                      itemType: 'memory',
+                      onClear:
+                        mem.image || fields[`memPhoto${idx + 1}`]
+                          ? () => {
+                              handleMemoryChange(idx, 'image', '');
+                              handleFieldChange(`memPhoto${idx + 1}` as any, '');
+                            }
+                          : undefined,
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </AccordionStep>
+      )}
+
+      {/* ========================================================== */}
+      {/* STEP 5 (or 4): CARD WORDS                                  */}
+      {/* ========================================================== */}
+      <AccordionStep
+        stepNumber={stepNum.words}
+        title="Card words"
+        subtitle="Headlines, personal note & blessings"
+        isOpen={openStep === 'words'}
+        onToggle={() =>
+          toggle('words', templateKey === 'valentine' || templateKey === 'birthday' ? 'letter' : 'hero')
+        }
+      >
+        <div className="space-y-3">
+          {(templateKey === 'date-planner' || templateKey === 'template-05') && (
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                {templateKey === 'template-05' ? 'English Tagline' : 'Eyebrow Tag'}
+              </label>
+              <input
+                type="text"
+                value={fields.eyebrow || ''}
+                onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                placeholder={
+                  templateKey === 'template-05'
+                    ? 'Two hearts, one journey'
+                    : "LET'S PLAN"
+                }
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
+
+          {!isWedding && (
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                Main Headline
+              </label>
+              <input
+                type="text"
+                value={fields.headline || ''}
+                onChange={(e) => handleFieldChange('headline', e.target.value)}
+                placeholder="Card Headline..."
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-[#49341F] mb-1">
+              {templateKey === 'valentine'
+                ? 'Romantic Subheading'
+                : 'Personal Invitation Message'}
+            </label>
+            <textarea
+              rows={3}
+              value={fields.message || ''}
+              onChange={(e) => handleFieldChange('message', e.target.value)}
+              placeholder="Write your heartfelt message for guests..."
+              className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+            />
+          </div>
+
+          {(templateKey === 'valentine' ||
+            templateKey === 'birthday' ||
+            templateKey === 'date-planner') && (
+            <div onFocusCapture={() => focusPreviewSection('letter')}>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                {templateKey === 'valentine'
+                  ? 'Wax-Sealed Love Letter'
+                  : 'Heartfelt Envelope Letter'}
+              </label>
+              <textarea
+                rows={4}
+                value={fields.letterMessage || ''}
+                onChange={(e) =>
+                  handleFieldChange('letterMessage', e.target.value)
+                }
+                placeholder="Write a personal letter inside the envelope..."
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
+
+          {templateKey === 'template-05' && (
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                Closing Blessing
+              </label>
+              <input
+                type="text"
+                value={fields.closingBlessing || 'வாழ்க வளமுடன்'}
+                onChange={(e) =>
+                  handleFieldChange('closingBlessing', e.target.value)
+                }
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
+        </div>
+      </AccordionStep>
+
+      {/* ========================================================== */}
+      {/* STEP 6 (or 5): MUSIC & REPLIES                             */}
+      {/* ========================================================== */}
+      <AccordionStep
+        stepNumber={stepNum.music}
+        title="Music & replies"
+        subtitle={fields.songTitle || 'Soundtrack & RSVP confirmation'}
+        isOpen={openStep === 'music'}
+        onToggle={() => toggle('music')}
+      >
+        <div className="space-y-4">
+          {isWedding && (
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                RSVP Contact / WhatsApp Number
+              </label>
+              <input
+                type="text"
+                value={fields.rsvp || ''}
+                onChange={(e) => handleFieldChange('rsvp', e.target.value)}
+                placeholder="e.g. +91 98765 43210"
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
+
+          <div className="p-3.5 rounded-xl bg-[#FAF7F0] border border-[#E4D8BA] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8F6E3B] block">
+                  Selected Soundtrack
+                </span>
+                <p className="text-xs font-serif font-bold text-[#2C2114] truncate mt-0.5">
+                  {fields.songTitle || 'Aaj Sajeya — Goldie Sohel'}
+                </p>
+                <span className="text-[10.5px] text-[#7A634E] font-mono">
+                  Starts at {formatSeconds(Number(fields.audioStartTime) || 0)}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleAudioPreview}
+                className="w-9 h-9 rounded-full bg-[#A77B35] hover:bg-[#8F6E3B] text-white flex items-center justify-center shrink-0 shadow-xs cursor-pointer transition-colors"
+                title={isPlayingAudio ? 'Pause preview' : 'Play preview'}
+              >
+                {isPlayingAudio ? (
+                  <Pause className="w-4 h-4" />
+                ) : (
+                  <Play className="w-4 h-4 ml-0.5" />
+                )}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={onOpenMusicTab}
+              className="w-full py-2 px-3 rounded-lg bg-white hover:bg-[#F5EEDB] border border-[#DFCDB0] text-[#8F6E3B] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Music className="w-3.5 h-3.5" />
+              <span>Change Song or Upload Custom MP3 →</span>
+            </button>
+          </div>
+        </div>
+      </AccordionStep>
+    </div>
+  );
+}

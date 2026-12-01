@@ -38,7 +38,13 @@ export default function ValentinePage() {
       if (urlParams.get('mode') === 'demo') {
         setShowOpening(false);
       }
-      if (urlParams.get('recipientName') || urlParams.get('names')) {
+      if (urlParams.get('firstName') || urlParams.get('secondName')) {
+        setData((prev) => ({
+          ...prev,
+          senderName: urlParams.get('firstName') || prev.senderName,
+          recipientName: urlParams.get('secondName') || prev.recipientName,
+        }));
+      } else if (urlParams.get('recipientName') || urlParams.get('names')) {
         const rawNames = urlParams.get('recipientName') || urlParams.get('names') || '';
         const parts = rawNames.split(/&|\band\b/i).map(s => s.trim());
         setData((prev) => ({
@@ -55,26 +61,6 @@ export default function ValentinePage() {
           letter: { ...prev.letter, date: d },
         }));
       }
-      if (urlParams.get('photoUrl')) {
-        const pUrl = urlParams.get('photoUrl');
-        setData((prev) => ({
-          ...prev,
-          couplePhoto: pUrl,
-        }));
-      }
-      const posX = urlParams.get('photoPosX') || urlParams.get('photoPositionX');
-      const posY = urlParams.get('photoPosY') || urlParams.get('photoPositionY');
-      const fit = urlParams.get('photoFit');
-      const scale = urlParams.get('photoScale');
-      if (posX || posY || fit || scale) {
-        setData((prev) => ({
-          ...prev,
-          ...(posX ? { photoPositionX: Number(posX) } : {}),
-          ...(posY ? { photoPositionY: Number(posY) } : {}),
-          ...(fit ? { photoFit: fit } : {}),
-          ...(scale ? { photoScale: Number(scale) } : {}),
-        }));
-      }
       // Check stored custom values
       try {
         const stored = sessionStorage.getItem('ink_ivory_custom_valentine');
@@ -82,7 +68,10 @@ export default function ValentinePage() {
           const parsed = JSON.parse(stored);
           setData((prev) => {
             const next = { ...prev };
-            if (parsed.names) {
+            if (parsed.firstName || parsed.secondName) {
+              if (parsed.firstName) next.senderName = parsed.firstName;
+              if (parsed.secondName) next.recipientName = parsed.secondName;
+            } else if (parsed.names) {
               const parts = parsed.names.split(/&|\band\b/i).map(s => s.trim());
               if (parts.length >= 2) {
                 next.senderName = parts[0];
@@ -99,11 +88,6 @@ export default function ValentinePage() {
             if (parsed.headline && next.proposal) next.proposal.heading = parsed.headline;
             if (parsed.message && next.proposal) next.proposal.subheading = parsed.message;
             if (parsed.letterMessage && next.letter) next.letter.paragraphs = [parsed.letterMessage];
-            if (parsed.photoUrl && !String(parsed.photoUrl).startsWith('blob:')) next.couplePhoto = parsed.photoUrl;
-            if (parsed.photoFit) next.photoFit = parsed.photoFit;
-            if (parsed.photoPositionX !== undefined) next.photoPositionX = Number(parsed.photoPositionX);
-            if (parsed.photoPositionY !== undefined) next.photoPositionY = Number(parsed.photoPositionY);
-            if (parsed.photoScale !== undefined) next.photoScale = Number(parsed.photoScale);
             if (parsed.story && Array.isArray(parsed.story) && next.story) {
               next.story = next.story.map((st, idx) => {
                 const incoming = parsed.story[idx] || {};
@@ -125,7 +109,7 @@ export default function ValentinePage() {
             return next;
           });
         }
-      } catch (e) {}
+      } catch (e) { }
       if (urlParams.get('audioSource')) {
         const src = urlParams.get('audioSource');
         setData((prev) => ({
@@ -157,7 +141,7 @@ export default function ValentinePage() {
           } else if (sec === 'letter') {
             targetId = 'love-letter';
           } else if (sec === 'photo') {
-            targetId = 'valentineHeroPhoto';
+            targetId = 'story-0';
           }
           const el = document.getElementById(targetId) || document.getElementById('proposal-hero');
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -168,7 +152,10 @@ export default function ValentinePage() {
         const p = e.data.payload || {};
         setData((prev) => {
           const updated = { ...prev };
-          if (p.names) {
+          if (p.firstName || p.secondName) {
+            if (p.firstName) updated.senderName = p.firstName;
+            if (p.secondName) updated.recipientName = p.secondName;
+          } else if (p.names) {
             const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
             if (parts.length >= 2) {
               updated.senderName = parts[0];
@@ -191,13 +178,6 @@ export default function ValentinePage() {
             if (updated.letter) updated.letter.date = p.date;
             if (updated.story && updated.story[4]) updated.story[4].date = p.date;
           }
-          if (p.photoUrl && !String(p.photoUrl).startsWith('blob:')) {
-            updated.couplePhoto = p.photoUrl;
-          }
-          if (p.photoFit) updated.photoFit = p.photoFit;
-          if (p.photoPositionX !== undefined) updated.photoPositionX = Number(p.photoPositionX);
-          if (p.photoPositionY !== undefined) updated.photoPositionY = Number(p.photoPositionY);
-          if (p.photoScale !== undefined) updated.photoScale = Number(p.photoScale);
           if (p.story && Array.isArray(p.story) && updated.story) {
             updated.story = updated.story.map((st, idx) => {
               const incoming = p.story[idx] || {};
@@ -227,7 +207,7 @@ export default function ValentinePage() {
               audioRef.current.src = p.audioSource;
               audioRef.current.load();
               if (musicPlaying) {
-                audioRef.current.play().catch(() => {});
+                audioRef.current.play().catch(() => { });
               }
             }
           }
@@ -286,7 +266,7 @@ export default function ValentinePage() {
       audioRef.current
         .play()
         .then(() => setMusicPlaying(true))
-        .catch(() => {});
+        .catch(() => { });
     }
   };
 

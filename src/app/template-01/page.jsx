@@ -35,17 +35,15 @@ function Template01Content() {
 
   // Synchronously extract custom personalization parameters from searchParams
   const customNames = searchParams.get('names');
+  const customFirstName = searchParams.get('firstName');
+  const customSecondName = searchParams.get('secondName');
+  const customJoiner = searchParams.get('nameJoiner');
   const customDate = searchParams.get('date');
   const customTime = searchParams.get('time');
   const customVenue = searchParams.get('venue');
   const customCity = searchParams.get('city');
   const customBrideParents = searchParams.get('brideParents');
   const customGroomParents = searchParams.get('groomParents');
-  const customPhotoUrl = searchParams.get('photoUrl');
-  const customPhotoFit = searchParams.get('photoFit');
-  const customPhotoPosX = searchParams.get('photoPosX') || searchParams.get('photoPositionX');
-  const customPhotoPosY = searchParams.get('photoPosY') || searchParams.get('photoPositionY');
-  const customPhotoScale = searchParams.get('photoScale');
   const customAudioStart = searchParams.get('audioStart') || searchParams.get('audioStartTime');
   const customAudioEnd = searchParams.get('audioEnd') || searchParams.get('audioEndTime');
   const customAudioClip = searchParams.get('audioClipDuration');
@@ -62,19 +60,32 @@ function Template01Content() {
     } catch (e) {}
   }
 
+  const formatJoinedNames = (fn, sn, j, fallback) => {
+    const a = fn || '';
+    const b = sn || '';
+    if (a && b) return `${a} ${j || '&'} ${b}`;
+    if (a || b) return a || b;
+    return fallback;
+  };
+
   // Derive effective personalized values synchronously before initial render
-  const effectiveNames = customNames || sessionCustom.names || weddingData.couple.names || 'Aarav & Riya';
+  const effectiveNames =
+    formatJoinedNames(
+      customFirstName || sessionCustom.firstName,
+      customSecondName || sessionCustom.secondName,
+      customJoiner || sessionCustom.nameJoiner,
+      ''
+    ) ||
+    customNames ||
+    sessionCustom.names ||
+    weddingData.couple.names ||
+    'Aarav & Riya';
   const effectiveDate = customDate || sessionCustom.date || weddingData.couple.dateDisplay;
   const effectiveTime = customTime || sessionCustom.time || weddingData.couple.timeDisplay;
   const effectiveCity = customCity || sessionCustom.city || weddingData.couple.cityDisplay;
   const effectiveVenue = customVenue || sessionCustom.venue || weddingData.venue.name;
   const effectiveBrideParents = customBrideParents || sessionCustom.brideParents || weddingData.families?.brideSide?.parents;
   const effectiveGroomParents = customGroomParents || sessionCustom.groomParents || weddingData.families?.groomSide?.parents;
-  const effectivePhotoUrl =
-    customPhotoUrl ||
-    (sessionCustom.photoUrl && !String(sessionCustom.photoUrl).startsWith('blob:') ? sessionCustom.photoUrl : null) ||
-    weddingData.couple.heroImage ||
-    '/template-01/gallery-1.jpg';
   const effectiveAudioStart = Number(customAudioStart) || Number(sessionCustom.audioStartTime) || 4;
   const effectiveAudioEnd = Number(customAudioEnd) || Number(sessionCustom.audioEndTime) || (customAudioClip ? (effectiveAudioStart + Number(customAudioClip)) : 0);
 
@@ -83,26 +94,12 @@ function Template01Content() {
   weddingData.couple.dateDisplay = effectiveDate;
   weddingData.couple.timeDisplay = effectiveTime;
   weddingData.couple.cityDisplay = effectiveCity;
-  weddingData.couple.heroImage = effectivePhotoUrl;
-  weddingData.couple.photoFit = customPhotoFit || sessionCustom.photoFit || weddingData.couple.photoFit || 'cover';
-  weddingData.couple.photoPositionX = customPhotoPosX !== null ? Number(customPhotoPosX) : (sessionCustom.photoPositionX ?? weddingData.couple.photoPositionX ?? 50);
-  weddingData.couple.photoPositionY = customPhotoPosY !== null ? Number(customPhotoPosY) : (sessionCustom.photoPositionY ?? weddingData.couple.photoPositionY ?? 50);
-  weddingData.couple.photoScale = customPhotoScale !== null ? Number(customPhotoScale) : (sessionCustom.photoScale ?? weddingData.couple.photoScale ?? 1);
   weddingData.venue.name = effectiveVenue;
   if (weddingData.families?.brideSide) {
     weddingData.families.brideSide.parents = effectiveBrideParents;
   }
   if (weddingData.families?.groomSide) {
     weddingData.families.groomSide.parents = effectiveGroomParents;
-  }
-  if (weddingData.events) {
-    for (let i = 1; i <= 5; i++) {
-      const qEvPhoto = searchParams.get(`evPhoto${i}`);
-      if (qEvPhoto && weddingData.events[i - 1]) {
-        weddingData.events[i - 1].photo = qEvPhoto;
-        weddingData.events[i - 1].image = qEvPhoto;
-      }
-    }
   }
   if (sessionCustom.events && Array.isArray(sessionCustom.events) && weddingData.events) {
     sessionCustom.events.forEach((ev, i) => {
@@ -118,11 +115,6 @@ function Template01Content() {
         if (ev.date) targetEv.date = ev.date;
         if (ev.time) targetEv.time = ev.time;
         if (ev.venue) targetEv.venue = ev.venue;
-        const p = ev.photo || sessionCustom[`evPhoto${i + 1}`];
-        if (p) {
-          targetEv.photo = p;
-          targetEv.image = p;
-        }
       }
     });
   }
@@ -156,16 +148,16 @@ function Template01Content() {
       }
       if (e.data?.type === 'INK_IVORY_CUSTOM_UPDATE') {
         const d = e.data.payload || {};
-        if (d.names) weddingData.couple.names = d.names;
+        if (d.firstName || d.secondName) {
+          const j = (d.nameJoiner && String(d.nameJoiner).trim()) || '&';
+          weddingData.couple.names = [d.firstName || '', d.secondName || ''].filter(Boolean).join(` ${j} `) || d.names || weddingData.couple.names;
+        } else if (d.names) {
+          weddingData.couple.names = d.names;
+        }
         if (d.date) weddingData.couple.dateDisplay = d.date;
         if (d.time) weddingData.couple.timeDisplay = d.time;
         if (d.city) weddingData.couple.cityDisplay = d.city;
         if (d.venue) weddingData.venue.name = d.venue;
-        if (d.photoUrl && !String(d.photoUrl).startsWith('blob:')) weddingData.couple.heroImage = d.photoUrl;
-        if (d.photoFit) weddingData.couple.photoFit = d.photoFit;
-        if (d.photoPositionX !== undefined) weddingData.couple.photoPositionX = Number(d.photoPositionX);
-        if (d.photoPositionY !== undefined) weddingData.couple.photoPositionY = Number(d.photoPositionY);
-        if (d.photoScale !== undefined) weddingData.couple.photoScale = Number(d.photoScale);
         if (d.brideParents && weddingData.families?.brideSide) {
           weddingData.families.brideSide.parents = d.brideParents;
         }
@@ -186,13 +178,6 @@ function Template01Content() {
               if (ev.date) targetEv.date = ev.date;
               if (ev.time) targetEv.time = ev.time;
               if (ev.venue) targetEv.venue = ev.venue;
-              const p = ev.photo || d[`evPhoto${i + 1}`];
-              if (p) {
-                targetEv.photo = p;
-                targetEv.image = p;
-              } else if (p === '') {
-                targetEv.photo = null;
-              }
             }
           });
         }

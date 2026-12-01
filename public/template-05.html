@@ -391,18 +391,22 @@ function applyCustomization(data) {
 
   // Names
   var rawNames = data.names || "Arun Kumar & Meenakshi Priya";
+  var joiner = (data.nameJoiner && String(data.nameJoiner).trim()) || "&";
   var namesParts = rawNames.split(/&|\band\b|weds/i).map(function(s){ return s.trim(); });
-  var bride = namesParts[1] || "";
-  var groom = namesParts[0] || "";
+  var groom = data.firstName || namesParts[0] || "";
+  var bride = data.secondName || namesParts[1] || "";
+  if (data.firstName || data.secondName) {
+    rawNames = [groom, bride].filter(Boolean).join(" " + joiner + " ");
+  }
 
   document.getElementById("pageTitle").textContent = rawNames + " · Wedding";
   document.getElementById("gateNames").textContent = rawNames;
   document.getElementById("monogram").textContent = getMonogram(rawNames);
 
-  if (namesParts.length >= 2) {
-    document.getElementById("heroNames").innerHTML = groom + " &amp;<em>" + bride + "</em>";
-    document.getElementById("invitationNames").innerHTML = groom + "<br><i style=\"font-size:20px;font-family:'Cormorant Garamond',serif\">weds</i><br>" + bride;
-    document.getElementById("endNames").innerHTML = groom + " &amp;<br>" + bride;
+  if (bride) {
+    document.getElementById("heroNames").innerHTML = groom + " " + joiner + "<em>" + bride + "</em>";
+    document.getElementById("invitationNames").innerHTML = groom + "<br><i style=\"font-size:20px;font-family:'Cormorant Garamond',serif\">" + (joiner === '&' ? 'weds' : joiner) + "</i><br>" + bride;
+    document.getElementById("endNames").innerHTML = groom + " " + joiner + "<br>" + bride;
   } else {
     document.getElementById("heroNames").innerHTML = rawNames;
     document.getElementById("invitationNames").innerHTML = rawNames;

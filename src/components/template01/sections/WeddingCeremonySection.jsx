@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { weddingData } from '@/data/weddingData';
 import { Calendar, MapPin } from 'lucide-react';
-import CeremonyPhotoFrame from './CeremonyPhotoFrame';
 
 /**
  * Section 11: Wedding Ceremony (Saat Phere)
@@ -40,11 +39,10 @@ export const WeddingCeremonySection = () => {
           — The Sacred Vows (Saat Phere) —
         </span>
 
-        <h2 className="font-cormorant text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#2A1014] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
-          {wedding.name || 'Wedding Ceremony'}
+        <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#2A1014] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
+          Wedding <br />
+          <span className="italic font-cormorant text-[#4A151C]">Ceremony</span>
         </h2>
-
-        <CeremonyPhotoFrame src={wedding.photo || wedding.image} alt={wedding.name || 'Wedding Ceremony'} />
 
         {/* Delicate Gold Divider */}
         <div className="flex items-center gap-2.5 my-1.5">

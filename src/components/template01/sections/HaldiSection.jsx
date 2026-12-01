@@ -4,7 +4,6 @@ import React from 'react';
 import Image from 'next/image';
 import { weddingData } from '@/data/weddingData';
 import { Calendar, MapPin } from 'lucide-react';
-import CeremonyPhotoFrame from './CeremonyPhotoFrame';
 
 /**
  * Section 08: Haldi Ceremony
@@ -40,11 +39,10 @@ export const HaldiSection = () => {
           — Auspicious Turmeric Ritual —
         </span>
 
-        <h2 className="font-cormorant text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#2C1A0B] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
-          {haldi.name || 'Haldi Ceremony'}
+        <h2 className="font-cormorant text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-medium text-[#2C1A0B] leading-[1.05] tracking-tight mb-2 drop-shadow-xs">
+          Haldi <br />
+          <span className="italic font-cormorant text-[#46280E]">Ceremony</span>
         </h2>
-
-        <CeremonyPhotoFrame src={haldi.photo || haldi.image} alt={haldi.name || 'Haldi Ceremony'} />
 
         {/* Delicate Gold Divider */}
         <div className="flex items-center gap-2.5 my-1.5">

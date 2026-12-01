@@ -230,8 +230,6 @@ body.nobar #bar{display:none}
 .card .acts{margin-top:14px;display:flex;gap:8px;justify-content:center}
 .card .acts a{font-size:.85rem;font-weight:600;color:var(--wine);border:1.5px solid var(--gold);border-radius:999px;padding:7px 16px;text-decoration:none;transition:background .2s}
 .card .acts a:hover{background:var(--gold2)}
-.ev-thumb{margin:8px 0 12px;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;border:2px solid var(--gold);background:#f3e5cc;box-shadow:0 6px 16px rgba(10,58,44,.14)}
-.ev-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .row.focus-pulse .card,.prabhavali-arch.focus-pulse,.namecard.focus-pulse,#save.focus-pulse,#family.focus-pulse{box-shadow:0 0 0 4px rgba(217,165,33,.55),0 18px 44px rgba(0,0,0,.28)!important;border-color:#d9a521!important}
 
 /* ---------- FAMILY ---------- */
@@ -536,15 +534,9 @@ footer p.big{font:italic 1.6rem var(--serif);color:var(--gold2);margin-bottom:20
 const $ = id => document.getElementById(id);
 
 /* ===== CONFIGURATION: SOUTH INDIAN WEDDING DETAILS ===== */
-const DEFAULT_T3_EV_PHOTOS = [
-  "/images/templates/traditional-south-indian/ev1.jpg",
-  "/images/templates/traditional-south-indian/ev2.jpg",
-  "/images/templates/traditional-south-indian/ev3.jpg",
-  "/images/templates/traditional-south-indian/ev4.jpg"
-];
 const W = {
   SHOW_PREVIEW_BAR: true,
-  n1: "Karthik", n2: "Meenakshi",
+  n1: "Karthik", n2: "Meenakshi", joiner: "&",
   date: "2027-02-14T09:00:00",
   venue: "Sri Meenakshi Sundareswarar Kalyana Mandapam, Madurai",
   family: "Sundaram & Kalyani / Ramanathan & Saraswathi Families",
@@ -563,10 +555,10 @@ const W = {
     source: "/audio/mast-magan.mp3"
   },
   events: [
-    { name: "Nalangu", d: 12, when: "Friday, 12 February 2027", time: "10:00 AM", where: "Family ancestral home, Madurai", note: "Traditional turmeric paste, sandalwood fragrance, playful bridal games, and festive folk songs.", photo: "/images/templates/traditional-south-indian/ev1.jpg" },
-    { name: "Jaanavasam", d: 13, when: "Saturday, 13 February 2027", time: "5:30 PM", where: "Sri Meenakshi Kalyana Mandapam, Madurai", note: "Grand baraat procession with live Nadaswaram, Carnatic music, and ceremonial garland exchange.", photo: "/images/templates/traditional-south-indian/ev2.jpg" },
-    { name: "Muhurtham", d: 14, when: "Sunday, 14 February 2027", time: "9:00 AM", where: "Sri Meenakshi Kalyana Mandapam, Madurai", note: "Sacred Mangalya Dharanam (Thali tying), Saptapadi around agni, followed by royal banana-leaf Sadhya feast.", photo: "/images/templates/traditional-south-indian/ev3.jpg" },
-    { name: "Reception", d: 14, when: "Sunday, 14 February 2027", time: "7:00 PM", where: "Hotel Heritage Grand Ballroom, Madurai", note: "Grand celebratory dinner, musical tributes, and blessings from friends and family.", photo: "/images/templates/traditional-south-indian/ev4.jpg" }
+    { name: "Nalangu", d: 12, when: "Friday, 12 February 2027", time: "10:00 AM", where: "Family ancestral home, Madurai", note: "Traditional turmeric paste, sandalwood fragrance, playful bridal games, and festive folk songs." },
+    { name: "Jaanavasam", d: 13, when: "Saturday, 13 February 2027", time: "5:30 PM", where: "Sri Meenakshi Kalyana Mandapam, Madurai", note: "Grand baraat procession with live Nadaswaram, Carnatic music, and ceremonial garland exchange." },
+    { name: "Muhurtham", d: 14, when: "Sunday, 14 February 2027", time: "9:00 AM", where: "Sri Meenakshi Kalyana Mandapam, Madurai", note: "Sacred Mangalya Dharanam (Thali tying), Saptapadi around agni, followed by royal banana-leaf Sadhya feast." },
+    { name: "Reception", d: 14, when: "Sunday, 14 February 2027", time: "7:00 PM", where: "Hotel Heritage Grand Ballroom, Madurai", note: "Grand celebratory dinner, musical tributes, and blessings from friends and family." }
   ]
 };
 
@@ -575,7 +567,10 @@ const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get('bar') === 'false' || urlParams.get('mode') === 'demo') {
   W.SHOW_PREVIEW_BAR = false;
 }
-if (urlParams.get('names')) {
+if (urlParams.get('firstName')) { W.n1 = urlParams.get('firstName'); W.labelA = W.n1; }
+if (urlParams.get('secondName')) { W.n2 = urlParams.get('secondName'); W.labelB = W.n2; }
+if (urlParams.get('nameJoiner')) W.joiner = urlParams.get('nameJoiner');
+if (!urlParams.get('firstName') && !urlParams.get('secondName') && urlParams.get('names')) {
   const parts = urlParams.get('names').split(/&|\band\b/i).map(s => s.trim());
   if (parts.length >= 2) {
     W.n1 = parts[0];
@@ -592,16 +587,15 @@ if (urlParams.get('photoFit')) W.photoFit = urlParams.get('photoFit');
 if (urlParams.get('photoPosX') || urlParams.get('photoPositionX')) W.photoPosX = Number(urlParams.get('photoPosX') || urlParams.get('photoPositionX'));
 if (urlParams.get('photoPosY') || urlParams.get('photoPositionY')) W.photoPosY = Number(urlParams.get('photoPosY') || urlParams.get('photoPositionY'));
 if (urlParams.get('photoScale')) W.photoScale = Number(urlParams.get('photoScale'));
-for (let i = 1; i <= 8; i++) {
-  const ep = urlParams.get(`evPhoto${i}`);
-  if (ep && W.events[i - 1]) W.events[i - 1].photo = ep;
-}
 
 try {
   const stored = sessionStorage.getItem('ink_ivory_custom_template-03');
   if (stored) {
     const p = JSON.parse(stored);
-    if (p.names) {
+    if (p.firstName || p.secondName) {
+      if (p.firstName) { W.n1 = p.firstName; W.labelA = p.firstName; }
+      if (p.secondName) { W.n2 = p.secondName; W.labelB = p.secondName; }
+    } else if (p.names) {
       const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
       if (parts.length >= 2) {
         W.n1 = parts[0];
@@ -610,6 +604,7 @@ try {
         W.labelB = parts[1];
       }
     }
+    if (p.nameJoiner !== undefined) W.joiner = p.nameJoiner;
     if (p.date) W.date = p.date;
     if (p.venue) W.venue = p.venue;
     if (p.host || p.family) W.family = p.host || p.family;
@@ -622,14 +617,12 @@ try {
       p.events.forEach((ev, i) => {
         const dMatch = (ev.date || ev.when || '').match(/\b([0-2]?[1-9]|10|20|30|31)\b/);
         const dayNum = dMatch ? dMatch[1] : (i === 0 ? 12 : i === 1 ? 13 : 14);
-        const evP = ev.photo || p[`evPhoto${i + 1}`];
         if (W.events[i]) {
           if (ev.name) W.events[i].name = ev.name;
           if (ev.date || ev.when) W.events[i].when = ev.date || ev.when;
           if (ev.time) W.events[i].time = ev.time;
           if (ev.venue || ev.where) W.events[i].where = ev.venue || ev.where;
           if (ev.note) W.events[i].note = ev.note;
-          if (evP) W.events[i].photo = evP;
           W.events[i].d = dayNum;
         } else {
           W.events.push({
@@ -638,8 +631,7 @@ try {
             when: ev.date || ev.when || W.date,
             time: ev.time || '10:00 AM',
             where: ev.venue || ev.where || W.venue,
-            note: ev.note || 'Sacred wedding festivities.',
-            photo: evP || DEFAULT_T3_EV_PHOTOS[i % DEFAULT_T3_EV_PHOTOS.length]
+            note: ev.note || 'Sacred wedding festivities.'
           });
         }
       });
@@ -657,22 +649,25 @@ const D = new Date(W.date);
 
 /* Populate dynamic text */
 function populateData() {
+  const j = W.joiner || "&";
   const initials = `${W.n1.charAt(0)}❦${W.n2.charAt(0)}`;
   if ($("mono")) $("mono").textContent = initials;
   if ($("fMono")) $("fMono").textContent = initials;
-  if ($("lName")) $("lName").textContent = `${W.n1} & ${W.n2}`;
-  if ($("gNames")) $("gNames").innerHTML = `${W.n1} <span>&amp;</span> ${W.n2}`;
-  if ($("fN")) $("fN").textContent = `${W.n1.toUpperCase()} & ${W.n2.toUpperCase()}`;
+  if ($("lName")) $("lName").textContent = `${W.n1} ${j} ${W.n2}`;
+  if ($("gNames")) $("gNames").innerHTML = `${W.n1} <span>${j}</span> ${W.n2}`;
+  if ($("fN")) $("fN").textContent = `${W.n1.toUpperCase()} ${j.toUpperCase()} ${W.n2.toUpperCase()}`;
   if ($("n1")) $("n1").textContent = W.n1;
   if ($("n2")) $("n2").textContent = W.n2;
+  const ampEl = document.querySelector("#hero .namecard .amp");
+  if (ampEl) ampEl.textContent = j;
   if ($("fA")) $("fA").textContent = W.labelA;
   if ($("fB")) $("fB").textContent = W.labelB;
   if ($("loc")) $("loc").textContent = W.venue;
   if ($("fam")) $("fam").textContent = W.family;
   if ($("help")) $("help").textContent = W.help;
-  if ($("rNames")) $("rNames").innerHTML = `${W.n1} <span>&amp;</span> ${W.n2}`;
+  if ($("rNames")) $("rNames").innerHTML = `${W.n1} <span>${j}</span> ${W.n2}`;
   if ($("hVenue")) $("hVenue").textContent = W.venue;
-  if ($("gReveal")) $("gReveal").textContent = `Together with their families, cordially invite you to celebrate the sacred union of ${W.n1} & ${W.n2}`;
+  if ($("gReveal")) $("gReveal").textContent = `Together with their families, cordially invite you to celebrate the sacred union of ${W.n1} ${j} ${W.n2}`;
 
   const dateOpts = { weekday: "long", day: "numeric", month: "long", year: "numeric" };
   const dStr = !isNaN(D.getTime()) ? D.toLocaleDateString("en-GB", dateOpts) : W.date;
@@ -842,7 +837,6 @@ function buildEvents() {
       <div class="card">
         <div class="bells">${bell.repeat(4)}</div>
         <h3>${e.name}</h3>
-        <div class="ev-thumb"><img src="${e.photo || DEFAULT_T3_EV_PHOTOS[idx % DEFAULT_T3_EV_PHOTOS.length]}" alt="${e.name}"></div>
         <p>${e.note}</p>
         <p style="margin-top:6px;color:#0d382c"><strong>${e.where}</strong></p>
         <div class="acts">
@@ -1032,7 +1026,10 @@ window.addEventListener('message', (e) => {
     if (isAutoPlaying) startAutoScroll(); else stopAutoScroll();
   } else if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
     const p = e.data.payload || {};
-    if (p.names) {
+    if (p.firstName || p.secondName) {
+      if (p.firstName) { W.n1 = p.firstName; W.labelA = p.firstName; }
+      if (p.secondName) { W.n2 = p.secondName; W.labelB = p.secondName; }
+    } else if (p.names) {
       const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
       if (parts.length >= 2) {
         W.n1 = parts[0];
@@ -1043,6 +1040,7 @@ window.addEventListener('message', (e) => {
         W.n1 = p.names;
       }
     }
+    if (p.nameJoiner !== undefined) W.joiner = p.nameJoiner;
     if (p.venue) W.venue = p.venue;
     if (p.date) {
       W.date = p.date;
@@ -1063,14 +1061,12 @@ window.addEventListener('message', (e) => {
       p.events.forEach((ev, i) => {
         const dMatch = (ev.date || ev.when || '').match(/\b([0-2]?[1-9]|10|20|30|31)\b/);
         const dayNum = dMatch ? dMatch[1] : (i === 0 ? 12 : i === 1 ? 13 : 14);
-        const evP = ev.photo || p[`evPhoto${i + 1}`];
         if (W.events[i]) {
           if (ev.name) W.events[i].name = ev.name;
           if (ev.date || ev.when) W.events[i].when = ev.date || ev.when;
           if (ev.time) W.events[i].time = ev.time;
           if (ev.venue || ev.where) W.events[i].where = ev.venue || ev.where;
           if (ev.note) W.events[i].note = ev.note;
-          if (evP !== undefined) W.events[i].photo = evP || DEFAULT_T3_EV_PHOTOS[i % DEFAULT_T3_EV_PHOTOS.length];
           W.events[i].d = dayNum;
         } else {
           W.events.push({
@@ -1079,8 +1075,7 @@ window.addEventListener('message', (e) => {
             when: ev.date || ev.when || W.date,
             time: ev.time || '10:00 AM',
             where: ev.venue || ev.where || W.venue,
-            note: ev.note || 'Sacred wedding festivities.',
-            photo: evP || DEFAULT_T3_EV_PHOTOS[i % DEFAULT_T3_EV_PHOTOS.length]
+            note: ev.note || 'Sacred wedding festivities.'
           });
         }
       });

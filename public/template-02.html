@@ -126,10 +126,7 @@ section{position:relative;min-height:100vh;display:flex;flex-direction:column;al
 .nm{font-size:clamp(3rem,8vw,4.4rem);font-weight:500;line-height:1.05;color:#26402e;margin:8px 0}
 .nm.amp{font-size:1.8rem;font-style:italic;color:#8a6d2b;margin:0}
 .arch-card p{font-size:1.12rem;color:#5a6b5c;line-height:1.7}
-.couple-arch-photo{width:min(196px,56vw);aspect-ratio:4/5;margin:14px auto 12px;border-radius:120px 120px 16px 16px;overflow:hidden;border:3px solid #d4af64;padding:4px;background:#fffaf0;box-shadow:0 10px 26px rgba(90,64,24,.22);transition:box-shadow .4s ease,border-color .4s ease}
-.couple-arch-photo .inner-pic{width:100%;height:100%;border-radius:114px 114px 12px 12px;overflow:hidden;background:#efe4cb}
-.couple-arch-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s ease}
-.ev.focus-pulse .ecard,.couple-arch-photo.focus-pulse,#s-save.focus-pulse,#s-family.focus-pulse{box-shadow:0 0 0 4px rgba(229,168,66,.45),0 18px 40px rgba(90,64,24,.28)!important;border-color:#d49a3a!important}
+.ev.focus-pulse .ecard,#s-save.focus-pulse,#s-family.focus-pulse,#s-invite.focus-pulse{box-shadow:0 0 0 4px rgba(229,168,66,.45),0 18px 40px rgba(90,64,24,.28)!important;border-color:#d49a3a!important}
 .dt{display:inline-block;margin-top:16px;padding:9px 20px;border-top:1px solid #c9b274;border-bottom:1px solid #c9b274;font-size:1.05rem;color:#3d4a3f;letter-spacing:.03em}
 .letters span{display:inline-block;opacity:0;transform:translateY(.5em) rotate(4deg);transition:all .8s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i)*70ms + .3s)}
 .in .letters span{opacity:1;transform:none}
@@ -276,7 +273,8 @@ body.ready #snd{opacity:1;transform:none}
   .col{grid-column:2}
   .col.meta{padding-top:0;order:-1;grid-row:1;align-items:flex-start!important;text-align:left!important;margin-bottom:8px}
   .col.cardcol{grid-row:2}
-  .photo-frame{display:block;width:136px;margin:8px auto 4px}
+  .photo-frame:not(.has-photo){display:none}
+  .photo-frame.has-photo{display:block;width:136px;margin:8px auto 4px}
   .ecard{width:min(330px,100%);margin-left:auto;margin-right:auto}
   .ecard::before{left:-14px}.ecard::after{right:-14px}
   #bar .nav span{display:none}
@@ -327,13 +325,8 @@ body.ready #snd{opacity:1;transform:none}
   <div class="arch-card">
     <div class="k rv">With joy, we invite you to celebrate</div>
     <div class="nm letters" id="invA"></div>
-    <div class="nm amp rv" style="--d:.9s">&amp;</div>
+    <div class="nm amp rv" id="invJoiner" style="--d:.9s">&amp;</div>
     <div class="nm letters" id="invB"></div>
-    <div class="couple-arch-photo rv" style="--d:1.1s" id="t2CoupleWrap">
-      <div class="inner-pic">
-        <img id="t2CoupleImg" src="/images/templates/arjun-sia-heritage-card.jpg" alt="Couple Portrait" />
-      </div>
-    </div>
     <p class="rv" style="--d:1.3s" id="invTxt">Together with their families<br>invite you to celebrate their wedding</p>
     <div class="dt rv" style="--d:1.6s" id="invDate">Saturday, 13 February 2027</div>
   </div>
@@ -415,7 +408,7 @@ body.ready #snd{opacity:1;transform:none}
    ===================================================================== */
 const CONFIG = {
   SHOW_PREVIEW_BAR: true,
-  groom: 'Arjun', bride: 'Sia',
+  groom: 'Arjun', bride: 'Sia', joiner: '&',
   weddingDate: '2027-02-13T19:30:00+05:30',   // used by both countdowns
   dateText: 'Saturday, 13 February 2027',
   month: 'February', day: '13', year: '2027',
@@ -472,34 +465,16 @@ function syncDateParts(str) {
   if (y) CONFIG.year = y[1];
 }
 
-const DEFAULT_T2_EV_PHOTOS = [
-  '/template-01/event-haldi.jpg',
-  '/template-01/event-mehendi.jpg',
-  '/template-01/event-sangeet.jpg',
-  '/template-01/event-wedding.jpg',
-  '/template-01/event-reception.jpg'
-];
-CONFIG.couplePhoto = '/images/templates/arjun-sia-heritage-card.jpg';
-CONFIG.photoFit = 'cover';
-CONFIG.photoPosX = 50;
-CONFIG.photoPosY = 50;
-CONFIG.photoScale = 1;
-CONFIG.events.forEach((ev, i) => {
-  if (!ev.photo) ev.photo = DEFAULT_T2_EV_PHOTOS[i] || '/images/templates/arjun-sia-heritage-card.jpg';
-});
-
 if (urlParams.get('groom')) CONFIG.groom = urlParams.get('groom');
 if (urlParams.get('bride')) CONFIG.bride = urlParams.get('bride');
+if (urlParams.get('firstName')) CONFIG.groom = urlParams.get('firstName');
+if (urlParams.get('secondName')) CONFIG.bride = urlParams.get('secondName');
+if (urlParams.get('nameJoiner')) CONFIG.joiner = urlParams.get('nameJoiner');
 if (urlParams.get('date')) {
   CONFIG.dateText = urlParams.get('date');
   syncDateParts(CONFIG.dateText);
 }
 if (urlParams.get('venue')) CONFIG.venue = urlParams.get('venue');
-if (urlParams.get('photoUrl')) CONFIG.couplePhoto = urlParams.get('photoUrl');
-if (urlParams.get('photoFit')) CONFIG.photoFit = urlParams.get('photoFit');
-if (urlParams.get('photoPosX') || urlParams.get('photoPositionX')) CONFIG.photoPosX = Number(urlParams.get('photoPosX') || urlParams.get('photoPositionX'));
-if (urlParams.get('photoPosY') || urlParams.get('photoPositionY')) CONFIG.photoPosY = Number(urlParams.get('photoPosY') || urlParams.get('photoPositionY'));
-if (urlParams.get('photoScale')) CONFIG.photoScale = Number(urlParams.get('photoScale'));
 for (let i = 1; i <= 8; i++) {
   const ep = urlParams.get(`evPhoto${i}`);
   if (ep && CONFIG.events[i - 1]) CONFIG.events[i - 1].photo = ep;
@@ -512,22 +487,26 @@ try {
   const stored = sessionStorage.getItem('ink_ivory_custom_template-02');
   if (stored) {
     const p = JSON.parse(stored);
-    if (p.names) {
+    if (p.firstName || p.secondName) {
+      if (p.firstName) CONFIG.groom = p.firstName;
+      if (p.secondName) CONFIG.bride = p.secondName;
+    } else if (p.names) {
       const partsArr = p.names.split(/&|\band\b/i).map(s => s.trim());
       if (partsArr.length >= 2) { CONFIG.groom = partsArr[0]; CONFIG.bride = partsArr[1]; }
       else { CONFIG.groom = p.names; CONFIG.bride = ''; }
     }
+    if (p.nameJoiner !== undefined) CONFIG.joiner = p.nameJoiner;
     if (p.date) { CONFIG.dateText = p.date; syncDateParts(p.date); }
     if (p.venue) CONFIG.venue = p.venue;
     if (p.events && Array.isArray(p.events)) {
       p.events.forEach((ev, i) => {
-        const photoOverride = ev.photo || p[`evPhoto${i + 1}`];
+        const photoOverride = ev.photo !== undefined ? ev.photo : p[`evPhoto${i + 1}`];
         if (CONFIG.events[i]) {
           if (ev.name) CONFIG.events[i].name = ev.name;
           if (ev.date) CONFIG.events[i].date = ev.date;
           if (ev.time) CONFIG.events[i].time = ev.time;
           if (ev.venue) { CONFIG.events[i].venue = ev.venue; CONFIG.events[i].map = ev.venue; }
-          if (photoOverride) CONFIG.events[i].photo = photoOverride;
+          if (photoOverride !== undefined) CONFIG.events[i].photo = photoOverride || null;
         } else {
           CONFIG.events.push({
             name: ev.name || 'Event',
@@ -536,7 +515,7 @@ try {
             time: ev.time || '10:00 AM',
             venue: ev.venue || 'Jaipur',
             map: ev.venue || 'Jaipur',
-            photo: photoOverride || DEFAULT_T2_EV_PHOTOS[i % DEFAULT_T2_EV_PHOTOS.length],
+            photo: photoOverride || null,
             blurb: 'Join us to celebrate this joyous occasion with family and friends.'
           });
         }
@@ -548,27 +527,10 @@ try {
     if (p.groomParents && CONFIG.family[0]) CONFIG.family[0].text = p.groomParents;
     if (p.brideParents && CONFIG.family[1]) CONFIG.family[1].text = p.brideParents;
     if (p.host && CONFIG.family[3]) CONFIG.family[3].text = p.host;
-    if (p.photoUrl && !String(p.photoUrl).startsWith('blob:')) CONFIG.couplePhoto = p.photoUrl;
-    if (p.photoFit) CONFIG.photoFit = p.photoFit;
-    if (p.photoPositionX !== undefined) CONFIG.photoPosX = Number(p.photoPositionX);
-    if (p.photoPositionY !== undefined) CONFIG.photoPosY = Number(p.photoPositionY);
-    if (p.photoScale !== undefined) CONFIG.photoScale = Number(p.photoScale);
     if (p.audioSource && CONFIG.song) CONFIG.song.source = p.audioSource;
   }
 } catch(_) {}
 syncDateParts();
-
-function syncCouplePhotoT2() {
-  const img = document.getElementById('t2CoupleImg');
-  if (!img) return;
-  if (CONFIG.couplePhoto && img.getAttribute('src') !== CONFIG.couplePhoto) {
-    img.src = CONFIG.couplePhoto;
-  }
-  img.style.objectFit = CONFIG.photoFit || 'cover';
-  img.style.objectPosition = `${CONFIG.photoPosX ?? 50}% ${CONFIG.photoPosY ?? 50}%`;
-  img.style.transform = `scale(${CONFIG.photoScale ?? 1})`;
-}
-syncCouplePhotoT2();
 
 /* =====================================================================
    HELPERS
@@ -650,11 +612,14 @@ function buildArt(){
    ===================================================================== */
 function splitLetters(el,txt){el.innerHTML=[...txt].map((ch,i)=>`<span style="--i:${i}">${ch}</span>`).join('');el.setAttribute('aria-label',txt)}
 function buildInvite(){
-  splitLetters($('#invA'),CONFIG.groom);splitLetters($('#invB'),CONFIG.bride);
+  const j = CONFIG.joiner || '&';
+  splitLetters($('#invA'),CONFIG.groom);
+  if ($('#invJoiner')) $('#invJoiner').textContent = j;
+  splitLetters($('#invB'),CONFIG.bride);
   $('#invDate').textContent=CONFIG.dateText;$('#venueTxt').textContent=CONFIG.venue;$('#cDate').textContent=CONFIG.dateText;
-  $('#iNames').innerHTML=CONFIG.groom+' <i>&amp;</i> '+CONFIG.bride;$('#thanks').textContent=CONFIG.thanks;$('#fNames').innerHTML=CONFIG.groom+' <i>&amp;</i> '+CONFIG.bride;$('#fDate').textContent=CONFIG.dateText+' · '+CONFIG.venue;
-  document.title=CONFIG.groom+' & '+CONFIG.bride+' — Wedding Invitation';
-  $('#iMono').innerHTML=CONFIG.groom[0]+'<em>&amp;</em>'+CONFIG.bride[0];
+  $('#iNames').innerHTML=CONFIG.groom+` <i>${j}</i> `+CONFIG.bride;$('#thanks').textContent=CONFIG.thanks;$('#fNames').innerHTML=CONFIG.groom+` <i>${j}</i> `+CONFIG.bride;$('#fDate').textContent=CONFIG.dateText+' · '+CONFIG.venue;
+  document.title=CONFIG.groom+` ${j} `+CONFIG.bride+' — Wedding Invitation';
+  $('#iMono').innerHTML=(CONFIG.groom[0]||'')+`<em>${j}</em>`+(CONFIG.bride[0]||'');
 }
 
 /* =====================================================================
@@ -855,7 +820,7 @@ function archFrame(photo,i){
   });
   const inner='M24 250V108A76 78 0 0 1 176 108V250z';
   const img=photo?`<clipPath id="ac${i}"><path d="${inner}"/></clipPath><image href="${photo}" x="24" y="30" width="152" height="220" preserveAspectRatio="xMidYMid slice" clip-path="url(#ac${i})"/>`:`<path d="${inner}" fill="#f4efe3"/>`;
-  return `<svg class="photo-frame" viewBox="0 0 200 270" aria-hidden="true">${img}${dots}
+  return `<svg class="photo-frame${photo ? ' has-photo' : ''}" viewBox="0 0 200 270" aria-hidden="true">${img}${dots}
   <g><path d="M20 262c10-30 24-34 40-24-8 4-12 10-12 24z" fill="#e5762a"/><path d="M180 262c-10-30-24-34-40-24 8 4 12 10 12 24z" fill="#e5762a"/><path d="M60 266c10-16 20-16 30-6M140 266c-10-16-20-16-30-6" stroke="#2f7a3a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="100" cy="262" r="9" fill="#f7a52a"/><circle cx="76" cy="266" r="7" fill="#c4244d"/><circle cx="124" cy="266" r="7" fill="#c4244d"/></g></svg>`;
 }
 function buildEvents(){
@@ -1129,14 +1094,19 @@ window.addEventListener('message', (e) => {
     if (isAutoPlaying) startAutoScroll(); else stopAutoScroll();
   } else if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
     const p = e.data.payload || {};
-    if (p.names) {
-      const partsArr = p.names.split(/&|\band\b/i).map(s => s.trim());
-      if (partsArr.length >= 2) {
-        CONFIG.groom = partsArr[0];
-        CONFIG.bride = partsArr[1];
-      } else {
-        CONFIG.groom = p.names;
-        CONFIG.bride = '';
+    if (p.firstName || p.secondName || p.nameJoiner !== undefined || p.names) {
+      if (p.firstName) CONFIG.groom = p.firstName;
+      if (p.secondName) CONFIG.bride = p.secondName;
+      if (p.nameJoiner !== undefined) CONFIG.joiner = p.nameJoiner;
+      if (!p.firstName && !p.secondName && p.names) {
+        const partsArr = p.names.split(/&|\band\b/i).map(s => s.trim());
+        if (partsArr.length >= 2) {
+          CONFIG.groom = partsArr[0];
+          CONFIG.bride = partsArr[1];
+        } else {
+          CONFIG.groom = p.names;
+          CONFIG.bride = '';
+        }
       }
       buildInvite();
     }
@@ -1153,13 +1123,13 @@ window.addEventListener('message', (e) => {
     }
     if (p.events && Array.isArray(p.events)) {
       p.events.forEach((ev, i) => {
-        const photoOverride = ev.photo || p[`evPhoto${i + 1}`];
+        const photoOverride = ev.photo !== undefined ? ev.photo : p[`evPhoto${i + 1}`];
         if (CONFIG.events[i]) {
           if (ev.name) CONFIG.events[i].name = ev.name;
           if (ev.date) CONFIG.events[i].date = ev.date;
           if (ev.time) CONFIG.events[i].time = ev.time;
           if (ev.venue) { CONFIG.events[i].venue = ev.venue; CONFIG.events[i].map = ev.venue; }
-          if (photoOverride !== undefined) CONFIG.events[i].photo = photoOverride || DEFAULT_T2_EV_PHOTOS[i % DEFAULT_T2_EV_PHOTOS.length];
+          if (photoOverride !== undefined) CONFIG.events[i].photo = photoOverride || null;
         } else {
           CONFIG.events.push({
             name: ev.name || 'Event',
@@ -1168,7 +1138,7 @@ window.addEventListener('message', (e) => {
             time: ev.time || '10:00 AM',
             venue: ev.venue || CONFIG.venue,
             map: ev.venue || CONFIG.venue,
-            photo: photoOverride || DEFAULT_T2_EV_PHOTOS[i % DEFAULT_T2_EV_PHOTOS.length]
+            photo: photoOverride || null
           });
         }
       });
@@ -1179,12 +1149,6 @@ window.addEventListener('message', (e) => {
       if (window.armReveal) window.armReveal();
       $$('.ev').forEach(el => el.classList.add('in'));
     }
-    if (p.photoUrl && !String(p.photoUrl).startsWith('blob:')) CONFIG.couplePhoto = p.photoUrl;
-    if (p.photoFit) CONFIG.photoFit = p.photoFit;
-    if (p.photoPositionX !== undefined) CONFIG.photoPosX = Number(p.photoPositionX);
-    if (p.photoPositionY !== undefined) CONFIG.photoPosY = Number(p.photoPositionY);
-    if (p.photoScale !== undefined) CONFIG.photoScale = Number(p.photoScale);
-    syncCouplePhotoT2();
     if (p.message !== undefined && $('#invTxt')) {
       $('#invTxt').innerHTML = p.message || 'Together with their families<br>invite you to celebrate their wedding';
     }
@@ -1231,7 +1195,7 @@ window.addEventListener('message', (e) => {
       if (idx < 0) idx = 0;
       target = document.getElementById(`ev-${idx}`);
     } else if (sec === 'photo') {
-      target = document.getElementById('t2CoupleWrap') || document.getElementById('s-invite');
+      target = document.getElementById('ev-0') || document.getElementById('s-events');
     } else if (sec === 'details') {
       target = document.getElementById('s-save');
     } else if (sec === 'family') {
