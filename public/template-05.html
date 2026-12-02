@@ -843,6 +843,14 @@ function focusSection05(payload) {
 // 6. Live Studio Customization via postMessage
 window.addEventListener("message", function(e){
   if (!e.data) return;
+  if (e.data.action === "pauseAudio") {
+    if (audio && !audio.paused) audio.pause();
+    if (mb) {
+      mb.classList.remove("playing");
+      mb.setAttribute("aria-pressed", "false");
+    }
+    return;
+  }
   if (e.data.type === "INK_IVORY_CUSTOM_UPDATE" && e.data.payload) {
     applyCustomization(e.data.payload);
   }

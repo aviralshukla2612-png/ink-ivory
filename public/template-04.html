@@ -522,7 +522,9 @@ function focusSection(payload) {
 
 window.addEventListener('message', (e) => {
   if (!e.data) return;
-  if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
+  if (e.data.action === 'pauseAudio') {
+    pauseMusic();
+  } else if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
     applyPayload(e.data.payload);
     updateDOM();
   } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {

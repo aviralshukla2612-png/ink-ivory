@@ -118,6 +118,11 @@ export default function DatePlannerPage() {
   // Listen to postMessage for live updates & section focusing from /customize studio
   useEffect(() => {
     const handleMessage = (event) => {
+      if (event.data?.action === "pauseAudio") {
+        if (audioRef.current) audioRef.current.pause();
+        setIsPlaying(false);
+        return;
+      }
       if (event.data?.type === "INK_IVORY_FOCUS_SECTION" && event.data?.payload) {
         setShowOpening(false);
         const sec = event.data.payload.section || "hero";

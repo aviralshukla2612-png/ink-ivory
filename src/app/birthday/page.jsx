@@ -189,6 +189,11 @@ export default function BirthdayPage() {
   useEffect(() => {
     const handleMessage = (e) => {
       if (!e.data) return;
+      if (e.data.action === 'pauseAudio') {
+        if (audioRef.current) audioRef.current.pause();
+        setMusicPlaying(false);
+        return;
+      }
       if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
         const payload = e.data.payload || {};
         setShowOpening(false);

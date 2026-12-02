@@ -169,6 +169,15 @@ function Template01Content() {
     if (typeof window === 'undefined') return;
 
     const handleMessage = (e) => {
+      if (e.data?.action === 'pauseAudio') {
+        if (audioRef.current) {
+          audioRef.current.pause();
+          audioRef.current.muted = true;
+        }
+        setIsMuted(true);
+        setIsPlaying(false);
+        return;
+      }
       if (e.data?.type === 'INK_IVORY_FOCUS_SECTION') {
         const nextIdx = resolveTemplate01Slide(e.data.payload);
         setInitialSlide(nextIdx);

@@ -45,6 +45,48 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     setMounted(true);
   }, []);
 
+  const pauseIframeAudio = (target: 'phone' | 'laptop') => {
+    const iframe = target === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
+    if (!iframe) return;
+    try {
+      iframe.contentWindow?.postMessage({ action: 'pauseAudio' }, '*');
+      iframe.contentDocument?.querySelectorAll('audio, video').forEach((mediaEl) => {
+        const media = mediaEl as HTMLMediaElement;
+        if (!media.paused) media.pause();
+      });
+    } catch {
+      // Ignore cross-origin frame access errors
+    }
+  };
+
+  const wireIframeAudio = (slot: 'phone' | 'laptop') => {
+    const iframe = slot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
+    const win = iframe?.contentWindow as
+      | (Window & { __inkIvoryPlayHooked?: boolean; HTMLMediaElement?: typeof HTMLMediaElement })
+      | null;
+    if (!win || !win.HTMLMediaElement || win.__inkIvoryPlayHooked) return;
+    try {
+      const origPlay = win.HTMLMediaElement.prototype.play;
+      win.HTMLMediaElement.prototype.play = function (...args: []) {
+        pauseIframeAudio(slot === 'phone' ? 'laptop' : 'phone');
+        return origPlay.apply(this, args);
+      };
+      win.__inkIvoryPlayHooked = true;
+    } catch {
+      // Ignore prototype hook errors
+    }
+  };
+
+  // Pause the inactive view's soundtrack whenever user switches between Phone and Laptop or closes modal
+  useEffect(() => {
+    if (!isOpen) {
+      pauseIframeAudio('phone');
+      pauseIframeAudio('laptop');
+      return;
+    }
+    pauseIframeAudio(device === 'laptop' ? 'phone' : 'laptop');
+  }, [isOpen, device]);
+
   // Sync initial device, reset scroll position & replay full-screen opening animation when modal opens
   useEffect(() => {
     if (isOpen) {
@@ -273,6 +315,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
               <iframe
                 ref={phoneIframeRef}
                 src={phoneDemoUrl}
+                onLoad={() => wireIframeAudio('phone')}
                 title="Live Mobile Wedding Invitation Demo"
                 className="w-full h-full border-none bg-[#091321]"
               />
@@ -312,6 +355,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           <iframe
             ref={laptopIframeRef}
             src={laptopDemoUrl}
+            onLoad={() => wireIframeAudio('laptop')}
             title="Live Fullscreen Laptop Wedding Invitation Demo"
             className="w-full h-full border-none bg-[#091321] block"
           />

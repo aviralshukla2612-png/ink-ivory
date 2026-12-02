@@ -1132,7 +1132,11 @@ function stopAutoScroll() {
 /* ===== STUDIO IFRAME MESSAGING ===== */
 window.addEventListener('message', (e) => {
   if (!e.data) return;
-  if (e.data.action === 'prevSlide') {
+  if (e.data.action === 'pauseAudio') {
+    isPlaying = false;
+    $("music").classList.remove("on");
+    if (song && !song.paused) song.pause();
+  } else if (e.data.action === 'prevSlide') {
     goto(curIndex() - 1);
   } else if (e.data.action === 'nextSlide') {
     if (!gate.classList.contains('gone')) openGate(true);
