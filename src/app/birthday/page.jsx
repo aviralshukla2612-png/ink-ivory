@@ -28,7 +28,7 @@ export default function BirthdayPage() {
     if (typeof window === 'undefined') return;
 
     const params = new URLSearchParams(window.location.search);
-    if (params.get('mode') === 'demo') {
+    if (params.get('studio') === '1' || params.get('skipOpening') === 'true') {
       setShowOpening(false);
     }
 

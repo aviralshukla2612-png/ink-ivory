@@ -1,26 +1,39 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Sparkles, CalendarHeart } from 'lucide-react';
 import { RosePetals } from '@/components/common/RosePetals';
 import { triggerLoveAndCrackersBlast } from './LoveFirecrackerBlast';
 
 const AUTO_RISING_DATE_HEARTS = [
-  { id: 'dh-1', left: '10%', size: 20, duration: 7.4, delay: 0.0, drift: 16 },
-  { id: 'dh-2', left: '25%', size: 16, duration: 8.6, delay: 0.8, drift: -20 },
-  { id: 'dh-3', left: '72%', size: 22, duration: 7.2, delay: 0.3, drift: 18 },
-  { id: 'dh-4', left: '86%', size: 18, duration: 8.2, delay: 1.2, drift: -15 },
+  { id: 'dh-1', left: '10%', size: 22, duration: 5.5, delay: 0.0, drift: 16 },
+  { id: 'dh-2', left: '25%', size: 18, duration: 6.2, delay: 0.45, drift: -20 },
+  { id: 'dh-3', left: '72%', size: 24, duration: 5.4, delay: 0.25, drift: 18 },
+  { id: 'dh-4', left: '86%', size: 20, duration: 5.9, delay: 0.75, drift: -15 },
+  { id: 'dh-5', left: '48%', size: 22, duration: 5.6, delay: 1.1, drift: 14 },
 ];
 
 export default function DatePlannerOpening({ recipientName = 'Riya', onOpen, onSkip }) {
+  const onSkipRef = useRef(onSkip);
+
   useEffect(() => {
-    const t = setTimeout(() => {
+    onSkipRef.current = onSkip;
+  }, [onSkip]);
+
+  useEffect(() => {
+    const tBlast = setTimeout(() => {
       try {
         triggerLoveAndCrackersBlast();
       } catch {}
-    }, 350);
-    return () => clearTimeout(t);
+    }, 300);
+    const tAuto = setTimeout(() => {
+      if (typeof onSkipRef.current === 'function') onSkipRef.current();
+    }, 3400);
+    return () => {
+      clearTimeout(tBlast);
+      clearTimeout(tAuto);
+    };
   }, []);
 
   return (

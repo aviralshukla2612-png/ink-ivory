@@ -191,6 +191,14 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
   </svg>
 </button>
 <audio id="bgAudio" loop preload="auto"></audio>
+<div id="openFx04" style="position:fixed;inset:0;z-index:120;background:radial-gradient(ellipse at center,rgba(68,30,48,0.68),rgba(24,10,16,0.92));backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff6e3;transition:opacity .7s ease;overflow:hidden">
+  <canvas id="fxCv04" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+  <button id="skipFx04" type="button" style="position:absolute;top:18px;right:18px;z-index:5;background:rgba(36,16,26,0.65);color:#f9d58f;border:1px solid rgba(249,213,143,0.4);padding:6px 14px;border-radius:999px;font:600 12px 'Baloo 2',sans-serif;cursor:pointer">Skip opening</button>
+  <div style="position:relative;z-index:2;text-align:center;padding:0 24px;pointer-events:none">
+    <div id="fxNames04" class="sc" style="font-size:clamp(42px,10vw,64px);color:#fff8ec;text-shadow:0 6px 26px rgba(0,0,0,0.65)">Tara &amp; Kabir</div>
+    <p style="font:600 11px 'Baloo 2',sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#f4d48e;margin-top:8px">Unfolding Royal Courtyard Celebrations</p>
+  </div>
+</div>
 <div id="gate">
   <div class="plate sc" id="plate"></div>
   <div class="rib">YOU ARE INVITED</div>
@@ -704,11 +712,57 @@ document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 window.addEventListener("scroll",revealVisible04,{passive:true});
 revealVisible04();
 
-// Signature opening blossom & sparkle shower on gate screen
+// Signature festive fireworks & blossom opening intro before revealing palace doors
+const openFx04=$("#openFx04"),skipFx04=$("#skipFx04"),fxNames04=$("#fxNames04");
+if(fxNames04)fxNames04.textContent=`${C.bride} & ${C.groom}`;
+const isStudio04=urlParams.get("studio")==="1"||urlParams.get("skipOpening")==="true";
+if(isStudio04){
+  if(openFx04)openFx04.style.display="none";
+}else if(openFx04){
+  const fcv=$("#fxCv04"),fc=fcv?.getContext("2d");
+  let fxRaf=0,fxDone=false;
+  const dismissFx04=()=>{
+    if(fxDone)return;fxDone=true;
+    cancelAnimationFrame(fxRaf);
+    openFx04.style.opacity="0";openFx04.style.pointerEvents="none";
+    setTimeout(()=>{openFx04.style.display="none";},680);
+  };
+  if(skipFx04)skipFx04.onclick=dismissFx04;
+  if(fc&&!matchMedia("(prefers-reduced-motion:reduce)").matches){
+    fcv.width=innerWidth;fcv.height=innerHeight;
+    const rockets=[],sparks=[];let next=0.15,last=performance.now();
+    const cols=["#f9c4d2","#ffd875","#fff2d6","#e9a7b8","#9ad0b8"];
+    const spawn=()=>{rockets.push({x:fcv.width*(0.2+Math.random()*0.6),y:fcv.height*0.92,vy:-(fcv.height*0.54+Math.random()*120),ty:fcv.height*(0.16+Math.random()*0.28),c:cols[Math.random()*cols.length|0]});};
+    const boom=(x,y,c)=>{for(let i=0;i<30;i++){const a=i*(6.283/30)+Math.random()*0.2,spd=50+Math.random()*120;sparks.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1,c});}};
+    const loop=(now)=>{
+      if(fxDone)return;
+      const dt=Math.min(0.05,(now-last)/1000);last=now;
+      const elapsed=(now-t0Fx)/1000;
+      fc.clearRect(0,0,fcv.width,fcv.height);
+      if(elapsed>next&&elapsed<2.8){spawn();next=elapsed+0.5+Math.random()*0.35;}
+      for(let i=rockets.length-1;i>=0;i--){
+        const r=rockets[i];r.y+=r.vy*dt;
+        fc.strokeStyle=r.c;fc.lineWidth=2.4;fc.beginPath();fc.moveTo(r.x,r.y);fc.lineTo(r.x,r.y+18);fc.stroke();
+        if(r.y<=r.ty){boom(r.x,r.y,r.c);rockets.splice(i,1);}
+      }
+      for(let i=sparks.length-1;i>=0;i--){
+        const s=sparks[i];s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=75*dt;s.life-=dt*1.05;
+        if(s.life<=0){sparks.splice(i,1);continue;}
+        fc.globalAlpha=Math.max(0,s.life);fc.fillStyle=s.c;fc.beginPath();fc.arc(s.x,s.y,2.3,0,6.283);fc.fill();
+      }
+      fc.globalAlpha=1;
+      fxRaf=requestAnimationFrame(loop);
+    };
+    const t0Fx=performance.now();
+    burst(14);
+    fxRaf=requestAnimationFrame(loop);
+  }
+  setTimeout(dismissFx04,3300);
+}
 if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
   const g=$("#gate");
   if(g && !g.classList.contains("open")){
-    burst(14);
+    burst(10);
     const gatePetalTimer=setInterval(()=>{
       if(!$("#gate") || $("#gate").classList.contains("open")){clearInterval(gatePetalTimer);return;}
       petal();

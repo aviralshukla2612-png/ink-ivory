@@ -43,8 +43,8 @@ export default function DatePlannerPage() {
 
     const params = new URLSearchParams(window.location.search);
 
-    // Skip opening if in studio demo mode or explicitly requested
-    if (params.get("mode") === "demo" || params.get("skipOpening") === "true") {
+    // Skip opening only in Studio editor preview or explicit skipOpening flag (Live Demo plays opening animation!)
+    if (params.get("studio") === "1" || params.get("skipOpening") === "true") {
       setShowOpening(false);
     }
 

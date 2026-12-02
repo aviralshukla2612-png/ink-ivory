@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Gift, Heart } from 'lucide-react';
 import { GoldenParticles } from '@/components/common/GoldenParticles';
@@ -8,6 +8,19 @@ import { FloatingBalloons } from '@/components/common/FloatingBalloons';
 import { BirthdayConfetti } from '@/components/common/BirthdayConfetti';
 
 export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
+  const onSkipRef = useRef(onSkip);
+
+  useEffect(() => {
+    onSkipRef.current = onSkip;
+  }, [onSkip]);
+
+  useEffect(() => {
+    const tAuto = setTimeout(() => {
+      if (typeof onSkipRef.current === 'function') onSkipRef.current();
+    }, 3400);
+    return () => clearTimeout(tAuto);
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -18,7 +31,7 @@ export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
     >
       {/* Signature Birthday Animation: Auto-rising Balloons, Confetti Celebration & Golden Shimmer */}
       <GoldenParticles />
-      <FloatingBalloons count={12} />
+      <FloatingBalloons count={14} />
       <BirthdayConfetti active={true} />
 
       {/* Subtle radial ambient blush glows */}

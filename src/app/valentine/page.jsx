@@ -34,8 +34,8 @@ export default function ValentinePage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
-      // Skip opening if in studio demo mode
-      if (urlParams.get('mode') === 'demo') {
+      // Skip opening only in Studio editor preview or explicit skipOpening flag (Live Demo plays opening animation!)
+      if (urlParams.get('studio') === '1' || urlParams.get('skipOpening') === 'true') {
         setShowOpening(false);
       }
       if (urlParams.get('firstName') || urlParams.get('secondName')) {

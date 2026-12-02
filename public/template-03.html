@@ -295,13 +295,35 @@ footer p.big{font:italic 1.6rem var(--serif);color:var(--gold2);margin-bottom:20
 </div>
 <div id="toast" role="status"></div>
 
-<!-- ================= PRELOADER ================= -->
+<!-- ================= PRELOADER (LIT KUTHUVILAKKU & BLESSINGS STARS) ================= -->
 <div id="loader" role="status">
   <canvas id="loaderCv" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
-  <svg id="lm" viewBox="-60 -60 120 120" aria-hidden="true" style="position:relative;z-index:2"></svg>
-  <div class="lname" id="lName" style="position:relative;z-index:2">Karthik &amp; Meenakshi</div>
-  <p style="position:relative;z-index:2"><span class="ta" style="color:var(--gold2);font-size:1.3rem">வணக்கம்</span><br>Preparing your South Indian temple wedding invitation</p>
-  <div class="lbar" style="position:relative;z-index:2"><i></i></div>
+  <button id="skipLoader" type="button" style="position:absolute;top:18px;right:18px;z-index:5;background:rgba(9,32,24,0.65);color:#f7de8a;border:1px solid rgba(217,165,33,0.4);padding:6px 14px;border-radius:999px;font-size:12px;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(6px)">Skip opening</button>
+  <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:0 20px">
+    <div style="position:relative;width:152px;height:190px;display:flex;align-items:center;justify-content:center">
+      <div style="position:absolute;inset:10px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,110,0.48),rgba(255,165,45,0.16) 55%,transparent 75%);filter:blur(12px)"></div>
+      <svg viewBox="0 0 240 330" style="width:100%;height:100%;filter:drop-shadow(0 0 22px rgba(255,195,70,0.7))">
+        <defs>
+          <linearGradient id="lbr" x1="0" x2="1"><stop offset="0" stop-color="#6e4210"/><stop offset=".35" stop-color="#e6b559"/><stop offset=".5" stop-color="#fff0b0"/><stop offset=".7" stop-color="#c58c2e"/><stop offset="1" stop-color="#6a3f0e"/></linearGradient>
+        </defs>
+        <path d="M50 160C50 70 190 70 190 160" fill="none" stroke="url(#lbr)" stroke-width="8"/>
+        <circle cx="120" cy="74" r="8" fill="url(#lbr)"/><path d="M114 66h12l-6-14z" fill="url(#lbr)"/>
+        <path d="M56 152c-7-10-7-20 0-26 7 11 7 20 0 26z" fill="#ffb12e"/><path d="M56 150c-3-6-3-12 0-19 3 7 3 13 0 19z" fill="#fff3b0"/>
+        <path d="M88 152c-7-10-7-20 0-26 7 11 7 20 0 26z" fill="#ffb12e"/><path d="M88 150c-3-6-3-12 0-19 3 7 3 13 0 19z" fill="#fff3b0"/>
+        <path d="M120 152c-9-10-9-20 0-34 9 14 9 24 0 34z" fill="#ffb12e"/><path d="M120 150c-3-6-3-12 0-19 3 7 3 13 0 19z" fill="#fff3b0"/>
+        <path d="M152 152c-7-10-7-20 0-26 7 11 7 20 0 26z" fill="#ffb12e"/><path d="M152 150c-3-6-3-12 0-19 3 7 3 13 0 19z" fill="#fff3b0"/>
+        <path d="M184 152c-7-10-7-20 0-26 7 11 7 20 0 26z" fill="#ffb12e"/><path d="M184 150c-3-6-3-12 0-19 3 7 3 13 0 19z" fill="#fff3b0"/>
+        <path d="M42 160h156q-8 30-78 30T42 160z" fill="url(#lbr)"/>
+        <ellipse cx="120" cy="160" rx="78" ry="9" fill="#f4d77a"/>
+        <rect x="110" y="190" width="20" height="100" fill="url(#lbr)"/>
+        <path d="M78 296q42-14 84 0l-8-22q-34-8-68 0z" fill="url(#lbr)"/>
+        <path d="M50 318h140l-12-26H62z" fill="url(#lbr)"/>
+      </svg>
+    </div>
+    <svg id="lm" viewBox="-60 -60 120 120" aria-hidden="true" style="display:none"></svg>
+    <div class="lname" id="lName" style="margin-top:0">Karthik &amp; Meenakshi</div>
+    <p><span class="ta" style="color:var(--gold2);font-size:1.25rem">வணக்கம்</span><br>Lighting the sacred Kuthuvilakku blessings</p>
+  </div>
 </div>
 
 <!-- ================= GRAND SOUTH INDIAN TEMPLE MANDAPAM DOORS ================= -->
@@ -732,6 +754,14 @@ populateData();
       sz: 4 + Math.random() * 4.5,
       col: Math.random() > 0.4 ? "#fff8e8" : "#f4a21e"
     }));
+    const stars = Array.from({ length: 24 }, () => ({
+      x: Math.random() * innerWidth,
+      y: innerHeight * (0.25 + Math.random() * 0.5),
+      vx: (Math.random() - 0.5) * 1.4,
+      vy: -0.6 - Math.random() * 1.1,
+      sz: 6 + Math.random() * 7,
+      ph: Math.random() * 6.28,
+    }));
     const drawLoaderFx = (now) => {
       const l = $("loader");
       if (!l || l.classList.contains("hide")) return;
@@ -745,11 +775,24 @@ populateData();
         lctx.fillStyle = p.gold ? `rgba(255,214,102,${Math.max(0.1, al)})` : `rgba(255,158,64,${Math.max(0.1, al)})`;
         lctx.beginPath(); lctx.arc(p.x, p.y, p.r, 0, 6.283); lctx.fill();
       }
+      for (const st of stars) {
+        st.x += st.vx; st.y += st.vy;
+        if (st.y < -30) { st.x = W * 0.5 + (Math.random() - 0.5) * W * 0.6; st.y = H * 0.65 + Math.random() * 60; }
+        const op = 0.45 + 0.5 * Math.sin(t * 5 + st.ph);
+        lctx.save(); lctx.translate(st.x, st.y); lctx.rotate(t + st.ph);
+        lctx.fillStyle = `rgba(255,222,120,${Math.max(0.15, op)})`;
+        lctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const r = st.sz;
+          lctx.lineTo(0, -r); lctx.lineTo(r * 0.25, -r * 0.25); lctx.rotate(Math.PI / 2);
+        }
+        lctx.closePath(); lctx.fill(); lctx.restore();
+      }
       for (const b of blossoms) {
         b.y += b.vy; b.x += b.vx; b.rot += b.vr;
         if (b.y > H + 20) { b.y = -20; b.x = Math.random() * W; }
         lctx.save(); lctx.translate(b.x, b.y); lctx.rotate(b.rot);
-        lctx.fillStyle = b.col; lctx.globalAlpha = 0.75;
+        lctx.fillStyle = b.col; lctx.globalAlpha = 0.78;
         lctx.beginPath(); lctx.ellipse(0, 0, b.sz, b.sz * 0.55, 0, 0, 6.283); lctx.fill();
         lctx.restore();
       }
@@ -758,21 +801,22 @@ populateData();
     loaderRAF = requestAnimationFrame(drawLoaderFx);
   }
 
+  let loaderHidden = false;
   function hideLoader() {
+    if (loaderHidden) return;
+    loaderHidden = true;
     cancelAnimationFrame(loaderRAF);
     const l = $("loader");
     if (l) l.classList.add("hide");
   }
-  const isDemo = urlParams.get('mode') === 'demo' || urlParams.get('view') === 'phone';
-  if (urlParams.get('skipOpening') === 'true') {
-    setTimeout(hideLoader, 200);
-  } else if (isDemo) {
-    setTimeout(hideLoader, 1600);
+  const isStudio = urlParams.get('studio') === '1' || urlParams.get('skipOpening') === 'true';
+  if (isStudio) {
+    hideLoader();
   } else {
-    window.addEventListener("load", () => {
-      setTimeout(hideLoader, Math.max(0, 1400 - (performance.now() - t0)));
-    });
-    setTimeout(hideLoader, 3000);
+    setTimeout(hideLoader, 3300);
+  }
+  if ($("skipLoader")) {
+    $("skipLoader").onclick = (e) => { e.stopPropagation(); hideLoader(); if (typeof openGate === 'function') openGate(true); };
   }
   if ($("loader")) {
     $("loader").onclick = hideLoader;

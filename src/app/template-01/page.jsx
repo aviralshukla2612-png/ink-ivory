@@ -27,6 +27,7 @@ const LIFECYCLE = {
 function Template01Content() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get('mode') === 'demo' || searchParams.get('demo') === 'true';
+  const isStudio = searchParams.get('studio') === '1' || searchParams.get('skipOpening') === 'true';
   const viewMode = searchParams.get('view') || 'laptop';
   const autoParam = searchParams.get('auto');
   
@@ -123,10 +124,9 @@ function Template01Content() {
   const [, setRenderTrigger] = useState(0);
   const [initialSlide, setInitialSlide] = useState(0);
 
-  // ALWAYS start at CLOSED_GATE in demo mode so user experiences the grand gate entrance first!
-  // "when user click on this then it all will start"
+  // Play cinematic signature opening animation first in Live Demo & visitor views (skip only in Studio editor left pane)
   const [lifecycleState, setLifecycleState] = useState(() => {
-    return isDemo ? LIFECYCLE.CLOSED_GATE : LIFECYCLE.PRELOADER;
+    return isStudio ? LIFECYCLE.CLOSED_GATE : LIFECYCLE.PRELOADER;
   });
 
   const [isPlaying, setIsPlaying] = useState(false);
@@ -317,9 +317,9 @@ function Template01Content() {
       ref={mainRef}
       className="relative w-full h-full min-h-screen bg-[#091321] text-[#F7F0E3] font-manrope selection:bg-[#D6B477] selection:text-[#091321]"
     >
-      {/* SECTION 01 — PRELOADER (Clean CSS radial gradient, no image) */}
+      {/* SECTION 01 — CINEMATIC AUTO-LANTERN OPENING */}
       {lifecycleState === LIFECYCLE.PRELOADER && (
-        <Preloader onComplete={handlePreloaderComplete} />
+        <Preloader coupleNames={effectiveNames} onComplete={handlePreloaderComplete} />
       )}
 
       {/* SECTIONS 02 & 03 — GRAND ENTRANCE & 3D GATE OPENING */}

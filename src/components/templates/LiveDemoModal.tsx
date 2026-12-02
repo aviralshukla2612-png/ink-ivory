@@ -29,6 +29,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 }) => {
   const [device, setDevice] = useState<'phone' | 'laptop'>(initialDevice);
   const [mounted, setMounted] = useState(false);
+  const [laptopActivated, setLaptopActivated] = useState(initialDevice === 'laptop');
   const phoneIframeRef = useRef<HTMLIFrameElement>(null);
   const laptopIframeRef = useRef<HTMLIFrameElement>(null);
   const scrollContainerRef = useRef<HTMLElement>(null);
@@ -43,6 +44,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   useEffect(() => {
     if (isOpen) {
       setDevice(initialDevice);
+      setLaptopActivated(initialDevice === 'laptop');
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => {
         if (initialDevice === 'laptop' && laptopSectionRef.current) {
@@ -59,14 +61,14 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     };
   }, [isOpen, initialDevice]);
 
-  // Sync header Phone/Laptop indicator as user scrolls between views
+  // Sync header Phone/Laptop indicator & lazily activate Laptop animation on scroll
   useEffect(() => {
     const root = scrollContainerRef.current;
     const phoneEl = phoneSectionRef.current;
     const laptopEl = laptopSectionRef.current;
     if (!isOpen || !root || !phoneEl || !laptopEl) return;
 
-    const io = new IntersectionObserver(
+    const navIo = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
@@ -77,9 +79,22 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       { root, threshold: 0.52 }
     );
 
-    io.observe(phoneEl);
-    io.observe(laptopEl);
-    return () => io.disconnect();
+    const activateIo = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setLaptopActivated(true);
+        }
+      },
+      { root, threshold: 0.12 }
+    );
+
+    navIo.observe(phoneEl);
+    navIo.observe(laptopEl);
+    activateIo.observe(laptopEl);
+    return () => {
+      navIo.disconnect();
+      activateIo.disconnect();
+    };
   }, [isOpen]);
 
   // Handle ESC key to close
@@ -106,6 +121,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   const scrollToSection = (target: 'phone' | 'laptop') => {
     setDevice(target);
+    if (target === 'laptop') setLaptopActivated(true);
     const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -261,13 +277,17 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             <span>Back to Mobile View</span>
           </button>
 
-          {/* Full-Bleed Widescreen Invitation Iframe */}
-          <iframe
-            ref={laptopIframeRef}
-            src={laptopDemoUrl}
-            title="Live Fullscreen Laptop Wedding Invitation Demo"
-            className="w-full h-full border-none bg-[#091321] block"
-          />
+          {/* Full-Bleed Widescreen Invitation Iframe (plays opening animation fresh when scrolled into view) */}
+          {laptopActivated ? (
+            <iframe
+              ref={laptopIframeRef}
+              src={laptopDemoUrl}
+              title="Live Fullscreen Laptop Wedding Invitation Demo"
+              className="w-full h-full border-none bg-[#091321] block"
+            />
+          ) : (
+            <div className="w-full h-full bg-[#091321]" />
+          )}
         </section>
       </main>
     </div>,

@@ -1239,7 +1239,8 @@ export default function CustomizePage() {
 
   // Keep iframe URL stable per templateKey so live edits sync seamlessly without resetting entrance gates!
   const initialPreviewUrl = useMemo(() => {
-    return buildPreviewUrl(fields);
+    const u = buildPreviewUrl(fields);
+    return u + (u.includes('?') ? '&studio=1' : '?studio=1');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateKey]);
 

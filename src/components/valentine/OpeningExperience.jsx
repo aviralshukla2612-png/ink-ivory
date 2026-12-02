@@ -1,27 +1,40 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Heart, Sparkles, MailOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { RosePetals } from '@/components/common/RosePetals';
 import { HeartParticles } from '@/components/common/HeartParticles';
 
 const AUTO_RISING_HEARTS = [
-  { id: 'vh-1', left: '8%', size: 22, duration: 7.5, delay: 0.0, drift: 18 },
-  { id: 'vh-2', left: '20%', size: 16, duration: 8.8, delay: 0.7, drift: -22 },
-  { id: 'vh-3', left: '34%', size: 26, duration: 7.0, delay: 1.4, drift: 16 },
-  { id: 'vh-4', left: '66%', size: 20, duration: 8.2, delay: 0.4, drift: -18 },
-  { id: 'vh-5', left: '78%', size: 28, duration: 7.4, delay: 1.1, drift: 22 },
-  { id: 'vh-6', left: '90%', size: 18, duration: 8.6, delay: 1.8, drift: -16 },
+  { id: 'vh-1', left: '8%', size: 24, duration: 5.5, delay: 0.0, drift: 18 },
+  { id: 'vh-2', left: '20%', size: 18, duration: 6.2, delay: 0.45, drift: -22 },
+  { id: 'vh-3', left: '34%', size: 28, duration: 5.2, delay: 0.9, drift: 16 },
+  { id: 'vh-4', left: '66%', size: 22, duration: 5.8, delay: 0.25, drift: -18 },
+  { id: 'vh-5', left: '78%', size: 30, duration: 5.4, delay: 0.7, drift: 22 },
+  { id: 'vh-6', left: '90%', size: 20, duration: 6.0, delay: 1.1, drift: -16 },
+  { id: 'vh-7', left: '48%', size: 24, duration: 5.6, delay: 1.4, drift: 14 },
 ];
 
 export const OpeningExperience = ({ onOpen, onSkip, recipientName = "Riya" }) => {
   const [isOpening, setIsOpening] = useState(false);
   const [burstOnLoad, setBurstOnLoad] = useState(false);
+  const onSkipRef = useRef(onSkip);
 
   useEffect(() => {
-    const t = setTimeout(() => setBurstOnLoad(true), 220);
-    return () => clearTimeout(t);
+    onSkipRef.current = onSkip;
+  }, [onSkip]);
+
+  useEffect(() => {
+    const tBurst = setTimeout(() => setBurstOnLoad(true), 220);
+    const tAutoFinish = setTimeout(() => {
+      setIsOpening(true);
+      if (typeof onSkipRef.current === 'function') onSkipRef.current();
+    }, 3400);
+    return () => {
+      clearTimeout(tBurst);
+      clearTimeout(tAutoFinish);
+    };
   }, []);
 
   const handleStart = () => {
