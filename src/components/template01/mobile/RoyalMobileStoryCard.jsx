@@ -453,6 +453,11 @@ export const RoyalMobileStoryCard = ({
       weddingData?.families?.brideSide?.parents || 'Smt. Meera & Shri Rajesh Kapoor, New Delhi';
     const groomParents =
       weddingData?.families?.groomSide?.parents || 'Smt. Kavita & Shri Vikram Sharma, Mumbai';
+    const familyHostLine =
+      weddingData?.families?.host || 'All loved ones, elders & dear friends';
+    const closingNote =
+      weddingData?.couple?.personalMessage || 'With folded hands and open hearts, we await you';
+    const rsvpLine = weddingData?.rsvpNumber ? `RSVP · ${weddingData.rsvpNumber}` : '';
     const venueName = weddingData?.venue?.name || 'The Heritage Palace & Gardens';
     const cityDisplay = weddingData?.couple?.cityDisplay || 'Jaipur, Rajasthan';
     const dateDisplay = weddingData?.couple?.dateDisplay || 'Friday, 18 December 2026';
@@ -461,15 +466,15 @@ export const RoyalMobileStoryCard = ({
     const findEv = (id, idx, fallback) => rawEvents.find((e) => e.id === id) || rawEvents[idx] || fallback;
 
     const evConfigs = [
-      { key: 'haldi', theme: 'haldi', img: SCENE_IMAGES.haldi, delta: -1, fb: { name: 'Haldi', date: dateDisplay, time: '10:00 AM', venue: venueName } },
-      { key: 'mehendi', theme: 'day', img: SCENE_IMAGES.mehendi, delta: -1, fb: { name: 'Mehendi', date: dateDisplay, time: '4:00 PM', venue: venueName } },
-      { key: 'sangeet', theme: 'night', img: SCENE_IMAGES.sangeet, delta: -1, fb: { name: 'Sangeet', date: dateDisplay, time: '8:00 PM', venue: venueName } },
-      { key: 'wedding', theme: 'mandap', img: SCENE_IMAGES.mandap, delta: 0, fb: { name: 'Wedding', date: dateDisplay, time: '5:00 PM Onwards', venue: venueName } },
-      { key: 'reception', theme: 'dusk', img: SCENE_IMAGES.lounge, delta: 1, fb: { name: 'Reception', date: dateDisplay, time: '8:00 PM', venue: venueName } },
+      { key: 'haldi', theme: 'haldi', img: SCENE_IMAGES.haldi, delta: -1, idx: 0, fb: { name: 'Haldi', date: dateDisplay, time: '10:00 AM', venue: venueName } },
+      { key: 'mehendi', theme: 'day', img: SCENE_IMAGES.mehendi, delta: -1, idx: 1, fb: { name: 'Mehendi', date: dateDisplay, time: '4:00 PM', venue: venueName } },
+      { key: 'sangeet', theme: 'night', img: SCENE_IMAGES.sangeet, delta: -1, idx: 2, fb: { name: 'Sangeet', date: dateDisplay, time: '8:00 PM', venue: venueName } },
+      { key: 'wedding', theme: 'mandap', img: SCENE_IMAGES.mandap, delta: 0, idx: 3, fb: { name: 'Wedding', date: dateDisplay, time: '5:00 PM Onwards', venue: venueName } },
+      { key: 'reception', theme: 'dusk', img: SCENE_IMAGES.lounge, delta: 1, idx: 4, fb: { name: 'Reception', date: dateDisplay, time: '8:00 PM', venue: venueName } },
     ];
 
-    const eventScenes = evConfigs.map(({ key, theme, img, delta, fb }) => {
-      const ev = findEv(key, delta, fb);
+    const eventScenes = evConfigs.map(({ key, theme, img, delta, idx, fb }) => {
+      const ev = findEv(key, idx, fb);
       const dCount = Math.max(1, daysUntil + delta);
       return {
         type: 'event',
@@ -542,9 +547,10 @@ export const RoyalMobileStoryCard = ({
         dur: 6000,
         lines: [
           { t: 'Waiting to welcome you', c: 'sm' },
-          { t: 'All loved ones, elders & dear friends', c: 'mid' },
+          { t: familyHostLine, c: 'mid' },
           { t: 'At the royal celebration venue', c: 'sm' },
           { t: `${venueName} · ${cityDisplay}`, c: 'mid' },
+          ...(rsvpLine ? [{ t: rsvpLine, c: 'sm' }] : []),
         ],
       },
       {
@@ -573,7 +579,7 @@ export const RoyalMobileStoryCard = ({
         end: true,
         lines: [
           { t: 'Your presence, our blessing', c: 'big', s: '10.5cqw' },
-          { t: 'With folded hands and open hearts, we await you', c: 'rose' },
+          { t: closingNote, c: 'rose' },
         ],
         btn: 'Watch again',
       },
@@ -651,16 +657,26 @@ export const RoyalMobileStoryCard = ({
         if (sceneIdx <= 0) navigateToScene(-1);
         else navigateToScene(sceneIdx - 1);
       } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
-        const key = String(e.data.payload || '').toLowerCase();
-        if (key.includes('cover') || key.includes('gate')) navigateToScene(-1);
-        else if (key.includes('couple') || key.includes('name')) navigateToScene(1);
-        else if (key.includes('famil')) navigateToScene(2);
-        else if (key.includes('haldi')) navigateToScene(5);
-        else if (key.includes('mehendi')) navigateToScene(6);
-        else if (key.includes('sangeet')) navigateToScene(7);
-        else if (key.includes('wedding') || key.includes('venue')) navigateToScene(8);
-        else if (key.includes('reception')) navigateToScene(9);
-        else if (key.includes('closing') || key.includes('bless')) navigateToScene(10);
+        const p = e.data.payload;
+        const sec = typeof p === 'string' ? p.toLowerCase() : String(p?.section || '').toLowerCase();
+        const evName = typeof p === 'object' ? String(p?.eventName || '').toLowerCase() : '';
+        const evIdx = typeof p === 'object' && typeof p?.eventIndex === 'number' ? p.eventIndex : -1;
+
+        if (sec.includes('cover') || sec.includes('gate')) navigateToScene(-1);
+        else if (sec.includes('name') || sec.includes('couple')) navigateToScene(1);
+        else if (sec.includes('famil')) navigateToScene(2);
+        else if (sec.includes('when') || sec.includes('where')) navigateToScene(4);
+        else if (sec.includes('event') || evIdx >= 0 || evName) {
+          if (evName.includes('haldi')) navigateToScene(5);
+          else if (evName.includes('mehendi')) navigateToScene(6);
+          else if (evName.includes('sangeet')) navigateToScene(7);
+          else if (evName.includes('wedding') || evName.includes('shaadi')) navigateToScene(8);
+          else if (evName.includes('reception')) navigateToScene(9);
+          else if (evIdx >= 0) navigateToScene(Math.min(9, 5 + evIdx));
+          else navigateToScene(5);
+        } else if (sec.includes('word') || sec.includes('hero') || sec.includes('closing') || sec.includes('bless')) {
+          navigateToScene(10);
+        }
       }
     };
     window.addEventListener('keydown', handleKey);

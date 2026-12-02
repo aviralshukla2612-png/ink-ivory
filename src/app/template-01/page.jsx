@@ -90,6 +90,9 @@ function Template01Content() {
   const effectiveVenue = customVenue || sessionCustom.venue || weddingData.venue.name;
   const effectiveBrideParents = customBrideParents || sessionCustom.brideParents || weddingData.families?.brideSide?.parents;
   const effectiveGroomParents = customGroomParents || sessionCustom.groomParents || weddingData.families?.groomSide?.parents;
+  const effectiveHost = searchParams.get('host') || sessionCustom.host || '';
+  const effectiveMessage = searchParams.get('message') || sessionCustom.message || '';
+  const effectiveRsvp = searchParams.get('rsvp') || sessionCustom.rsvp || '';
   const effectiveAudioStart = Number(customAudioStart) || Number(sessionCustom.audioStartTime) || 4;
   const effectiveAudioEnd = Number(customAudioEnd) || Number(sessionCustom.audioEndTime) || (customAudioClip ? (effectiveAudioStart + Number(customAudioClip)) : 0);
 
@@ -99,11 +102,16 @@ function Template01Content() {
   weddingData.couple.timeDisplay = effectiveTime;
   weddingData.couple.cityDisplay = effectiveCity;
   weddingData.venue.name = effectiveVenue;
+  if (effectiveMessage) weddingData.couple.personalMessage = effectiveMessage;
+  if (effectiveRsvp) weddingData.rsvpNumber = effectiveRsvp;
   if (weddingData.families?.brideSide) {
     weddingData.families.brideSide.parents = effectiveBrideParents;
   }
   if (weddingData.families?.groomSide) {
     weddingData.families.groomSide.parents = effectiveGroomParents;
+  }
+  if (weddingData.families && effectiveHost) {
+    weddingData.families.host = effectiveHost;
   }
   if (sessionCustom.events && Array.isArray(sessionCustom.events) && weddingData.events) {
     sessionCustom.events.forEach((ev, i) => {
@@ -182,6 +190,15 @@ function Template01Content() {
         }
         if (d.groomParents && weddingData.families?.groomSide) {
           weddingData.families.groomSide.parents = d.groomParents;
+        }
+        if (d.host !== undefined && weddingData.families) {
+          weddingData.families.host = d.host;
+        }
+        if (d.message !== undefined) {
+          weddingData.couple.personalMessage = d.message;
+        }
+        if (d.rsvp !== undefined) {
+          weddingData.rsvpNumber = d.rsvp;
         }
         if (d.events && Array.isArray(d.events) && weddingData.events) {
           d.events.forEach((ev, i) => {

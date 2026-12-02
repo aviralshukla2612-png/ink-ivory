@@ -1232,6 +1232,9 @@ export default function CustomizePage() {
     params.set('city', sourceFields.city || 'Jaipur, Rajasthan');
     if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
     if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+    if (sourceFields.host) params.set('host', sourceFields.host);
+    if (sourceFields.message) params.set('message', sourceFields.message);
+    if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
     return `/template-01?${params.toString()}`;
@@ -1244,7 +1247,16 @@ export default function CustomizePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templateKey]);
 
-  const fullInvitationUrl = buildPreviewUrl(fields).replace('&mode=demo&view=phone&auto=false', '');
+  const fullInvitationUrl = (() => {
+    const raw = buildPreviewUrl(fields);
+    const [pathname, qs = ''] = raw.split('?');
+    const p = new URLSearchParams(qs);
+    p.delete('mode');
+    p.delete('view');
+    p.delete('auto');
+    const cleanQs = p.toString();
+    return cleanQs ? `${pathname}?${cleanQs}` : pathname;
+  })();
 
   // Shared photo uploader strip for ceremonies, story milestones, memories & gallery items
   const renderItemPhotoUploader = ({
