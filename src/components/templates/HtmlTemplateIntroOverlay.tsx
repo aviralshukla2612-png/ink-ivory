@@ -35,6 +35,59 @@ const LOTUS_CSS = `
   @keyframes t02Draw { to { stroke-dashoffset: 0; } }
 `;
 
+const T03_LAMP_CSS = `
+  .t03-stage-wrap {
+    animation: t03LampEnter 0.85s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes t03LampEnter {
+    from { opacity: 0; transform: translateY(18px) scale(0.86); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .t03-aura {
+    animation: t03AuraPulse 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes t03AuraPulse {
+    from { opacity: 0.58; transform: scale(0.92); }
+    to { opacity: 0.96; transform: scale(1.08); }
+  }
+  .t03-halo-ring {
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    animation: t03RingDraw 1.35s 0.15s ease-out forwards;
+  }
+  @keyframes t03RingDraw { to { stroke-dashoffset: 0; } }
+  .t03-spin-cw {
+    transform-box: view-box;
+    transform-origin: 180px 185px;
+    animation: t03Rot 44s linear infinite;
+  }
+  .t03-spin-ccw {
+    transform-box: view-box;
+    transform-origin: 180px 185px;
+    animation: t03Rot 56s linear infinite reverse;
+  }
+  @keyframes t03Rot { to { transform: rotate(360deg); } }
+  .t03-flame {
+    transform-box: fill-box;
+    transform-origin: 50% 92%;
+    animation: t03FlameDance 1.2s ease-in-out infinite alternate;
+  }
+  @keyframes t03FlameDance {
+    0% { transform: scaleY(0.92) skewX(-2.5deg); opacity: 0.9; }
+    50% { transform: scaleY(1.09) skewX(2deg); opacity: 1; }
+    100% { transform: scaleY(0.96) skewX(-1deg); opacity: 0.95; }
+  }
+  .t03-ray {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: t03RayBreathe 2.1s ease-in-out infinite alternate;
+  }
+  @keyframes t03RayBreathe {
+    from { opacity: 0.25; transform: scale(0.94); }
+    to { opacity: 0.65; transform: scale(1.05); }
+  }
+`;
+
 /**
  * Full-screen pure signature animation overlay for HTML templates (02-05)
  * when launched inside LiveDemoModal (zero names, text, or progress bars).
@@ -141,7 +194,7 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       spawnRocket(pal);
     }
 
-    // Variant 03: Kuthuvilakku Sparks, Spinning 4-point Shooting Stars, Blossoms
+    // Variant 03: Kuthuvilakku Glowing Embers & Jasmine/Marigold Petals
     const t03Sparks = Array.from({ length: 40 }, () => ({
       x: rd() * W,
       y: H * (0.25 + rd() * 0.8),
@@ -151,15 +204,7 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       ph: rd() * 6.28,
       gold: rd() > 0.35,
     }));
-    const t03Stars = Array.from({ length: 28 }, () => ({
-      x: rd() * W,
-      y: H * (0.18 + rd() * 0.65),
-      vx: (rd() - 0.5) * 1.4,
-      vy: -0.6 - rd() * 1.1,
-      sz: 6 + rd() * 7.5,
-      ph: rd() * 6.28,
-    }));
-    const t03Blossoms = Array.from({ length: 24 }, () => ({
+    const t03Blossoms = Array.from({ length: 28 }, () => ({
       x: rd() * W,
       y: rd() * H,
       vy: 0.8 + rd() * 1.2,
@@ -312,57 +357,39 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       if (variant === 'template-03') {
         for (const p of t03Sparks) {
           p.y -= p.vy;
-          p.x += p.vx + Math.sin(t * 2 + p.ph) * 0.35;
-          if (p.y < -20) {
-            p.y = H + 20;
+          p.x += p.vx + Math.sin(t * 2.2 + p.ph) * 0.45;
+          if (p.y < -24) {
+            p.y = H + 24;
             p.x = rd() * W;
           }
-          const al = 0.4 + 0.5 * Math.sin(t * 4 + p.ph);
-          ctx.fillStyle = p.gold
-            ? `rgba(255,214,102,${Math.max(0.15, al)})`
-            : `rgba(255,158,64,${Math.max(0.15, al)})`;
+          const pulse = 0.42 + 0.48 * Math.sin(t * 3.8 + p.ph);
+          const rad = p.r * 3.2;
+          const rg = ctx.createRadialGradient(p.x, p.y, 0.2, p.x, p.y, rad);
+          rg.addColorStop(0, p.gold ? `rgba(255,236,160,${0.9 * pulse})` : `rgba(255,190,95,${0.85 * pulse})`);
+          rg.addColorStop(1, 'rgba(255,180,60,0)');
+          ctx.fillStyle = rg;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
           ctx.fill();
-        }
-        for (const st of t03Stars) {
-          st.x += st.vx;
-          st.y += st.vy;
-          if (st.y < -30) {
-            st.x = W * 0.5 + (rd() - 0.5) * W * 0.6;
-            st.y = H * 0.68 + rd() * 60;
-          }
-          const op = 0.48 + 0.5 * Math.sin(t * 5 + st.ph);
-          ctx.save();
-          ctx.translate(st.x, st.y);
-          ctx.rotate(t + st.ph);
-          ctx.fillStyle = `rgba(255,222,120,${Math.max(0.2, op)})`;
-          ctx.beginPath();
-          for (let k = 0; k < 4; k++) {
-            const r = st.sz;
-            ctx.lineTo(0, -r);
-            ctx.lineTo(r * 0.25, -r * 0.25);
-            ctx.rotate(Math.PI / 2);
-          }
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
         }
         for (const b of t03Blossoms) {
-          b.y += b.vy;
-          b.x += b.vx;
-          b.rot += b.vr;
-          if (b.y > H + 20) {
-            b.y = -20;
+          b.y += b.vy * 0.85;
+          b.x += b.vx + Math.sin(t * 1.6 + b.rot) * 0.4;
+          b.rot += b.vr * 0.7;
+          if (b.y > H + 24) {
+            b.y = -24;
             b.x = rd() * W;
           }
           ctx.save();
           ctx.translate(b.x, b.y);
           ctx.rotate(b.rot);
+          ctx.globalAlpha = 0.78;
           ctx.fillStyle = b.col;
-          ctx.globalAlpha = 0.8;
+          const s = b.sz * 1.15;
           ctx.beginPath();
-          ctx.ellipse(0, 0, b.sz, b.sz * 0.55, 0, 0, Math.PI * 2);
+          ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(s * 0.9, -s * 0.2, 0, s);
+          ctx.quadraticCurveTo(-s * 0.9, -s * 0.2, 0, -s);
           ctx.fill();
           ctx.restore();
         }
@@ -550,58 +577,155 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
         </>
       )}
 
-      {/* Template 03: Illuminated 5-Flame Kuthuvilakku Brass Lamp */}
+      {/* Template 03: Illuminated Animated Kuthuvilakku Brass Lamp & Kolam Halo */}
       {variant === 'template-03' && (
-        <div
-          aria-hidden="true"
-          className="relative z-10 w-44 h-56 sm:w-52 sm:h-64 flex items-center justify-center pointer-events-none"
-        >
+        <>
+          <style dangerouslySetInnerHTML={{ __html: T03_LAMP_CSS }} />
           <div
-            className="absolute inset-2 rounded-full blur-2xl"
-            style={{
-              background:
-                'radial-gradient(circle, rgba(255,215,110,0.48), rgba(255,165,45,0.16) 55%, transparent 75%)',
-            }}
-          />
-          <svg
-            viewBox="0 0 240 330"
-            className="w-full h-full"
-            style={{ filter: 'drop-shadow(0 0 24px rgba(255,195,70,0.72))' }}
+            aria-hidden="true"
+            className="t03-stage-wrap relative z-10 flex items-center justify-center pointer-events-none"
+            style={{ width: 'clamp(260px, 56vmin, 420px)', aspectRatio: '1 / 1' }}
           >
-            <defs>
-              <linearGradient id="modalLbr" x1="0" x2="1">
-                <stop offset="0" stopColor="#6e4210" />
-                <stop offset=".35" stopColor="#e6b559" />
-                <stop offset=".5" stopColor="#fff0b0" />
-                <stop offset=".7" stopColor="#c58c2e" />
-                <stop offset="1" stopColor="#6a3f0e" />
-              </linearGradient>
-            </defs>
-            <path d="M50 160C50 70 190 70 190 160" fill="none" stroke="url(#modalLbr)" strokeWidth="8" />
-            <circle cx="120" cy="74" r="8" fill="url(#modalLbr)" />
-            <path d="M114 66h12l-6-14z" fill="url(#modalLbr)" />
-            {[
-              { cx: 56, h: 26 },
-              { cx: 88, h: 26 },
-              { cx: 120, h: 34 },
-              { cx: 152, h: 26 },
-              { cx: 184, h: 26 },
-            ].map((f) => (
-              <g key={f.cx}>
-                <path
-                  d={`M${f.cx} 152c-${f.h > 28 ? 9 : 7}-10-${f.h > 28 ? 9 : 7}-20 0-${f.h} ${f.h > 28 ? 9 : 7} 14 ${f.h > 28 ? 9 : 7} 24 0 ${f.h}z`}
-                  fill="#ffb12e"
-                />
-                <path d={`M${f.cx} 150c-3-6-3-12 0-19 3 7 3 13 0 19z`} fill="#fff3b0" />
+            <div
+              className="t03-aura absolute inset-6 rounded-full blur-2xl"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255,222,125,0.52), rgba(242,165,45,0.2) 52%, transparent 74%)',
+              }}
+            />
+            <svg
+              viewBox="0 0 360 370"
+              className="w-full h-full overflow-visible"
+              style={{ filter: 'drop-shadow(0 0 22px rgba(255,195,70,0.55))' }}
+            >
+              <defs>
+                <linearGradient id="modalLbr" x1="0" x2="1">
+                  <stop offset="0" stopColor="#6e4210" />
+                  <stop offset=".35" stopColor="#e6b559" />
+                  <stop offset=".5" stopColor="#fff0b0" />
+                  <stop offset=".7" stopColor="#c58c2e" />
+                  <stop offset="1" stopColor="#6a3f0e" />
+                </linearGradient>
+                <linearGradient id="t03FlameGrad" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#e85e16" />
+                  <stop offset=".55" stopColor="#ffb72e" />
+                  <stop offset="1" stopColor="#fff7bf" />
+                </linearGradient>
+              </defs>
+
+              {/* Animated Temple Kolam Aura Rings */}
+              <circle
+                className="t03-halo-ring"
+                pathLength={100}
+                cx="180"
+                cy="185"
+                r="156"
+                fill="none"
+                stroke="#d9aa45"
+                strokeWidth="1"
+                strokeOpacity="0.45"
+              />
+              <circle
+                className="t03-halo-ring"
+                pathLength={100}
+                cx="180"
+                cy="185"
+                r="146"
+                fill="none"
+                stroke="#f4d77f"
+                strokeWidth="0.7"
+                strokeOpacity="0.35"
+              />
+              <g className="t03-spin-cw">
+                {Array.from({ length: 24 }).map((_, i) => {
+                  const ang = (i * 360) / 24;
+                  return (
+                    <ellipse
+                      key={`tp-${i}`}
+                      cx="180"
+                      cy="38"
+                      rx="7"
+                      ry="18"
+                      fill="rgba(244,215,127,0.09)"
+                      stroke="#e6c26a"
+                      strokeOpacity="0.35"
+                      strokeWidth="0.9"
+                      transform={`rotate(${ang} 180 185)`}
+                    />
+                  );
+                })}
               </g>
-            ))}
-            <path d="M42 160h156q-8 30-78 30T42 160z" fill="url(#modalLbr)" />
-            <ellipse cx="120" cy="160" rx="78" ry="9" fill="#f4d77a" />
-            <rect x="110" y="190" width="20" height="100" fill="url(#modalLbr)" />
-            <path d="M78 296q42-14 84 0l-8-22q-34-8-68 0z" fill="url(#modalLbr)" />
-            <path d="M50 318h140l-12-26H62z" fill="url(#modalLbr)" />
-          </svg>
-        </div>
+              <g className="t03-spin-ccw">
+                {Array.from({ length: 48 }).map((_, i) => {
+                  const a = (i / 48) * Math.PI * 2;
+                  const x = (180 + Math.cos(a) * 164).toFixed(1);
+                  const y = (185 + Math.sin(a) * 164).toFixed(1);
+                  return (
+                    <circle
+                      key={`td-${i}`}
+                      cx={x}
+                      cy={y}
+                      r={i % 3 === 0 ? 2.2 : 1.2}
+                      fill="#f4d77f"
+                      fillOpacity="0.55"
+                    />
+                  );
+                })}
+              </g>
+
+              {/* Soft radiant halo behind 5 flames */}
+              <ellipse
+                className="t03-ray"
+                cx="180"
+                cy="158"
+                rx="88"
+                ry="44"
+                fill="rgba(255,214,105,0.22)"
+              />
+
+              {/* Centered Kuthuvilakku Brass Lamp (shifted inside 360x370 kolam circle) */}
+              <g transform="translate(60 32)">
+                <path d="M50 154C50 64 190 64 190 154" fill="none" stroke="url(#modalLbr)" strokeWidth="7.5" />
+                <circle cx="120" cy="68" r="8" fill="url(#modalLbr)" />
+                <path d="M114 60h12l-6-15z" fill="url(#modalLbr)" />
+
+                {/* 5 Independently Flickering Golden Flames */}
+                {[
+                  { cx: 56, h: 27, dl: '0s' },
+                  { cx: 88, h: 27, dl: '-0.35s' },
+                  { cx: 120, h: 36, dl: '-0.18s' },
+                  { cx: 152, h: 27, dl: '-0.62s' },
+                  { cx: 184, h: 27, dl: '-0.44s' },
+                ].map((f) => (
+                  <g
+                    key={f.cx}
+                    className="t03-flame"
+                    style={{ animationDelay: f.dl }}
+                  >
+                    <path
+                      d={`M${f.cx} 148c-${f.h > 30 ? 9.5 : 7.5}-10-${f.h > 30 ? 9.5 : 7.5}-22 0-${f.h} ${f.h > 30 ? 9.5 : 7.5} 14 ${f.h > 30 ? 9.5 : 7.5} 26 0 ${f.h}z`}
+                      fill="url(#t03FlameGrad)"
+                    />
+                    <path
+                      d={`M${f.cx} 146c-3.2-6.5-3.2-13 0-${f.h * 0.56} 3.2 7 3.2 13.5 0 ${f.h * 0.56}z`}
+                      fill="#fff7d4"
+                    />
+                  </g>
+                ))}
+
+                {/* Oil Basin & Intricate Turned Pedestal */}
+                <path d="M40 154h160q-8 31-80 31T40 154z" fill="url(#modalLbr)" />
+                <ellipse cx="120" cy="154" rx="80" ry="8.5" fill="#f4d77a" />
+                <ellipse cx="120" cy="186" rx="16" ry="5" fill="#c58c2e" />
+                <rect x="110" y="186" width="20" height="86" fill="url(#modalLbr)" />
+                <ellipse cx="120" cy="222" rx="15" ry="4.5" fill="#e6b559" />
+                <ellipse cx="120" cy="248" rx="18" ry="5" fill="#e6b559" />
+                <path d="M76 280q44-15 88 0l-9-22q-35-8-70 0z" fill="url(#modalLbr)" />
+                <path d="M48 302h144l-12-24H60z" fill="url(#modalLbr)" />
+              </g>
+            </svg>
+          </div>
+        </>
       )}
 
       {/* Top-Right Subtle "Skip opening" Pill */}

@@ -11,7 +11,6 @@ const DEFAULT_IMAGES = {
 // Measured groove seams on /template-03-mobile/cover.jpg (768x1376):
 // [0..top lip, 6 palm-leaf strips, dark-red lacquered base 87.21..100]
 const DEFAULT_IMG_CUTS = [0, 4.72, 18.75, 32.49, 46.22, 60.03, 73.55, 87.21];
-const EQUAL_IMG_CUTS = [0, 14.16, 28.33, 42.5, 56.66, 70.83, 85];
 const STRIP_DX = [118, -122, 124, -116, 120, -126, 115];
 const DEFAULT_CARD_AR = 1.39415;
 const PETAL_COLS = ['#e0a93b', '#e8a9c0', '#8c2346', '#f4d97a'];
@@ -91,108 +90,47 @@ function bezierPoint(p, t) {
 }
 
 const VINES = [
-  [[22, -10], [44, 90], [8, 190], [30, 310]],
-  [[62, -10], [74, 50], [52, 110], [64, 175]],
-  [[338, -10], [318, 100], [352, 200], [330, 330]],
-  [[298, -10], [308, 40], [288, 90], [300, 135]],
-  [[14, 650], [36, 560], [6, 470], [26, 380]],
-  [[346, 650], [324, 570], [354, 490], [334, 410]],
-  [[92, 650], [102, 610], [88, 580], [98, 545]],
+  [[28, -8], [52, 95], [18, 200], [42, 320]],
+  [[68, -8], [82, 58], [56, 120], [74, 188]],
+  [[332, -8], [308, 105], [342, 210], [318, 335]],
+  [[292, -8], [304, 48], [282, 102], [296, 152]],
+  [[24, 648], [50, 555], [16, 465], [40, 372]],
+  [[336, 648], [310, 565], [344, 480], [320, 396]],
+  [[96, 648], [108, 608], [90, 575], [104, 535]],
 ];
 
 function buildVinesMarkup() {
-  let out = '<svg class="kms-v" viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
+  let out = '<svg class="kms-v" viewBox="0 0 360 640" preserveAspectRatio="none" aria-hidden="true">';
   VINES.forEach((p, vi) => {
-    const d0 = vi * 0.14;
-    out += `<path class="kms-vn" pathLength="1" style="animation-delay:${d0.toFixed(2)}s" d="M${p[0]} C${p[1]} ${p[2]} ${p[3]}" fill="none" stroke="#4f7d3c" stroke-width="1.7" stroke-linecap="round"/>`;
+    const d0 = vi * 0.08;
+    out += `<path class="kms-vn" pathLength="100" style="animation-delay:${d0.toFixed(2)}s" d="M${p[0]} C${p[1]} ${p[2]} ${p[3]}" fill="none" stroke="#4b7b37" stroke-width="2" stroke-linecap="round"/>`;
     for (let k = 1; k <= 8; k++) {
       const t = k / 9;
       const [x, y] = bezierPoint(p, t);
       const [x2, y2] = bezierPoint(p, Math.min(1, t + 0.02));
       const ang = (Math.atan2(y2 - y, x2 - x) * 180) / Math.PI;
       const side = k % 2 ? 1 : -1;
-      const dl = d0 + t * 1.85;
-      out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + side * 70).toFixed(1)})"><ellipse class="kms-pop" style="animation-delay:${dl.toFixed(2)}s" cx="${(side * 6).toFixed(1)}" cy="0" rx="4.6" ry="8.5" fill="#5f9347"/></g>`;
+      const dl = d0 + t * 1.15;
+      out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(ang + side * 68).toFixed(1)})"><ellipse class="kms-pop" style="animation-delay:${dl.toFixed(2)}s" cx="${(side * 6).toFixed(1)}" cy="0" rx="4.8" ry="8.8" fill="#5e9644"/></g>`;
       if (k === 3 || k === 6) {
         const pink = (vi + k) % 2;
         const flowerBody = pink
-          ? `${repeat(5, (i) => `<ellipse cy="-5" rx="3.4" ry="5.2" fill="#e58aa6" transform="rotate(${i * 72})"/>`)}<circle r="2.2" fill="#f2d35a"/>`
-          : `${repeat(10, (i) => `<ellipse cy="-5.4" rx="1.8" ry="4.6" fill="#e0a82a" transform="rotate(${i * 36})"/>`)}<circle r="2.6" fill="#7a4a1a"/>`;
-        out += `<g transform="translate(${(x + side * 14).toFixed(1)} ${y.toFixed(1)})"><g class="kms-pop" style="animation-delay:${(dl + 0.12).toFixed(2)}s">${flowerBody}</g></g>`;
+          ? `${repeat(5, (i) => `<ellipse cy="-5.2" rx="3.6" ry="5.5" fill="#e486a4" transform="rotate(${i * 72})"/>`)}<circle r="2.4" fill="#f3d459"/>`
+          : `${repeat(10, (i) => `<ellipse cy="-5.6" rx="1.9" ry="4.8" fill="#e5a92a" transform="rotate(${i * 36})"/>`)}<circle r="2.8" fill="#7a4a1a"/>`;
+        out += `<g transform="translate(${(x + side * 12).toFixed(1)} ${y.toFixed(1)})"><g class="kms-pop" style="animation-delay:${(dl + 0.08).toFixed(2)}s">${flowerBody}</g></g>`;
       }
     }
   });
   [
-    [52, 92, '#d94a3a'],
-    [300, 262, '#e08a3a'],
+    [58, 96, '#d94a3a'],
+    [302, 268, '#e08a3a'],
   ].forEach(([x, y, col], i) => {
-    out += `<g transform="translate(${x} ${y})"><g class="kms-pop" style="animation-delay:${(1.3 + i * 0.3).toFixed(2)}s"><g class="kms-bf" style="animation-delay:-${(i * 0.2).toFixed(2)}s"><ellipse cx="-5" cy="-3" rx="5" ry="7" fill="${col}"/><ellipse cx="5" cy="-3" rx="5" ry="7" fill="${col}"/><ellipse cx="-4" cy="5" rx="3.4" ry="4.4" fill="${col}" opacity=".85"/><ellipse cx="4" cy="5" rx="3.4" ry="4.4" fill="${col}" opacity=".85"/></g><rect x="-.6" y="-6" width="1.2" height="13" fill="#3a2410"/></g></g>`;
+    out += `<g transform="translate(${x} ${y})"><g class="kms-pop" style="animation-delay:${(0.85 + i * 0.22).toFixed(2)}s"><g class="kms-bf" style="animation-delay:-${(i * 0.2).toFixed(2)}s"><ellipse cx="-5.5" cy="-3.2" rx="5.4" ry="7.4" fill="${col}"/><ellipse cx="5.5" cy="-3.2" rx="5.4" ry="7.4" fill="${col}"/><ellipse cx="-4.2" cy="5.2" rx="3.6" ry="4.6" fill="${col}" opacity=".85"/><ellipse cx="4.2" cy="5.2" rx="3.6" ry="4.6" fill="${col}" opacity=".85"/></g><rect x="-.7" y="-6.2" width="1.4" height="13.5" fill="#3a2410"/></g></g>`;
   });
   return `${out}</svg>`;
 }
 
 const VINES_MARKUP = buildVinesMarkup();
-
-const DETAILS_GARLAND_SVG = `<svg viewBox="0 0 360 80" style="position:absolute;top:0;left:0;width:100%;pointer-events:none" aria-hidden="true">${repeat(16, (i) => {
-  const x = i * 24;
-  const y = 8 + 12 * Math.abs(Math.sin(i / 2.4));
-  const bell = i % 4 === 2
-    ? '<path d="M0 11v8" stroke="#b8923c"/><path d="M-3 19h6l-1 7h-4z" fill="#d9a441"/>'
-    : '';
-  return `<g transform="translate(${x} ${y.toFixed(1)})"><circle r="11" fill="${i % 2 ? '#fff' : '#f0a623'}" stroke="${i % 2 ? '#e8e0cc' : 'none'}"/><circle r="5" fill="${i % 2 ? '#f2d35a' : '#c9751a'}"/>${bell}</g>`;
-})}</svg>`;
-
-function cutBoardFromSource(src, cb) {
-  const im = new Image();
-  im.onload = () => {
-    const k = Math.min(1, 1100 / im.width);
-    const w = Math.round(im.width * k);
-    const h = Math.round(im.height * k);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    const x = c.getContext('2d', { willReadFrequently: true });
-    if (!x) return;
-    x.drawImage(im, 0, 0, w, h);
-    const d = x.getImageData(0, 0, w, h);
-    const a = d.data;
-    const r0 = a[0];
-    const g0 = a[1];
-    const b0 = a[2];
-    let x0 = w;
-    let y0 = h;
-    let x1 = 0;
-    let y1 = 0;
-    for (let i = 0; i < a.length; i += 4) {
-      const dist = Math.hypot(a[i] - r0, a[i + 1] - g0, a[i + 2] - b0);
-      const al = dist < 45 ? 0 : dist > 85 ? 255 : Math.round(((dist - 45) / 40) * 255);
-      a[i + 3] = al;
-      if (al > 40) {
-        const p = i / 4;
-        const px = p % w;
-        const py = (p / w) | 0;
-        if (px < x0) x0 = px;
-        if (px > x1) x1 = px;
-        if (py < y0) y0 = py;
-        if (py > y1) y1 = py;
-      }
-    }
-    if (x1 <= x0 || y1 <= y0) {
-      cb(src, DEFAULT_CARD_AR);
-      return;
-    }
-    x.putImageData(d, 0, 0);
-    const cw = x1 - x0 + 1;
-    const ch = y1 - y0 + 1;
-    const o = document.createElement('canvas');
-    o.width = cw;
-    o.height = ch;
-    const ox = o.getContext('2d');
-    if (ox) ox.drawImage(c, x0, y0, cw, ch, 0, 0, cw, ch);
-    cb(o.toDataURL('image/png'), cw / ch);
-  };
-  im.src = src;
-}
 
 const SCOPED_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Jost:wght@400;500&family=Cinzel:wght@500;600&display=swap');
@@ -329,10 +267,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   z-index: 5; background: linear-gradient(#eef2e0, #f6f2e2);
   transition: opacity .75s ease;
 }
-.kms-intro svg.kms-v { position: absolute; inset: 0; width: 100%; height: 100%; }
-.kms-vn { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kmsGrow 2.1s ease-out forwards; }
+.kms-intro svg.kms-v { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.kms-vn { stroke-dasharray: 100; stroke-dashoffset: 100; animation: kmsGrow 1.35s ease-out forwards; }
 @keyframes kmsGrow { to { stroke-dashoffset: 0; } }
-.kms-pop { transform-box: fill-box; transform-origin: center; animation: kmsPop .55s cubic-bezier(.2,.9,.3,1.3) both; }
+.kms-pop { transform-box: fill-box; transform-origin: center; animation: kmsPop .45s cubic-bezier(.2,.9,.3,1.3) both; }
 @keyframes kmsPop { from { transform: scale(0); opacity: 0; } }
 .kms-bf { transform-box: fill-box; transform-origin: center; animation: kmsFl .5s ease-in-out infinite alternate; }
 @keyframes kmsFl { to { transform: scaleX(.35); } }
@@ -355,10 +293,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 .kms-pl { font: 400 2.6cqw/1.35 "Jost", sans-serif; color: #5b5a4c; max-width: 82%; }
 .kms-cont {
-  position: absolute; right: 7%; bottom: 4.8%; z-index: 9;
+  position: absolute; left: 50%; bottom: 4.8%; transform: translateX(-50%); z-index: 9;
   background: none; border: 0;
   font: 500 2.9cqw "Cinzel", serif; letter-spacing: .25em;
-  color: #5d5a48; cursor: pointer;
+  color: #5d5a48; cursor: pointer; white-space: nowrap;
 }
 
 /* Header + Floating Lacquer Board Stack */
@@ -484,8 +422,11 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .kms-details::-webkit-scrollbar { display: none; }
 @keyframes kmsFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .kms-dwrap {
-  padding: 28cqw 9cqw 14cqw; text-align: center;
+  padding: 15cqw 9cqw 14cqw; text-align: center;
   display: flex; flex-direction: column; align-items: center; gap: 3cqw;
+}
+.kms-dwrap.studio {
+  padding-top: 21cqw;
 }
 .kms-nm { font: 400 10.6cqw/1.05 "Playfair Display", serif; color: var(--kms-ink); }
 .kms-ev {
@@ -517,12 +458,60 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 `;
 
+const ScopedStyleSheet = React.memo(function ScopedStyleSheet() {
+  return <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />;
+});
+
+const VinesBackdrop = React.memo(function VinesBackdrop() {
+  return (
+    <div
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+      dangerouslySetInnerHTML={{ __html: VINES_MARKUP }}
+    />
+  );
+});
+
+const CoverCountdown = React.memo(function CoverCountdown({ targetDate }) {
+  const [countdown, setCountdown] = useState({ d: '00', h: '00', m: '00', s: '00' });
+
+  useEffect(() => {
+    const tick = () => {
+      let diff = Math.max(0, (targetDate.getTime() - Date.now()) / 1000);
+      const vals = [86400, 3600, 60, 1].map((unit) => {
+        const v = Math.floor(diff / unit);
+        diff %= unit;
+        return String(v).padStart(2, '0');
+      });
+      setCountdown({ d: vals[0], h: vals[1], m: vals[2], s: vals[3] });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [targetDate]);
+
+  return (
+    <div className="kms-cd">
+      {[
+        ['Days', countdown.d],
+        ['Hours', countdown.h],
+        ['Minutes', countdown.m],
+        ['Seconds', countdown.s],
+      ].map(([label, val]) => (
+        <div key={label}>
+          <b>{val}</b>
+          <i>{label}</i>
+        </div>
+      ))}
+    </div>
+  );
+});
+
 export default function KeralaMobileStoryCard({
   customState,
   isStudio = false,
   isMuted = true,
-  onToggleSound = () => {},
-  onInteraction = () => {},
+  onToggleSound = () => { },
+  onInteraction = () => { },
   focusRequest = null,
 }) {
   const [scene, setScene] = useState(isStudio ? 'cards' : 'cover');
@@ -535,11 +524,10 @@ export default function KeralaMobileStoryCard({
   const [enteringCardKey, setEnteringCardKey] = useState(0);
   const [busy, setBusy] = useState(false);
 
-  const [coverSrc, setCoverSrc] = useState(DEFAULT_IMAGES.cover);
-  const [ghatSrc, setGhatSrc] = useState(DEFAULT_IMAGES.ghat);
-  const [boardSrc, setBoardSrc] = useState(DEFAULT_IMAGES.board);
-  const [boardAr, setBoardAr] = useState(DEFAULT_CARD_AR);
-  const [usingCustomCover, setUsingCustomCover] = useState(false);
+  const [coverSrc] = useState(DEFAULT_IMAGES.cover);
+  const [ghatSrc] = useState(DEFAULT_IMAGES.ghat);
+  const [boardSrc] = useState(DEFAULT_IMAGES.board);
+  const [boardAr] = useState(DEFAULT_CARD_AR);
 
   const introTimerRef = useRef(null);
   const cardTimerRef = useRef(null);
@@ -561,23 +549,6 @@ export default function KeralaMobileStoryCard({
     () => parseDateSafe(customState.mainDate, customState.mainTime, events[events.length - 1]?.d),
     [customState.mainDate, customState.mainTime, events]
   );
-
-  const [countdown, setCountdown] = useState({ d: '00', h: '00', m: '00', s: '00' });
-
-  useEffect(() => {
-    const tick = () => {
-      let diff = Math.max(0, (targetDate.getTime() - Date.now()) / 1000);
-      const vals = [86400, 3600, 60, 1].map((unit) => {
-        const v = Math.floor(diff / unit);
-        diff %= unit;
-        return String(v).padStart(2, '0');
-      });
-      setCountdown({ d: vals[0], h: vals[1], m: vals[2], s: vals[3] });
-    };
-    tick();
-    const id = setInterval(tick, 1000);
-    return () => clearInterval(id);
-  }, [targetDate]);
 
   useEffect(() => {
     return () => {
@@ -629,7 +600,7 @@ export default function KeralaMobileStoryCard({
     setIntroVisible(false);
     introTimerRef.current = setTimeout(() => {
       setIntroVisible(true);
-    }, isStudio ? 2000 : 3200);
+    }, isStudio ? 1600 : 2500);
   };
 
   const handleContinueFromIntro = () => {
@@ -720,58 +691,6 @@ export default function KeralaMobileStoryCard({
     };
   });
 
-  const handleBackgroundPick = (e) => {
-    e.stopPropagation();
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const k = Math.min(1, 1080 / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * k;
-          canvas.height = img.height * k;
-          canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const url = canvas.toDataURL('image/jpeg', 0.88);
-          if (scene === 'cover') {
-            setCoverSrc(url);
-            setUsingCustomCover(true);
-          } else {
-            setGhatSrc(url);
-          }
-        };
-        img.src = String(reader.result || '');
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
-  };
-
-  const handleBoardPick = (e) => {
-    e.stopPropagation();
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        cutBoardFromSource(String(reader.result || ''), (cutUrl, ar) => {
-          setBoardSrc(cutUrl);
-          setBoardAr(ar);
-        });
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
-  };
-
   const resetToCover = (e) => {
     e.stopPropagation();
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
@@ -857,7 +776,7 @@ export default function KeralaMobileStoryCard({
     );
   };
 
-  const activeCuts = usingCustomCover ? EQUAL_IMG_CUTS : DEFAULT_IMG_CUTS;
+  const activeCuts = DEFAULT_IMG_CUTS;
   const stripCount = activeCuts.length - 1;
   const petalCount = scene === 'cards' ? 10 : 24;
   const petalSmall = scene === 'cards';
@@ -865,7 +784,7 @@ export default function KeralaMobileStoryCard({
 
   return (
     <div id="kms-root">
-      <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />
+      <ScopedStyleSheet />
       <div
         id="kms-stage"
         style={{
@@ -936,7 +855,7 @@ export default function KeralaMobileStoryCard({
               handleContinueFromIntro();
             }}
           >
-            <div dangerouslySetInnerHTML={{ __html: VINES_MARKUP }} />
+            <VinesBackdrop />
             <div className="kms-itx">
               <div className="kms-ln kms-bl" style={{ animationDelay: '0.2s' }}>
                 With the blessings of our families
@@ -1022,8 +941,8 @@ export default function KeralaMobileStoryCard({
         {/* Details & RSVP Sheet */}
         {scene === 'details' && (
           <div ref={detailsRef} className="kms-layer kms-details">
-            <div dangerouslySetInnerHTML={{ __html: DETAILS_GARLAND_SVG }} />
-            <div className="kms-dwrap">
+            <div className={`kms-dwrap ${stageClass}`}>
+              <i className="kms-rule" />
               <div className="kms-sm">With joy, we invite you to celebrate</div>
               <div className="kms-nm">
                 <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
@@ -1123,19 +1042,7 @@ export default function KeralaMobileStoryCard({
               <div className="kms-cvn">
                 {firstName} {joiner} {secondName}
               </div>
-              <div className="kms-cd">
-                {[
-                  ['Days', countdown.d],
-                  ['Hours', countdown.h],
-                  ['Minutes', countdown.m],
-                  ['Seconds', countdown.s],
-                ].map(([label, val]) => (
-                  <div key={label}>
-                    <b>{val}</b>
-                    <i>{label}</i>
-                  </div>
-                ))}
-              </div>
+              <CoverCountdown targetDate={targetDate} />
               <button
                 type="button"
                 className="kms-btn"
@@ -1180,7 +1087,7 @@ export default function KeralaMobileStoryCard({
           </div>
         )}
 
-        {/* Top-Right Tools (Audio, Board/Background Swapper, Back to Cover) */}
+        {/* Top-Right Tools (Sound Toggle, Back to Cover) */}
         <div className={`kms-tools ${stageClass}`}>
           <button
             type="button"
@@ -1193,26 +1100,6 @@ export default function KeralaMobileStoryCard({
           >
             {isMuted ? '🔇' : '🔊'}
           </button>
-          {!isStudio && scene === 'cards' && (
-            <button
-              type="button"
-              title="Change board picture"
-              aria-label="Change wooden board image"
-              onClick={handleBoardPick}
-            >
-              🪧
-            </button>
-          )}
-          {!isStudio && (
-            <button
-              type="button"
-              title="Change background picture"
-              aria-label="Change background image"
-              onClick={handleBackgroundPick}
-            >
-              🖼
-            </button>
-          )}
           {scene !== 'cover' && (
             <button
               type="button"
