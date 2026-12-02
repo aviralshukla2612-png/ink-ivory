@@ -17,6 +17,9 @@ import LuxuryFloatingNav from '@/components/template01/navigation/LuxuryFloating
 // Horizontal Presentation: 1 Page At A Time (Right to Left Slider)
 import HorizontalSlideDeck from '@/components/template01/presentation/HorizontalSlideDeck';
 
+// Mobile-Only Royal Story Card Experience (shown exclusively in mobile/phone view of Template 01)
+import RoyalMobileStoryCard from '@/components/template01/mobile/RoyalMobileStoryCard';
+
 // Lifecycle State Machine Constants
 const LIFECYCLE = {
   PRELOADER: 'PRELOADER',
@@ -121,8 +124,24 @@ function Template01Content() {
   }
 
   // Force re-render state trigger
-  const [, setRenderTrigger] = useState(0);
+  const [renderTick, setRenderTrigger] = useState(0);
   const [initialSlide, setInitialSlide] = useState(0);
+  const [isMobileView, setIsMobileView] = useState(() => viewMode === 'phone');
+
+  useEffect(() => {
+    if (viewMode === 'phone') {
+      setIsMobileView(true);
+      return;
+    }
+    if (viewMode === 'laptop') {
+      setIsMobileView(false);
+      return;
+    }
+    const syncViewport = () => setIsMobileView(window.innerWidth < 768);
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    return () => window.removeEventListener('resize', syncViewport);
+  }, [viewMode]);
 
   // Play cinematic signature opening animation first in Live Demo & visitor views (skip only in Studio editor left pane)
   const [lifecycleState, setLifecycleState] = useState(() => {
@@ -311,6 +330,29 @@ function Template01Content() {
       setIsMuted(true);
     }
   };
+
+  if (isMobileView) {
+    return (
+      <main
+        ref={mainRef}
+        className="relative w-full h-full min-h-screen bg-[#17120f] text-[#F7F0E3] select-none overflow-hidden"
+      >
+        {lifecycleState === LIFECYCLE.PRELOADER && (
+          <Preloader coupleNames={effectiveNames} onComplete={handlePreloaderComplete} />
+        )}
+        {lifecycleState !== LIFECYCLE.PRELOADER && (
+          <RoyalMobileStoryCard
+            weddingData={weddingData}
+            isStudio={isStudio}
+            isMuted={isMuted}
+            onToggleSound={toggleSound}
+            onInteraction={handleGateInteraction}
+            renderTick={renderTick}
+          />
+        )}
+      </main>
+    );
+  }
 
   return (
     <main
