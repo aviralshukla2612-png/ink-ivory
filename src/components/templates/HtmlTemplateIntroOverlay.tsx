@@ -13,6 +13,28 @@ interface HtmlTemplateIntroOverlayProps {
   onComplete: () => void;
 }
 
+const LOTUS_RINGS = [
+  { key: 'filigree', n: 24, r: 124, L: 50, w: 11, fill: 'rgba(244,215,127,0.14)', stroke: '#e6c26a', off: 0, d0: 1.05, step: 0.02, spinClass: 't02-spin' },
+  { key: 'emerald', n: 16, r: 98, L: 62, w: 9, fill: 'url(#t02LgL)', stroke: '#8be3bd', off: 11.25, d0: 0.8, step: 0.025, spinClass: 't02-spin-rev' },
+  { key: 'ivory', n: 16, r: 84, L: 60, w: 17, fill: 'url(#t02LgI)', stroke: '#d9aa45', off: 0, d0: 0.52, step: 0.028, spinClass: 't02-spin-rev' },
+  { key: 'saffron', n: 12, r: 52, L: 58, w: 16, fill: 'url(#t02LgS)', stroke: '#ffd98a', off: 15, d0: 0.28, step: 0.03, spinClass: 't02-spin' },
+  { key: 'marigold', n: 8, r: 30, L: 44, w: 13, fill: 'url(#t02LgD)', stroke: '#fff0b0', off: 22.5, d0: 0.05, step: 0.03, spinClass: 't02-spin-fast' },
+] as const;
+
+const LOTUS_CSS = `
+  .t02-pt, .t02-dot { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(0); opacity: 0; }
+  .t02-dot { transform-origin: center; }
+  .t02-pt { animation: t02Bloom 0.9s cubic-bezier(.2,1.3,.4,1) forwards; animation-delay: var(--dl); }
+  .t02-dot { animation: t02Bloom 0.6s ease forwards; animation-delay: var(--dl); }
+  @keyframes t02Bloom { to { transform: scale(1); opacity: 1; } }
+  .t02-spin { transform-box: view-box; transform-origin: 200px 200px; animation: t02Spin 42s linear infinite; }
+  .t02-spin-rev { transform-box: view-box; transform-origin: 200px 200px; animation: t02Spin 52s linear infinite reverse; }
+  .t02-spin-fast { transform-box: view-box; transform-origin: 200px 200px; animation: t02Spin 26s linear infinite; }
+  @keyframes t02Spin { to { transform: rotate(360deg); } }
+  .t02-ringl { fill: none; stroke: #e6c26a; stroke-width: 0.85; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0.8; animation: t02Draw 1.5s 1.2s ease forwards; }
+  @keyframes t02Draw { to { stroke-dashoffset: 0; } }
+`;
+
 /**
  * Full-screen pure signature animation overlay for HTML templates (02-05)
  * when launched inside LiveDemoModal (zero names, text, or progress bars).
@@ -70,6 +92,14 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
     let last = t0;
 
     // Variant 02: Floating Diyas + Golden Firework Rockets + Shimmer Dust
+    const t02Dust = Array.from({ length: 65 }, () => ({
+      x: rd() * W,
+      y: rd() * H,
+      r: 0.7 + rd() * 1.6,
+      v: 0.14 + rd() * 0.38,
+      dx: (rd() - 0.5) * 0.25,
+      ph: rd() * 6.28,
+    }));
     const diyas = Array.from({ length: 8 }, (_, i) => ({
       x: W * ((i + 0.5) / 8) + (rd() - 0.5) * 36,
       y: H * (0.64 + rd() * 0.22),
@@ -258,6 +288,19 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
         ctx.globalAlpha = 1;
 
         if (variant === 'template-02') {
+          for (const q of t02Dust) {
+            q.y -= q.v;
+            q.x += q.dx;
+            if (q.y < -6) {
+              q.y = H + 6;
+              q.x = rd() * W;
+            }
+            const a = 0.22 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.2 + q.ph));
+            ctx.fillStyle = `rgba(247,215,130,${a})`;
+            ctx.beginPath();
+            ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
           for (const d of diyas) {
             d.x += d.v;
             if (d.x > W + 48) d.x = -48;
@@ -403,27 +446,108 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
         className="absolute inset-0 w-full h-full pointer-events-none"
       />
 
-      {/* Template 02: Pure Golden Lotus Aura in center */}
+      {/* Template 02: Subtle Geometric Royal Heritage Tile & 5-Layer Blooming Lotus */}
       {variant === 'template-02' && (
-        <div
-          aria-hidden="true"
-          className="relative z-10 w-40 h-40 sm:w-52 sm:h-52 flex items-center justify-center pointer-events-none"
-        >
-          <div className="absolute inset-0 rounded-full bg-[#e9c27a]/20 blur-2xl animate-pulse" />
-          <svg viewBox="-60 -60 120 120" className="w-full h-full drop-shadow-[0_0_24px_rgba(233,194,122,0.55)]">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <g key={i} transform={`rotate(${i * 30})`}>
-                <path
-                  d="M0,-12 C12,-24 10,-44 0,-52 C-10,-44 -12,-24 0,-12 Z"
-                  fill={i % 2 === 0 ? 'rgba(233,194,122,0.34)' : 'rgba(247,222,138,0.22)'}
-                  stroke="#e9c27a"
-                  strokeWidth="1.2"
-                />
+        <>
+          <style dangerouslySetInnerHTML={{ __html: LOTUS_CSS }} />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none opacity-55"
+            style={{
+              backgroundImage:
+                "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M20 12c4 6 4 12 0 18-4-6-4-12 0-18zM60 52c4 6 4 12 0 18-4-6-4-12 0-18z' fill='%23e6c882' fill-opacity='.07'/%3E%3Cpath d='M60 14v8M56 18h8M20 54v8M16 58h8' stroke='%23e6c882' stroke-opacity='.1'/%3E%3C/svg%3E\")",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="relative z-10 flex items-center justify-center pointer-events-none"
+            style={{
+              width: 'clamp(220px, 52vmin, 420px)',
+              aspectRatio: '1 / 1',
+              filter: 'drop-shadow(0 0 22px rgba(244,193,90,0.34))',
+            }}
+          >
+            <div
+              className="absolute inset-4 rounded-full animate-pulse"
+              style={{
+                background: 'radial-gradient(circle, rgba(244,215,127,0.28), rgba(232,178,74,0.1) 46%, transparent 72%)',
+              }}
+            />
+            <svg viewBox="0 0 400 400" className="w-full h-full overflow-visible">
+              <defs>
+                <linearGradient id="t02LgI" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#f3dfaa" />
+                  <stop offset="1" stopColor="#fffaf0" />
+                </linearGradient>
+                <linearGradient id="t02LgS" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#e8662c" />
+                  <stop offset="1" stopColor="#ffbf55" />
+                </linearGradient>
+                <linearGradient id="t02LgD" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#f4a21c" />
+                  <stop offset="1" stopColor="#ffe07a" />
+                </linearGradient>
+                <linearGradient id="t02LgL" x1="0" y1="1" x2="0" y2="0">
+                  <stop offset="0" stopColor="#14664c" />
+                  <stop offset="1" stopColor="#5fd1a5" />
+                </linearGradient>
+              </defs>
+              <circle className="t02-ringl" pathLength={1} cx="200" cy="200" r="182" />
+              <circle className="t02-ringl" pathLength={1} cx="200" cy="200" r="176" style={{ opacity: 0.45 }} />
+              <g className="t02-spin-rev">
+                {Array.from({ length: 72 }).map((_, i) => {
+                  const a = (i / 72) * Math.PI * 2;
+                  const x = (200 + Math.cos(a) * 190).toFixed(1);
+                  const y = (200 + Math.sin(a) * 190).toFixed(1);
+                  return (
+                    <circle
+                      key={i}
+                      className="t02-dot"
+                      style={{ '--dl': `${(1.28 + i * 0.012).toFixed(2)}s` } as React.CSSProperties}
+                      cx={x}
+                      cy={y}
+                      r={i % 3 === 0 ? 2.4 : 1.4}
+                      fill="#f4d77f"
+                    />
+                  );
+                })}
               </g>
-            ))}
-            <circle cx="0" cy="0" r="10" fill="#ffd875" opacity="0.8" />
-          </svg>
-        </div>
+              {LOTUS_RINGS.map((ring) => {
+                const petPath = `M0 0C${ring.w} ${-ring.L * 0.3} ${ring.w * 1.08} ${-ring.L * 0.72} 0 ${-ring.L}C${-ring.w * 1.08} ${-ring.L * 0.72} ${-ring.w} ${-ring.L * 0.3} 0 0Z`;
+                const ribPath = `M0 -${ring.L * 0.12}L0 -${ring.L * 0.8}`;
+                return (
+                  <g key={ring.key} className={ring.spinClass}>
+                    {Array.from({ length: ring.n }).map((_, i) => {
+                      const a = ring.off + (i * 360) / ring.n;
+                      return (
+                        <g key={i} transform={`rotate(${a} 200 200) translate(200 ${200 - ring.r})`}>
+                          <path
+                            className="t02-pt"
+                            style={{ '--dl': `${(ring.d0 + i * ring.step).toFixed(2)}s` } as React.CSSProperties}
+                            d={petPath}
+                            fill={ring.fill}
+                            stroke={ring.stroke}
+                            strokeWidth="1.1"
+                            strokeLinejoin="round"
+                          />
+                          <path
+                            className="t02-pt"
+                            style={{ '--dl': `${(ring.d0 + i * ring.step + 0.12).toFixed(2)}s` } as React.CSSProperties}
+                            d={ribPath}
+                            stroke={ring.stroke}
+                            strokeWidth="0.8"
+                            strokeOpacity="0.7"
+                            fill="none"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </>
       )}
 
       {/* Template 03: Illuminated 5-Flame Kuthuvilakku Brass Lamp */}
