@@ -365,16 +365,31 @@ function Template04Inner() {
     }
   };
 
+  // Lock outer document scroll so iframe/phone mockups never show a side scrollbar or bottom padding strip
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
   if (isMobileView) {
     return (
-      <UdaipurMobileStoryCard
-        customState={customState}
-        isStudio={isStudio}
-        isMuted={isMuted}
-        onToggleSound={toggleSound}
-        onInteraction={handleInteraction}
-        focusRequest={focusRequest}
-      />
+      <div className="fixed inset-0 w-full h-full overflow-hidden bg-[#15110e]">
+        <UdaipurMobileStoryCard
+          customState={customState}
+          isStudio={isStudio}
+          isMuted={isMuted}
+          onToggleSound={toggleSound}
+          onInteraction={handleInteraction}
+          focusRequest={focusRequest}
+        />
+      </div>
     );
   }
 

@@ -177,15 +177,28 @@ const DETAILS_GARLAND_SVG = `<svg viewBox="0 0 360 70" style="position:absolute;
 
 const SCOPED_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Jost:wght@400;500;600&family=Cinzel:wght@500;600&display=swap');
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 #ums-root {
   --ums-ink: #26302a;
   --ums-rose: #8c2346;
   --ums-gold: #b8923c;
   --ums-paper: #f1e9d3;
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 100dvh;
   background: #15110e;
   display: flex;
   align-items: center;
@@ -197,9 +210,7 @@ const SCOPED_CSS = `
   position: relative;
   width: 100%;
   max-width: 480px;
-  height: 100dvh;
-  aspect-ratio: 9 / 16;
-  max-width: min(100vw, 480px);
+  height: 100%;
   margin: 0 auto;
   overflow: hidden;
   background: #222;
@@ -227,7 +238,7 @@ const SCOPED_CSS = `
   background: linear-gradient(transparent 56%, rgba(20,12,8,.55) 74%, rgba(20,12,8,.82));
 }
 .ums-cd {
-  position: absolute; left: 0; right: 0; top: 69.5%;
+  position: absolute; left: 0; right: 0; top: 68%;
   display: flex; gap: 1.5cqw; justify-content: center;
 }
 .ums-cd div {
@@ -243,7 +254,7 @@ const SCOPED_CSS = `
   text-transform: uppercase; font-style: normal; margin-top: .7cqw;
 }
 .ums-btn {
-  position: absolute; left: 50%; top: 80.5%; transform: translateX(-50%);
+  position: absolute; left: 50%; top: 79.5%; transform: translateX(-50%);
   border: 0; border-radius: 999px; padding: 2.7cqw 6.5cqw;
   font: 600 3.7cqw "Jost", sans-serif; color: #2c1d05;
   background: linear-gradient(#ebc36c, #d29c3b);

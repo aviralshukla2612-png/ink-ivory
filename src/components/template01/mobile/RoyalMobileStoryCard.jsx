@@ -67,6 +67,19 @@ const parseWeddingTarget = (weddingData) => {
 
 const SCOPED_STYLES = `
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Cinzel:wght@500;600&family=Jost:wght@400;500&display=swap');
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 #rms-root {
   --rms-maroon: #7a1424;
   --rms-maroon2: #4d0b17;
@@ -74,10 +87,10 @@ const SCOPED_STYLES = `
   --rms-cream: #f6ecd2;
   --rms-ink: #1d1b4a;
   --rms-rose: #8d1d52;
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 100dvh;
   background: #17120f;
   display: flex;
   align-items: center;
@@ -90,7 +103,6 @@ const SCOPED_STYLES = `
   width: 100%;
   max-width: 480px;
   height: 100%;
-  min-height: 100dvh;
   margin: 0 auto;
   overflow: hidden;
   background: var(--rms-cream);

@@ -385,7 +385,7 @@ function Template01Content() {
     return (
       <main
         ref={mainRef}
-        className="relative w-full h-full min-h-screen bg-[#17120f] text-[#F7F0E3] select-none overflow-hidden"
+        className="fixed inset-0 w-full h-full bg-[#17120f] text-[#F7F0E3] select-none overflow-hidden"
       >
         {lifecycleState === LIFECYCLE.PRELOADER && (
           <Preloader coupleNames={effectiveNames} onComplete={handlePreloaderComplete} />
