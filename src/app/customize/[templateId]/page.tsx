@@ -1202,17 +1202,26 @@ export default function CustomizePage() {
     }
 
     if (templateKey === 'template-03') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
       params.set('names', sourceFields.names || 'Karthik & Meenakshi');
       params.set('date', sourceFields.date || 'Sunday, 14 February 2027');
       if (sourceFields.time) params.set('time', sourceFields.time);
       params.set('venue', sourceFields.venue || 'Sri Meenakshi Sundareswarar Kalyana Mandapam, Madurai');
       params.set('city', sourceFields.city || 'Madurai, Tamil Nadu');
-      if (sourceFields.host) params.set('family', sourceFields.host);
+      if (sourceFields.host) {
+        params.set('family', sourceFields.host);
+        params.set('host', sourceFields.host);
+      }
       if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
       if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
-      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+      if (sourceFields.message) params.set('message', sourceFields.message);
+      if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
+      params.set('audioSource', sourceFields.audioSource || '/audio/mast-magan.mp3');
       if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-      return `/template-03.html?${params.toString()}`;
+      if (sourceFields.audioClipDuration) params.set('audioClipDuration', String(sourceFields.audioClipDuration));
+      return `/template-03?${params.toString()}`;
     }
 
     if (templateKey === 'template-02') {

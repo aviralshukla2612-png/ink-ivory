@@ -260,7 +260,6 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   const rawBaseUrl = template.liveDemoUrl || '/template-01';
   let baseUrl = rawBaseUrl;
   if (baseUrl === '/template-05') baseUrl = '/template-05.html';
-  if (baseUrl === '/template-03') baseUrl = '/template-03.html';
   if (baseUrl === '/template-02') baseUrl = '/template-02.html';
 
   const joiner = baseUrl.includes('?') ? '&' : '?';

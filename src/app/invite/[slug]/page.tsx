@@ -154,7 +154,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-03" ||
     template?.liveDemoUrl === "/template-03.html"
   ) {
-    targetUrl = `/template-03.html?${searchParams.toString()}`;
+    targetUrl = `/template-03?${searchParams.toString()}`;
   } else if (
     templateId === "tpl-anniversary-gold-02" ||
     template?.liveDemoUrl === "/template-02" ||

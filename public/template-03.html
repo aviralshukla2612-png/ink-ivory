@@ -1140,15 +1140,25 @@ window.addEventListener('message', (e) => {
     const t = Number(e.data.currentTime);
     if (song) {
       song.volume = 0.75;
-      if (Number.isFinite(t) && t > 0 && song.paused) {
-        try { song.currentTime = t; } catch {}
+      if (Number.isFinite(t) && t > 0 && Math.abs((song.currentTime || 0) - t) > 0.8) {
+        if (song.readyState >= 1) {
+          try { song.currentTime = t; } catch {}
+        } else {
+          const onMeta = () => {
+            try { song.currentTime = t; } catch {}
+            song.removeEventListener('loadedmetadata', onMeta);
+          };
+          song.addEventListener('loadedmetadata', onMeta, { once: true });
+        }
       }
-      const p = song.play();
-      if (p && p.then) {
-        p.then(() => {
-          isPlaying = true;
-          $("music").classList.add("on");
-        }).catch(() => {});
+      if (song.paused) {
+        const p = song.play();
+        if (p && p.then) {
+          p.then(() => {
+            isPlaying = true;
+            $("music").classList.add("on");
+          }).catch(() => {});
+        }
       }
     }
   } else if (e.data.action === 'prevSlide') {
