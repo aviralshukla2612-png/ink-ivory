@@ -524,6 +524,16 @@ window.addEventListener('message', (e) => {
   if (!e.data) return;
   if (e.data.action === 'pauseAudio') {
     pauseMusic();
+  } else if (e.data.action === 'resumeAudio') {
+    const t = Number(e.data.currentTime);
+    if (audioEl) {
+      if (Number.isFinite(t) && t > 0 && audioEl.paused) {
+        try { audioEl.currentTime = t; } catch {}
+      }
+      audioEl.play().then(() => {
+        musicBtn && musicBtn.classList.add('playing');
+      }).catch(() => {});
+    }
   } else if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
     applyPayload(e.data.payload);
     updateDOM();

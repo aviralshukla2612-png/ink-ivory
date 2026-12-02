@@ -123,6 +123,17 @@ export default function DatePlannerPage() {
         setIsPlaying(false);
         return;
       }
+      if (event.data?.action === "resumeAudio") {
+        const t = Number(event.data.currentTime);
+        const a = audioRef.current;
+        if (a) {
+          if (Number.isFinite(t) && t > 0 && a.paused) {
+            try { a.currentTime = t; } catch {}
+          }
+          a.play().then(() => setIsPlaying(true)).catch(() => {});
+        }
+        return;
+      }
       if (event.data?.type === "INK_IVORY_FOCUS_SECTION" && event.data?.payload) {
         setShowOpening(false);
         const sec = event.data.payload.section || "hero";

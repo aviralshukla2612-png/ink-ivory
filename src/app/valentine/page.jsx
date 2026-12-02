@@ -133,6 +133,17 @@ export default function ValentinePage() {
         setMusicPlaying(false);
         return;
       }
+      if (e.data.action === 'resumeAudio') {
+        const t = Number(e.data.currentTime);
+        const a = audioRef.current;
+        if (a) {
+          if (Number.isFinite(t) && t > 0 && a.paused) {
+            try { a.currentTime = t; } catch {}
+          }
+          a.play().then(() => setMusicPlaying(true)).catch(() => {});
+        }
+        return;
+      }
       if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
         const payload = e.data.payload || {};
         setShowOpening(false);

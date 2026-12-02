@@ -178,6 +178,25 @@ function Template01Content() {
         setIsPlaying(false);
         return;
       }
+      if (e.data?.action === 'resumeAudio') {
+        const t = Number(e.data.currentTime);
+        const a = audioRef.current;
+        if (a) {
+          if (Number.isFinite(t) && t > 0 && a.paused) {
+            try { a.currentTime = t; } catch {}
+          }
+          a.muted = false;
+          a.play()
+            .then(() => {
+              setIsMuted(false);
+              setIsPlaying(true);
+            })
+            .catch(() => {
+              a.muted = true;
+            });
+        }
+        return;
+      }
       if (e.data?.type === 'INK_IVORY_FOCUS_SECTION') {
         const nextIdx = resolveTemplate01Slide(e.data.payload);
         setInitialSlide(nextIdx);

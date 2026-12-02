@@ -45,7 +45,32 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     setMounted(true);
   }, []);
 
+  const activeMediaRef = useRef<{ slot: 'phone' | 'laptop'; el: HTMLMediaElement } | null>(null);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+
+  const isMediaPlaying = (el?: HTMLMediaElement | null) =>
+    !!(el && !el.paused && !el.ended && !el.muted);
+
+  const seekMedia = (media: HTMLMediaElement, time: number) => {
+    if (!Number.isFinite(time) || time <= 0) return;
+    const applySeek = () => {
+      try {
+        const dur = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
+        media.currentTime = dur ? time % dur : time;
+      } catch {}
+    };
+    if (media.readyState >= 1) applySeek();
+    else media.addEventListener('loadedmetadata', applySeek, { once: true });
+  };
+
   const pauseIframeAudio = (target: 'phone' | 'laptop') => {
+    if (activeMediaRef.current?.slot === target) {
+      try {
+        if (!activeMediaRef.current.el.paused) activeMediaRef.current.el.pause();
+      } catch {}
+      activeMediaRef.current = null;
+    }
     const iframe = target === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
     if (!iframe) return;
     try {
@@ -59,6 +84,21 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     }
   };
 
+  const handoverAudio = (fromSlot: 'phone' | 'laptop', toSlot: 'phone' | 'laptop') => {
+    const active = activeMediaRef.current;
+    if (!active || active.slot !== fromSlot || !isMediaPlaying(active.el)) return;
+    const toIframe = toSlot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
+    if (!toIframe?.contentWindow) return;
+    try {
+      toIframe.contentWindow.postMessage(
+        { action: 'resumeAudio', currentTime: active.el.currentTime || 0 },
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin postMessage errors; active stream continues playing
+    }
+  };
+
   const wireIframeAudio = (slot: 'phone' | 'laptop') => {
     const iframe = slot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
     const win = iframe?.contentWindow as
@@ -68,8 +108,31 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     try {
       const origPlay = win.HTMLMediaElement.prototype.play;
       win.HTMLMediaElement.prototype.play = function (...args: []) {
-        pauseIframeAudio(slot === 'phone' ? 'laptop' : 'phone');
-        return origPlay.apply(this, args);
+        const otherSlot = slot === 'phone' ? 'laptop' : 'phone';
+        const active = activeMediaRef.current;
+        if (active && active.slot === otherSlot && isMediaPlaying(active.el)) {
+          const liveTime = active.el.currentTime;
+          if (liveTime > 0 && Math.abs(this.currentTime - liveTime) > 1.2) {
+            seekMedia(this, liveTime);
+          }
+        }
+        const finalizeHandover = () => {
+          if (!isOpenRef.current) {
+            try { this.pause(); } catch {}
+            return;
+          }
+          pauseIframeAudio(otherSlot);
+          activeMediaRef.current = { slot, el: this };
+        };
+        const playResult = origPlay.apply(this, args);
+        if (playResult && typeof playResult.then === 'function') {
+          return playResult.then((val) => {
+            finalizeHandover();
+            return val;
+          });
+        }
+        finalizeHandover();
+        return playResult;
       };
       win.__inkIvoryPlayHooked = true;
     } catch {
@@ -77,14 +140,15 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     }
   };
 
-  // Pause the inactive view's soundtrack whenever user switches between Phone and Laptop or closes modal
+  // Seamlessly continue the song from active view -> switched view, or stop both on close
   useEffect(() => {
     if (!isOpen) {
       pauseIframeAudio('phone');
       pauseIframeAudio('laptop');
       return;
     }
-    pauseIframeAudio(device === 'laptop' ? 'phone' : 'laptop');
+    const fromSlot = device === 'laptop' ? 'phone' : 'laptop';
+    handoverAudio(fromSlot, device);
   }, [isOpen, device]);
 
   // Sync initial device, reset scroll position & replay full-screen opening animation when modal opens
@@ -193,6 +257,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   };
 
   const scrollToSection = (target: 'phone' | 'laptop') => {
+    const fromSlot = target === 'laptop' ? 'phone' : 'laptop';
+    handoverAudio(fromSlot, target);
     setDevice(target);
     const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });

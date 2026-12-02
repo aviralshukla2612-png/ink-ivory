@@ -851,6 +851,22 @@ window.addEventListener("message", function(e){
     }
     return;
   }
+  if (e.data.action === "resumeAudio") {
+    var a = initAudio();
+    var t = Number(e.data.currentTime);
+    if (a) {
+      if (Number.isFinite(t) && t > 0 && a.paused) {
+        try { a.currentTime = t; } catch(ex){}
+      }
+      a.play().then(function(){
+        if (mb) {
+          mb.classList.add("playing");
+          mb.setAttribute("aria-pressed", "true");
+        }
+      }).catch(function(){});
+    }
+    return;
+  }
   if (e.data.type === "INK_IVORY_CUSTOM_UPDATE" && e.data.payload) {
     applyCustomization(e.data.payload);
   }

@@ -1183,6 +1183,27 @@ window.addEventListener('message', (e) => {
       b.classList.remove('playing');
       b.title = 'Sound Off';
     }
+  } else if (e.data.action === 'resumeAudio') {
+    initAudio();
+    const t = Number(e.data.currentTime);
+    if (audioEl) {
+      if (Number.isFinite(t) && t > 0 && audioEl.paused) {
+        try { audioEl.currentTime = t; } catch {}
+      }
+      const p = audioEl.play();
+      if (p && p.then) {
+        p.then(() => {
+          soundOn = true;
+          const b = $('#snd');
+          if (b) {
+            b.innerHTML = ICON_ON;
+            b.setAttribute('aria-pressed', 'true');
+            b.classList.add('playing');
+            b.title = 'Sound On: Kudmayi (Film Version) — Saregama Music';
+          }
+        }).catch(() => {});
+      }
+    }
   } else if (e.data.action === 'prevSlide') {
     goto(curIndex() - 1);
   } else if (e.data.action === 'nextSlide') {
