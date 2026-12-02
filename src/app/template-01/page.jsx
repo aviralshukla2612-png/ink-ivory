@@ -31,7 +31,7 @@ function Template01Content() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get('mode') === 'demo' || searchParams.get('demo') === 'true';
   const isStudio = searchParams.get('studio') === '1' || searchParams.get('skipOpening') === 'true';
-  const viewMode = searchParams.get('view') || 'laptop';
+  const viewMode = searchParams.get('view') || '';
   const autoParam = searchParams.get('auto');
   
   // Completely disable auto-advance so user manually browses at their own pace
@@ -134,7 +134,9 @@ function Template01Content() {
   // Force re-render state trigger
   const [renderTick, setRenderTrigger] = useState(0);
   const [initialSlide, setInitialSlide] = useState(0);
-  const [isMobileView, setIsMobileView] = useState(() => viewMode === 'phone');
+  const [isMobileView, setIsMobileView] = useState(() => (
+    viewMode === 'phone' || (viewMode !== 'laptop' && typeof window !== 'undefined' && window.innerWidth < 768)
+  ));
 
   useEffect(() => {
     if (viewMode === 'phone') {
