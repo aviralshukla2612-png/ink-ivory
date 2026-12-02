@@ -1142,6 +1142,9 @@ export default function CustomizePage() {
     }
 
     if (templateKey === 'template-05') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
       params.set('names', sourceFields.names || 'Arun Kumar & Meenakshi Priya');
       params.set('date', sourceFields.date || '25 – 26 January 2027');
       if (sourceFields.time) params.set('time', sourceFields.time);
@@ -1150,6 +1153,12 @@ export default function CustomizePage() {
       if (sourceFields.venueAddress) params.set('venueAddress', sourceFields.venueAddress);
       if (sourceFields.stayInfo) params.set('stayInfo', sourceFields.stayInfo);
       if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.host) {
+        params.set('host', sourceFields.host);
+        params.set('family', sourceFields.host);
+      }
+      if (sourceFields.message) params.set('message', sourceFields.message);
+      if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
       if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
       if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
       if (sourceFields.eyebrow) params.set('eyebrow', sourceFields.eyebrow);
@@ -1160,7 +1169,7 @@ export default function CustomizePage() {
       if (safeUrl(sourceFields.ringsPhoto)) params.set('ringsPhoto', safeUrl(sourceFields.ringsPhoto));
       if (safeUrl(sourceFields.venuePhoto)) params.set('venuePhoto', safeUrl(sourceFields.venuePhoto));
       if (safeUrl(sourceFields.endPhoto)) params.set('endPhoto', safeUrl(sourceFields.endPhoto));
-      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
+      params.set('audioSource', sourceFields.audioSource || '/audio/kaafi-hai-na.mp3');
       if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
       if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
       for (let i = 1; i <= 5; i++) {
@@ -1173,7 +1182,7 @@ export default function CustomizePage() {
         const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
         if (evP) params.set(`evPhoto${i}`, evP);
       }
-      return `/template-05.html?${params.toString()}`;
+      return `/template-05?${params.toString()}`;
     }
 
     if (templateKey === 'template-04') {

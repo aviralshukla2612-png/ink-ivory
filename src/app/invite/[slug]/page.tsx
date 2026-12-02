@@ -140,7 +140,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-05" ||
     template?.liveDemoUrl === "/template-05.html"
   ) {
-    targetUrl = `/template-05.html?${searchParams.toString()}`;
+    targetUrl = `/template-05?${searchParams.toString()}`;
   } else if (
     templateId === "tpl-wedding-paper-palace-04" ||
     template?.slug === "paper-palace-wedding" ||

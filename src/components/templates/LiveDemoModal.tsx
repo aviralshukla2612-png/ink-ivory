@@ -125,8 +125,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     } catch {
       // Ignore cross-origin frame access errors
     }
-    if (!typedWin.HTMLMediaElement || typedWin.__inkIvoryPlayHooked) return;
     try {
+      if (!typedWin.HTMLMediaElement || typedWin.__inkIvoryPlayHooked) return;
       const origPlay = typedWin.HTMLMediaElement.prototype.play;
       typedWin.HTMLMediaElement.prototype.play = function (...args: []) {
         const otherSlot = slot === 'phone' ? 'laptop' : 'phone';
@@ -259,7 +259,6 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   const rawBaseUrl = template.liveDemoUrl || '/template-01';
   let baseUrl = rawBaseUrl;
-  if (baseUrl === '/template-05') baseUrl = '/template-05.html';
   if (baseUrl === '/template-02') baseUrl = '/template-02.html';
 
   const joiner = baseUrl.includes('?') ? '&' : '?';
