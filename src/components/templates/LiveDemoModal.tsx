@@ -34,7 +34,6 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 }) => {
   const [device, setDevice] = useState<'phone' | 'laptop'>(initialDevice);
   const [mounted, setMounted] = useState(false);
-  const [laptopActivated, setLaptopActivated] = useState(initialDevice === 'laptop');
   const [showFullIntro, setShowFullIntro] = useState(true);
   const phoneIframeRef = useRef<HTMLIFrameElement>(null);
   const laptopIframeRef = useRef<HTMLIFrameElement>(null);
@@ -51,7 +50,6 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     if (isOpen) {
       setShowFullIntro(true);
       setDevice(initialDevice);
-      setLaptopActivated(initialDevice === 'laptop');
       document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => {
         if (initialDevice === 'laptop' && laptopSectionRef.current) {
@@ -69,12 +67,17 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     };
   }, [isOpen, initialDevice, template.id]);
 
-  // Sync header Phone/Laptop indicator & lazily activate Laptop animation on scroll
+  // Sync header Phone/Laptop indicator reliably via scroll position + IntersectionObserver
   useEffect(() => {
     const root = scrollContainerRef.current;
     const phoneEl = phoneSectionRef.current;
     const laptopEl = laptopSectionRef.current;
-    if (!isOpen || !root || !phoneEl || !laptopEl) return;
+    if (!isOpen || !mounted || !root || !phoneEl || !laptopEl) return;
+
+    const syncFromScroll = () => {
+      const splitPoint = phoneEl.offsetHeight * 0.55;
+      setDevice(root.scrollTop >= splitPoint ? 'laptop' : 'phone');
+    };
 
     const navIo = new IntersectionObserver(
       (entries) => {
@@ -84,26 +87,17 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           }
         });
       },
-      { root, threshold: 0.52 }
-    );
-
-    const activateIo = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setLaptopActivated(true);
-        }
-      },
-      { root, threshold: 0.12 }
+      { root, threshold: 0.5 }
     );
 
     navIo.observe(phoneEl);
     navIo.observe(laptopEl);
-    activateIo.observe(laptopEl);
+    root.addEventListener('scroll', syncFromScroll, { passive: true });
     return () => {
       navIo.disconnect();
-      activateIo.disconnect();
+      root.removeEventListener('scroll', syncFromScroll);
     };
-  }, [isOpen]);
+  }, [isOpen, mounted, template.id]);
 
   // Handle ESC key to close
   useEffect(() => {
@@ -148,17 +142,16 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     const htmlVariant: HtmlIntroVariant = rawBaseUrl.includes('template-02')
       ? 'template-02'
       : rawBaseUrl.includes('template-03')
-      ? 'template-03'
-      : rawBaseUrl.includes('template-04')
-      ? 'template-04'
-      : 'template-05';
+        ? 'template-03'
+        : rawBaseUrl.includes('template-04')
+          ? 'template-04'
+          : 'template-05';
 
     return <HtmlTemplateIntroOverlay variant={htmlVariant} onComplete={dismiss} />;
   };
 
   const scrollToSection = (target: 'phone' | 'laptop') => {
     setDevice(target);
-    if (target === 'laptop') setLaptopActivated(true);
     const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;
     el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
@@ -222,11 +215,10 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
         <div className="flex items-center bg-[#131B2C] p-1 rounded-full border border-[#263450] shadow-inner">
           <button
             onClick={() => scrollToSection('phone')}
-            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-              device === 'phone'
+            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'phone'
                 ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
                 : 'text-[#94A3B8] hover:text-[#E2D5BE]'
-            }`}
+              }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
             <span>Phone</span>
@@ -234,11 +226,10 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
           <button
             onClick={() => scrollToSection('laptop')}
-            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-              device === 'laptop'
+            className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'laptop'
                 ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
                 : 'text-[#94A3B8] hover:text-[#E2D5BE]'
-            }`}
+              }`}
           >
             <Laptop className="w-3.5 h-3.5" />
             <span>Laptop</span>
@@ -317,17 +308,13 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             <span>Back to Mobile View</span>
           </button>
 
-          {/* Full-Bleed Widescreen Invitation Iframe (plays opening animation fresh when scrolled into view) */}
-          {laptopActivated ? (
-            <iframe
-              ref={laptopIframeRef}
-              src={laptopDemoUrl}
-              title="Live Fullscreen Laptop Wedding Invitation Demo"
-              className="w-full h-full border-none bg-[#091321] block"
-            />
-          ) : (
-            <div className="w-full h-full bg-[#091321]" />
-          )}
+          {/* Full-Bleed Widescreen Invitation Iframe (always mounted so manual scroll is instant) */}
+          <iframe
+            ref={laptopIframeRef}
+            src={laptopDemoUrl}
+            title="Live Fullscreen Laptop Wedding Invitation Demo"
+            className="w-full h-full border-none bg-[#091321] block"
+          />
         </section>
       </main>
     </div>,
