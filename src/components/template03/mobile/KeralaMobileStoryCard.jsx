@@ -240,9 +240,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   position: absolute; bottom: 3.2%; left: 0; right: 0;
   display: flex; justify-content: center; gap: 5cqw;
 }
-.kms-links button {
+.kms-links button, .kms-links a {
   background: none; border: 0; padding: 0;
   color: #f4e8cf; font: 400 3.05cqw "Jost", sans-serif;
+  text-decoration: none;
   cursor: pointer; display: flex; align-items: center; gap: 1.4cqw;
 }
 
@@ -306,13 +307,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   color: #3a1618; z-index: 3; transition: opacity 1s;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.kms-hdr.studio { top: 8.8%; font-size: 6.4cqw; }
+.kms-hdr.studio { top: max(10.5%, 40px); font-size: 6.1cqw; }
 .kms-hdr:before {
   content: ""; position: absolute; inset: -1cqw 12cqw;
   background: radial-gradient(ellipse, rgba(255,255,255,.76), transparent 70%);
   filter: blur(6px); z-index: -1;
 }
-.kms-hdr em, .kms-nm em {
+.kms-hdr em {
   font-style: italic; color: var(--kms-rose); font-size: .6em; padding: 0 .08em;
 }
 .kms-host { position: absolute; inset: 0; z-index: 3; transition: opacity .9s; }
@@ -322,7 +323,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   background: var(--cd) center/100% 100% no-repeat;
   box-shadow: none; border-radius: 0;
 }
-.kms-card.studio { top: 16.4%; }
+.kms-card.studio { top: max(18.2%, 78px); }
 .kms-card.up { animation: kmsUp .9s cubic-bezier(.45,0,.2,1) both; }
 @keyframes kmsUp {
   from { transform: translateY(58cqw); opacity: .7; }
@@ -336,7 +337,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   position: absolute;
   inset: 31% 12% 11.5%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 1.05cqw;
+  text-align: center; gap: .85cqw;
 }
 .kms-cin > * { opacity: 0; filter: blur(5px); animation: kmsRise .65s ease forwards; }
 .kms-cin > :nth-child(1) { animation-delay: .22s; }
@@ -345,24 +346,25 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .kms-cin > :nth-child(4) { animation-delay: .60s; }
 .kms-cin > :nth-child(5) { animation-delay: .72s; }
 .kms-cin > :nth-child(6) { animation-delay: .84s; }
+.kms-cin > :nth-child(7) { animation-delay: .94s; }
 
 .kms-sm {
-  font: 500 2.2cqw "Jost", sans-serif;
+  font: 500 2.15cqw "Jost", sans-serif;
   letter-spacing: .28em; text-transform: uppercase; color: #85704a;
 }
-.kms-h { font: 400 8.2cqw/1.05 "Playfair Display", serif; color: var(--kms-ink); }
+.kms-h { font: 400 7.6cqw/1.05 "Playfair Display", serif; color: var(--kms-ink); }
 .kms-t3 { font: 400 6.8cqw/1.1 "Playfair Display", serif; color: var(--kms-ink); }
 .kms-rose { font: 400 4.8cqw/1.2 "Playfair Display", serif; color: var(--kms-rose); }
 .kms-rs { font: 400 3.05cqw/1.3 "Jost", sans-serif; color: #9a4a58; }
 .kms-d {
-  font: 400 3.8cqw/1.2 "Playfair Display", serif; color: var(--kms-ink);
+  font: 400 3.5cqw/1.2 "Playfair Display", serif; color: var(--kms-ink);
 }
 .kms-d small {
-  font: 500 2.75cqw "Jost", sans-serif; letter-spacing: .06em;
+  font: 500 2.55cqw "Jost", sans-serif; letter-spacing: .06em;
   color: #6b5a44; margin-left: 1.3cqw; text-transform: uppercase;
 }
 .kms-p {
-  font: 400 3.55cqw/1.25 "Playfair Display", serif; color: var(--kms-ink);
+  font: 400 3.1cqw/1.2 "Playfair Display", serif; color: var(--kms-ink);
   max-width: 96%;
 }
 .kms-m {
@@ -384,11 +386,30 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .kms-dots b { width: 1cqw; height: 1cqw; background: #6b4a14; border-radius: 50%; }
 .kms-dots b:nth-child(2) { width: 1.9cqw; height: 1.9cqw; border-radius: 0; transform: rotate(45deg); }
 
-.kms-see-all {
-  margin-top: .8cqw; border: 1px solid rgba(140,35,70,.35); border-radius: 999px;
-  background: rgba(255,255,255,.55); padding: 1.3cqw 3.8cqw;
-  font: 500 2.35cqw "Cinzel", serif; letter-spacing: .16em;
-  color: var(--kms-rose); text-transform: uppercase; cursor: pointer;
+.kms-dir {
+  margin-top: .3cqw;
+  font: 600 2.1cqw "Cinzel", serif;
+  letter-spacing: .18em;
+  color: var(--kms-rose);
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.kms-dir:hover { text-decoration: underline; }
+
+.kms-board-rsvp {
+  margin-top: .8cqw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 1.5cqw 4.4cqw;
+  background: linear-gradient(#8c2346, #6d1834);
+  color: #f9eed4;
+  text-decoration: none;
+  font: 500 2.3cqw "Cinzel", serif;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  box-shadow: 0 4px 12px rgba(140,35,70,.26);
 }
 
 .kms-chev {
@@ -403,7 +424,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   position: absolute; top: 8px; right: 8px; z-index: 30;
   display: flex; gap: 5px;
 }
-.kms-tools.studio { top: 28px; right: 8px; }
+.kms-tools.studio { top: 32px; right: 10px; }
 .kms-tools button {
   width: 28px; height: 28px; border-radius: 50%; border: 0;
   background: rgba(22,16,12,.58); backdrop-filter: blur(4px);
@@ -413,46 +434,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 .kms-tools button:hover { background: rgba(22,16,12,.82); }
 
-/* Details Screen */
-.kms-details {
-  z-index: 7; overflow-y: auto; background: #f8f1de;
-  animation: kmsFadeIn .65s ease both;
-  scrollbar-width: none; -ms-overflow-style: none;
-}
-.kms-details::-webkit-scrollbar { display: none; }
-@keyframes kmsFadeIn { from { opacity: 0; } to { opacity: 1; } }
-.kms-dwrap {
-  padding: 15cqw 9cqw 14cqw; text-align: center;
-  display: flex; flex-direction: column; align-items: center; gap: 3cqw;
-}
-.kms-dwrap.studio {
-  padding-top: 21cqw;
-}
-.kms-nm { font: 400 10.6cqw/1.05 "Playfair Display", serif; color: var(--kms-ink); }
-.kms-ev {
-  width: 100%; padding: 4cqw 0; border-top: 1px solid #d9c593;
-  display: flex; flex-direction: column; align-items: center; gap: 1cqw;
-}
-.kms-ev .kms-h { font-size: 7.4cqw; }
-.kms-ev a {
-  margin-top: 1cqw; font: 500 2.6cqw "Cinzel", serif;
-  letter-spacing: .2em; color: var(--kms-rose);
-  text-decoration: none; text-transform: uppercase;
-}
-.kms-rsvp-btn {
-  margin-top: 2cqw; display: inline-flex; align-items: center; justify-content: center;
-  gap: 2cqw; padding: 2.8cqw 7cqw; border-radius: 999px;
-  background: linear-gradient(#8c2346, #6d1834); color: #f9eed4;
-  text-decoration: none; font: 500 2.8cqw "Cinzel", serif;
-  letter-spacing: .16em; text-transform: uppercase;
-  box-shadow: 0 6px 18px rgba(140,35,70,.28);
-}
-.kms-back-btn {
-  margin-top: 1.2cqw; background: none; border: 1px solid #c9b583;
-  border-radius: 999px; padding: 1.8cqw 5cqw;
-  font: 500 2.4cqw "Cinzel", serif; letter-spacing: .16em;
-  color: #6b583a; text-transform: uppercase; cursor: pointer;
-}
 @media (prefers-reduced-motion: reduce) {
   #kms-stage * { animation-duration: .01s !important; }
 }
@@ -514,7 +495,7 @@ export default function KeralaMobileStoryCard({
   onInteraction = () => { },
   focusRequest = null,
 }) {
-  const [scene, setScene] = useState(isStudio ? 'cards' : 'cover');
+  const [scene, setScene] = useState('cover');
   const [coverOpening, setCoverOpening] = useState(false);
   const [introVisible, setIntroVisible] = useState(false);
   const [introFading, setIntroFading] = useState(false);
@@ -533,7 +514,6 @@ export default function KeralaMobileStoryCard({
   const cardTimerRef = useRef(null);
   const autoTimerRef = useRef(null);
   const touchStartRef = useRef(null);
-  const detailsRef = useRef(null);
 
   const firstName = customState.bride || 'Karthik';
   const secondName = customState.groom || 'Meenakshi';
@@ -558,7 +538,7 @@ export default function KeralaMobileStoryCard({
     };
   }, []);
 
-  // Studio section auto-focus (details, event cards, cover/music)
+  // Studio section auto-focus (event cards & family/details jump cleanly onto wooden boards)
   useEffect(() => {
     if (!focusRequest || !focusRequest.section) return;
     const sec = focusRequest.section;
@@ -570,8 +550,14 @@ export default function KeralaMobileStoryCard({
     setCoverOpening(false);
     setIntroVisible(false);
 
-    if (sec === 'details' || sec === 'family') {
-      setScene('details');
+    if (sec === 'details') {
+      setScene('cards');
+      setCardIdx(0);
+      return;
+    }
+    if (sec === 'family') {
+      setScene('cards');
+      setCardIdx(Math.max(0, totalCards - 1));
       return;
     }
     if (sec === 'event') {
@@ -583,11 +569,6 @@ export default function KeralaMobileStoryCard({
       if (evIdx < 0) evIdx = 0;
       setScene('cards');
       setCardIdx(Math.min(Math.max(1, evIdx + 1), totalCards - 1));
-      return;
-    }
-    if (sec === 'music' || sec === 'hero') {
-      setScene('cards');
-      setCardIdx(0);
     }
   }, [focusRequest, events, totalCards]);
 
@@ -600,7 +581,7 @@ export default function KeralaMobileStoryCard({
     setIntroVisible(false);
     introTimerRef.current = setTimeout(() => {
       setIntroVisible(true);
-    }, isStudio ? 1600 : 2500);
+    }, isStudio ? 2100 : 3400);
   };
 
   const handleContinueFromIntro = () => {
@@ -616,30 +597,14 @@ export default function KeralaMobileStoryCard({
     }, 780);
   };
 
-  const openDetails = () => {
-    if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
-    if (introTimerRef.current) clearTimeout(introTimerRef.current);
-    if (cardTimerRef.current) clearTimeout(cardTimerRef.current);
-    onInteraction();
-    setCoverOpening(false);
-    setIntroVisible(false);
-    setLeavingCardIdx(null);
-    setBusy(false);
-    setScene('details');
-    if (detailsRef.current) detailsRef.current.scrollTop = 0;
-  };
-
   const showCard = (nextIdx) => {
-    if (busy || scene !== 'cards') return;
-    if (nextIdx < 0) return;
-    if (nextIdx >= totalCards) {
-      openDetails();
-      return;
-    }
+    if (busy || scene !== 'cards' || totalCards <= 0) return;
+    const wrapped = ((nextIdx % totalCards) + totalCards) % totalCards;
+    if (wrapped === cardIdx && totalCards === 1) return;
     if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
     setBusy(true);
     setLeavingCardIdx(cardIdx);
-    setCardIdx(nextIdx);
+    setCardIdx(wrapped);
     setEnteringCardKey((k) => k + 1);
     cardTimerRef.current = setTimeout(() => {
       setLeavingCardIdx(null);
@@ -665,14 +630,10 @@ export default function KeralaMobileStoryCard({
       if (!e.data) return;
       if (e.data.action === 'nextSlide') {
         if (scene === 'cover') handleOpenInvitation();
-        else if (scene === 'intro') handleContinueFromIntro();
+        else if (scene === 'intro' && introVisible) handleContinueFromIntro();
         else if (scene === 'cards') showCard(cardIdx + 1);
       } else if (e.data.action === 'prevSlide') {
-        if (scene === 'details') {
-          setScene('cards');
-          setLeavingCardIdx(null);
-          setCardIdx(Math.max(0, totalCards - 1));
-        } else if (scene === 'cards') {
+        if (scene === 'cards') {
           showCard(cardIdx - 1);
         }
       }
@@ -739,16 +700,15 @@ export default function KeralaMobileStoryCard({
               ? `With love, the ${customState.family}`
               : 'With folded hands and open hearts, we await you'}
           </div>
-          <button
-            type="button"
-            className="kms-see-all"
-            onClick={(e) => {
-              e.stopPropagation();
-              openDetails();
-            }}
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="kms-board-rsvp"
+            onClick={(e) => e.stopPropagation()}
           >
-            See All Ceremonies
-          </button>
+            RSVP on WhatsApp
+          </a>
         </>
       );
     }
@@ -772,6 +732,15 @@ export default function KeralaMobileStoryCard({
           <b />
         </div>
         <div className="kms-p">{placeStr}</div>
+        <a
+          href={ev.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeStr)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="kms-dir"
+          onClick={(e) => e.stopPropagation()}
+        >
+          Directions
+        </a>
       </>
     );
   };
@@ -938,78 +907,6 @@ export default function KeralaMobileStoryCard({
           ▶
         </button>
 
-        {/* Details & RSVP Sheet */}
-        {scene === 'details' && (
-          <div ref={detailsRef} className="kms-layer kms-details">
-            <div className={`kms-dwrap ${stageClass}`}>
-              <i className="kms-rule" />
-              <div className="kms-sm">With joy, we invite you to celebrate</div>
-              <div className="kms-nm">
-                <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
-              </div>
-              {(customState.brideP || customState.groomP) && (
-                <div className="kms-rs" style={{ fontSize: '3.2cqw' }}>
-                  {customState.brideP}
-                  {customState.brideP && customState.groomP ? <br /> : null}
-                  {customState.groomP}
-                </div>
-              )}
-              <div className="kms-m">
-                {customState.message ||
-                  'Together with our families, we joyfully invite you to bless our sacred temple wedding in Madurai.'}
-              </div>
-              <i className="kms-rule" />
-              {events.map((ev, idx) => {
-                const placeStr = formatPlace(ev.v || customState.mainVenue, ev.a || customState.mainCity);
-                return (
-                  <div className="kms-ev" key={`${ev.n}-${idx}`}>
-                    <div className="kms-sm">{formatDaysTag(ev.displayDate, ev.d)}</div>
-                    <div className="kms-h">{ev.n}</div>
-                    <div className="kms-d">
-                      {ev.displayDate || customState.mainDate}
-                      {(ev.displayTime || customState.mainTime) && (
-                        <small>{ev.displayTime || customState.mainTime}</small>
-                      )}
-                    </div>
-                    <div className="kms-p">{placeStr}</div>
-                    <a
-                      href={ev.map || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeStr)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Directions
-                    </a>
-                  </div>
-                );
-              })}
-              {customState.family && (
-                <div className="kms-rs" style={{ marginTop: '1cqw' }}>
-                  With love, the {customState.family}
-                </div>
-              )}
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="kms-rsvp-btn"
-              >
-                RSVP on WhatsApp
-              </a>
-              <button
-                type="button"
-                className="kms-back-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setScene('cards');
-                  setCardIdx(0);
-                }}
-              >
-                Back to Cards
-              </button>
-            </div>
-          </div>
-        )}
-
         {/* Stacked Palm-Leaf Strips Cover */}
         {(scene === 'cover' || (scene === 'intro' && !introVisible)) && (
           <div className={`kms-layer kms-cover ${coverOpening ? 'open' : ''}`}>
@@ -1057,24 +954,29 @@ export default function KeralaMobileStoryCard({
                 Open the invitation
               </button>
               <div className="kms-links">
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openDetails();
-                  }}
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="M3 7l9 6 9-6" />
                   </svg>
                   Reply to the invitation
-                </button>
+                </a>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    openDetails();
+                    onInteraction();
+                    setCoverOpening(false);
+                    setIntroVisible(false);
+                    setLeavingCardIdx(null);
+                    setBusy(false);
+                    setScene('cards');
+                    setCardIdx(events.length > 0 ? 1 : 0);
                   }}
                 >
                   See the details
