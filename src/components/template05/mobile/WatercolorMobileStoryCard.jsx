@@ -3,11 +3,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 const SCENES = [
-  { id: 'save-the-date', label: 'Save the Date', bg: '/template-05-mobile/scene1.png', scale: 1.01 },
-  { id: 'couple', label: 'Couple', bg: '/template-05-mobile/scene2.png', scale: 1.05 },
-  { id: 'celebrations', label: 'Celebrations', bg: '/template-05-mobile/scene3.png', scale: 1.01 },
-  { id: 'venue', label: 'Venue', bg: '/template-05-mobile/scene4.png', scale: 1.01 },
-  { id: 'rsvp', label: 'RSVP', bg: '/template-05-mobile/scene5.png', scale: 1.01 },
+  { id: 'save-the-date', label: 'Save the Date', bg: '/template-05-mobile/scene1.png' },
+  { id: 'couple', label: 'Couple', bg: '/template-05-mobile/scene2.png' },
+  { id: 'celebrations', label: 'Celebrations', bg: '/template-05-mobile/scene3.png' },
+  { id: 'venue', label: 'Venue', bg: '/template-05-mobile/scene4.png' },
+  { id: 'blessings', label: 'Blessings', bg: '/template-05-mobile/scene5.png' },
 ];
 
 const PETAL_COLS = ['#f4a7be', '#f2cf70', '#a93256', '#fff8eb'];
@@ -106,16 +106,35 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   margin: 0 auto;
   overflow: hidden;
   background: #fbe4ee;
-  container-type: inline-size;
+  container-type: size;
   user-select: none;
   color: var(--wms-ink);
   isolation: isolate;
 }
 .wms-layer { position: absolute; inset: 0; }
-.wms-bg-wrap {
-  position: absolute; inset: 0;
-  background-size: cover; background-position: center;
-  transition: opacity .55s ease, transform 1s cubic-bezier(.22,1,.36,1);
+/* Locks the watercolor image (768x1376) and all overlays to the exact same 9:16 canvas regardless of device/Studio height */
+.wms-canvas {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -38%);
+  width: max(100cqw, calc(100cqh * 768 / 1376));
+  height: calc(max(100cqw, calc(100cqh * 768 / 1376)) * 1376 / 768);
+  container-type: inline-size;
+  overflow: hidden;
+  pointer-events: none;
+}
+.wms-canvas > * {
+  pointer-events: auto;
+}
+.wms-art-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  display: block;
+  pointer-events: none;
 }
 .wms-scene-enter {
   animation: wmsSceneIn .58s cubic-bezier(.22,1,.36,1) both;
@@ -206,89 +225,91 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 /* ========= SCENE 1: SAVE THE DATE ========= */
 .wms-s1-ribbon {
-  position: absolute; left: 20%; right: 20%; top: 20.6%; height: 6%;
+  position: absolute; left: 24.5%; right: 29.5%; top: 19.65%; height: 5.05%;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 600 2.6cqw "Cinzel", serif; letter-spacing: .24em;
-  color: #fff8f5; text-shadow: 0 1px 4px rgba(80,18,36,.45);
+  font: 700 3.6cqw "Cinzel", serif; letter-spacing: .16em;
+  color: #fffaf8; text-shadow: 0 1px 4px rgba(72,14,34,.58);
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .wms-s1-body {
-  position: absolute; left: 9%; right: 9%; top: 28.5%; height: 25.8%;
+  position: absolute; left: 11%; right: 11%; top: 28.9%; height: 25.8%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 1.25cqw;
+  text-align: center; gap: .95cqw;
 }
 .wms-eyebrow {
-  font: 500 2.5cqw "Cinzel", serif; letter-spacing: .22em;
+  font: 500 2.4cqw "Cinzel", serif; letter-spacing: .2em;
   text-transform: uppercase; color: var(--wms-gold);
 }
 .wms-tamil {
-  font: 500 3.2cqw/1.25 "Jost", sans-serif; color: var(--wms-gold);
+  font: 600 3.35cqw/1.25 "Jost", sans-serif; color: var(--wms-gold);
 }
 .wms-names {
-  font: 500 8cqw/1.06 "Playfair Display", serif; color: var(--wms-maroon);
+  font: 500 7.4cqw/1.05 "Playfair Display", serif; color: var(--wms-maroon);
 }
 .wms-names em {
   font-style: italic; font-weight: 400; color: var(--wms-gold);
   font-size: .72em; margin: 0 .14em;
 }
 .wms-date-pill {
-  font: 600 2.4cqw/1 "Jost", sans-serif; letter-spacing: .16em;
+  font: 600 2.15cqw/1 "Jost", sans-serif; letter-spacing: .12em;
   text-transform: uppercase; color: var(--wms-maroon);
   border: 1px solid rgba(165,123,44,.48); border-radius: 999px;
-  padding: 1.25cqw 3.4cqw; background: rgba(255,250,247,.72);
+  padding: 1.05cqw 2.6cqw; background: rgba(255,250,247,.78);
+  white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .wms-cd-row {
-  display: flex; gap: 3cqw; justify-content: center; margin-top: .3cqw;
+  display: flex; gap: 2.8cqw; justify-content: center; margin-top: .25cqw;
 }
-.wms-cd-item { text-align: center; min-width: 11cqw; }
+.wms-cd-item { text-align: center; min-width: 10.5cqw; }
 .wms-cd-item b {
-  display: block; font: 600 4.4cqw/1 "Playfair Display", serif; color: var(--wms-maroon);
+  display: block; font: 600 4.3cqw/1 "Playfair Display", serif; color: var(--wms-maroon);
 }
 .wms-cd-item i {
-  display: block; font: 500 1.75cqw "Cinzel", serif; font-style: normal;
+  display: block; font: 500 1.7cqw "Cinzel", serif; font-style: normal;
   letter-spacing: .14em; text-transform: uppercase; color: var(--wms-muted);
-  margin-top: .45cqw;
+  margin-top: .4cqw;
 }
 .wms-cta {
-  margin-top: .8cqw; border: 0; border-radius: 999px; padding: 2.1cqw 5.6cqw;
+  margin-top: .75cqw; border: 0; border-radius: 999px; padding: 2cqw 5.4cqw;
   background: linear-gradient(135deg, #7f1e3f, #581029);
-  color: #fff7ec; font: 500 2.95cqw "Cinzel", serif; letter-spacing: .16em;
+  color: #fff7ec; font: 500 2.85cqw "Cinzel", serif; letter-spacing: .16em;
   text-transform: uppercase; cursor: pointer;
   box-shadow: 0 5px 16px rgba(104,22,50,.28), inset 0 1px 0 rgba(255,228,176,.35);
 }
 
 /* ========= SCENE 2: COUPLE & PARENTS ========= */
 .wms-s2-banner {
-  position: absolute; left: 18%; right: 18%; top: 28.6%; height: 6%;
+  position: absolute; left: 16%; right: 16%; top: 29.2%; height: 6.4%;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 600 2.35cqw "Cinzel", serif; letter-spacing: .18em;
-  text-transform: uppercase; color: var(--wms-gold);
+  font: 600 3.15cqw "Jost", sans-serif; letter-spacing: .1em;
+  color: #8f6318;
 }
 .wms-s2-body {
-  position: absolute; left: 9%; right: 9%; top: 35.6%; height: 26%;
+  position: absolute; left: 13%; right: 13%; top: 38%; height: 27%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; gap: 1.05cqw;
 }
 .wms-msg {
-  font: 400 3.1cqw/1.3 "Cormorant Garamond", serif;
-  color: var(--wms-ink); max-width: 92%;
+  font: 400 3cqw/1.28 "Cormorant Garamond", serif;
+  color: var(--wms-ink); max-width: 94%;
 }
 .wms-parents-box {
-  display: flex; flex-direction: column; gap: .55cqw;
-  font: 500 2.5cqw/1.25 "Jost", sans-serif; color: var(--wms-maroon);
+  display: flex; flex-direction: column; gap: .5cqw;
+  font: 500 2.45cqw/1.25 "Jost", sans-serif; color: var(--wms-maroon);
 }
 .wms-parents-box em {
-  font: italic 400 2.45cqw "Playfair Display", serif; color: var(--wms-gold);
+  font: italic 400 2.4cqw "Playfair Display", serif; color: var(--wms-gold);
 }
 
 /* ========= SCENE 3: CELEBRATIONS ========= */
 .wms-s3-scroll {
-  position: absolute; left: 22%; right: 22%; top: 11.4%; height: 6.2%;
+  position: absolute; left: 24%; right: 24%; top: 12.1%; height: 6.2%;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 600 4cqw "Playfair Display", serif; color: var(--wms-maroon);
+  font: 600 5.3cqw "Playfair Display", serif; color: var(--wms-maroon);
 }
 .wms-s3-panel {
-  position: absolute; left: 16%; right: 16%; top: 29.2%; height: 31%;
+  position: absolute; left: 16%; right: 16%; top: 28.8%; height: 32.2%;
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 1.8cqw 2.4cqw; text-align: center;
 }
@@ -325,25 +346,25 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 /* ========= SCENE 4: VENUE ========= */
 .wms-s4-monogram {
-  position: absolute; left: 0; right: 0; margin: 0 auto; top: 22.8%;
-  width: 19cqw; height: 19cqw;
+  position: absolute; left: 0; right: 0; margin: 0 auto; top: 21.8%;
+  width: 22cqw; height: 12.5%;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: italic 600 5.1cqw "Playfair Display", serif;
-  color: #4f1325; text-shadow: 0 1px 0 rgba(255,244,210,.55);
+  font: italic 600 6.4cqw "Playfair Display", serif;
+  color: #4f1325; text-shadow: 0 1px 0 rgba(255,244,210,.6);
 }
 .wms-s4-body {
-  position: absolute; left: 10%; right: 10%; top: 37.5%; height: 28%;
+  position: absolute; left: 13%; right: 13%; top: 38%; height: 29.5%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   text-align: center; gap: 1.5cqw;
 }
 .wms-venue-name {
-  font: 500 6.2cqw/1.1 "Playfair Display", serif; color: var(--wms-maroon);
+  font: 500 6cqw/1.1 "Playfair Display", serif; color: var(--wms-maroon);
 }
 .wms-venue-addr {
-  font: 400 3cqw/1.35 "Jost", sans-serif; color: var(--wms-ink); max-width: 90%;
+  font: 400 2.9cqw/1.35 "Jost", sans-serif; color: var(--wms-ink); max-width: 90%;
 }
 .wms-stay-note {
-  font: 400 2.6cqw/1.35 "Cormorant Garamond", serif; color: var(--wms-muted); max-width: 88%;
+  font: 400 2.55cqw/1.35 "Cormorant Garamond", serif; color: var(--wms-muted); max-width: 88%;
 }
 .wms-map-btn {
   display: inline-flex; align-items: center; gap: 1.4cqw;
@@ -354,31 +375,24 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   box-shadow: 0 4px 12px rgba(104,22,50,.12);
 }
 
-/* ========= SCENE 5: RSVP & ATCHATHAI ========= */
+/* ========= SCENE 5: BLESSINGS & ATCHATHAI ========= */
 .wms-s5-banner {
-  position: absolute; left: 18%; right: 18%; top: 29.5%; height: 6.4%;
+  position: absolute; left: 18%; right: 18%; top: 28.4%; height: 8.3%;
   display: flex; align-items: center; justify-content: center; text-align: center;
-  font: 600 3cqw "Cinzel", serif; letter-spacing: .2em;
+  font: 600 3.55cqw "Cinzel", serif; letter-spacing: .18em;
   text-transform: uppercase; color: var(--wms-maroon);
 }
 .wms-s5-body {
-  position: absolute; left: 10%; right: 10%; top: 39%; height: 26.5%;
+  position: absolute; left: 13%; right: 13%; top: 41.2%; height: 25.5%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  text-align: center; gap: 1.5cqw;
-}
-.wms-rsvp-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 0; border-radius: 999px; padding: 2.3cqw 6.2cqw;
-  background: linear-gradient(135deg, #7f1e3f, #581029); color: #fff7ec;
-  text-decoration: none; font: 500 2.75cqw "Cinzel", serif;
-  letter-spacing: .16em; text-transform: uppercase;
-  box-shadow: 0 6px 18px rgba(104,22,50,.28);
+  text-align: center; gap: 1.8cqw;
 }
 .wms-atch-btn {
-  border: 1px solid rgba(165,123,44,.65); border-radius: 999px;
-  padding: 1.8cqw 4.8cqw; background: rgba(255,248,236,.86);
-  color: var(--wms-maroon); font: 600 2.55cqw "Cinzel", serif;
-  letter-spacing: .14em; text-transform: uppercase; cursor: pointer;
+  border: 0; border-radius: 999px; padding: 2.2cqw 6cqw;
+  background: linear-gradient(135deg, #7f1e3f, #581029);
+  color: #fff7ec; font: 500 2.8cqw "Cinzel", serif;
+  letter-spacing: .15em; text-transform: uppercase; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(104,22,50,.28), inset 0 1px 0 rgba(255,228,176,.35);
 }
 .wms-replay-link {
   background: none; border: 0; padding: .6cqw 2cqw;
@@ -483,7 +497,7 @@ export default function WatercolorMobileStoryCard({
   onInteraction = () => {},
   focusRequest = null,
 }) {
-  const [sceneIdx, setSceneIdx] = useState(isStudio ? 1 : 0);
+  const [sceneIdx, setSceneIdx] = useState(0);
   const [activeEventIdx, setActiveEventIdx] = useState(0);
   const [burstKey, setBurstKey] = useState(0);
   const [toastMsg, setToastMsg] = useState('');
@@ -603,10 +617,6 @@ export default function WatercolorMobileStoryCard({
   const mapHref =
     customState.mapUrl ||
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customState.venueAddress || venuePlace)}`;
-  const waClean = String(customState.whatsapp || '919840012345').replace(/[^\d]/g, '') || '919840012345';
-  const waHref = `https://wa.me/${waClean}?text=${encodeURIComponent(
-    `Warmest wishes to ${firstName} & ${secondName}! We joyfully confirm our attendance.`
-  )}`;
 
   return (
     <div id="wms-root">
@@ -630,15 +640,175 @@ export default function WatercolorMobileStoryCard({
           }
         }}
       >
-        {/* Background Scene Artwork */}
-        <div
-          key={`bg-${activeScene.id}`}
-          className="wms-layer wms-bg-wrap wms-scene-enter"
-          style={{
-            backgroundImage: `url('${activeScene.bg}')`,
-            transform: `scale(${activeScene.scale})`,
-          }}
-        />
+        {/* Locked 9:16 Artwork + Overlay Canvas (prevents drift across Studio / phone aspect ratios) */}
+        <div className="wms-canvas">
+          <div key={`scene-${activeScene.id}`} className="wms-layer wms-scene-enter">
+            <img
+              src={activeScene.bg}
+              alt={activeScene.label}
+              className="wms-art-img"
+              draggable={false}
+            />
+
+            {/* SCENE 1: SAVE THE DATE */}
+            {sceneIdx === 0 && (
+              <div className="wms-layer wms-stagger" key="s1">
+                <div className="wms-s1-ribbon">Save the Date</div>
+                <div className="wms-s1-body">
+                  <div className="wms-eyebrow">{customState.eyebrow || 'Two hearts, one journey'}</div>
+                  <div className="wms-names">
+                    <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
+                  </div>
+                  <div className="wms-date-pill">
+                    {customState.mainDate} • {customState.mainCity}
+                  </div>
+                  <CoverCountdown targetDate={targetDate} />
+                  <button
+                    type="button"
+                    className="wms-cta"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onInteraction();
+                      goScene(1);
+                    }}
+                  >
+                    Open the invitation
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* SCENE 2: COUPLE & PARENTS */}
+            {sceneIdx === 1 && (
+              <div className="wms-layer wms-stagger" key="s2">
+                <div className="wms-s2-banner">
+                  {customState.tamilBlessing || 'ஸ்ரீ கணேசாய நமஹ'}
+                </div>
+                <div className="wms-s2-body">
+                  <div className="wms-tamil">
+                    {customState.tamilTagline || 'இரு இதயங்கள், ஒரு பயணம்'}
+                  </div>
+                  <div className="wms-names" style={{ fontSize: '7.2cqw' }}>
+                    <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
+                  </div>
+                  <i className="wms-rule" />
+                  <div className="wms-msg">
+                    {customState.message ||
+                      'With the blessings of our elders, we cordially invite you to celebrate this eternal union.'}
+                  </div>
+                  {(customState.groomP || customState.brideP) && (
+                    <div className="wms-parents-box">
+                      {customState.groomP && <div>{customState.groomP}</div>}
+                      {customState.groomP && customState.brideP && <em>with</em>}
+                      {customState.brideP && <div>{customState.brideP}</div>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* SCENE 3: CELEBRATIONS */}
+            {sceneIdx === 2 && (
+              <div className="wms-layer wms-stagger" key="s3">
+                <div className="wms-s3-scroll">Celebrations</div>
+                <div className="wms-s3-panel">
+                  <div className="wms-ev-tabs">
+                    {events.map((ev, idx) => (
+                      <button
+                        key={`${ev.n}-${idx}`}
+                        type="button"
+                        className={`wms-ev-tab ${idx === safeEventIdx ? 'active' : ''}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setActiveEventIdx(idx);
+                        }}
+                      >
+                        {ev.n}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="wms-ev-card" key={`ev-${safeEventIdx}-${activeEvent.n}`}>
+                    <div className="wms-ev-title">{activeEvent.n}</div>
+                    <i className="wms-rule" />
+                    <div className="wms-ev-when">
+                      {activeEvent.displayDate || customState.mainDate}
+                      {(activeEvent.displayTime || customState.mainTime) && (
+                        <> · {activeEvent.displayTime || customState.mainTime}</>
+                      )}
+                    </div>
+                    <div className="wms-ev-where">
+                      {formatPlace(activeEvent.v || customState.mainVenue, activeEvent.a || customState.mainCity)}
+                    </div>
+                    {activeEvent.tag && <div className="wms-ev-desc">{activeEvent.tag}</div>}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* SCENE 4: VENUE */}
+            {sceneIdx === 3 && (
+              <div className="wms-layer wms-stagger" key="s4">
+                <div className="wms-s4-monogram">{monogram}</div>
+                <div className="wms-s4-body">
+                  <div className="wms-eyebrow">The Sacred Mandapam</div>
+                  <div className="wms-venue-name">{customState.mainVenue}</div>
+                  <i className="wms-rule" />
+                  <div className="wms-venue-addr">
+                    {customState.venueAddress || venuePlace}
+                  </div>
+                  {customState.stayInfo && (
+                    <div className="wms-stay-note">{customState.stayInfo}</div>
+                  )}
+                  <a
+                    href={mapHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="wms-map-btn"
+                  >
+                    Get Directions
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* SCENE 5: BLESSINGS & ATCHATHAI */}
+            {sceneIdx === 4 && (
+              <div className="wms-layer wms-stagger" key="s5">
+                <div className="wms-s5-banner">With Blessings</div>
+                <div className="wms-s5-body">
+                  <div className="wms-tamil" style={{ fontSize: '3.9cqw' }}>
+                    {customState.closingBlessing || 'வாழ்க வளமுடன்'}
+                  </div>
+                  <div className="wms-msg" style={{ fontSize: '3.45cqw', fontWeight: 500, color: 'var(--wms-maroon)' }}>
+                    {customState.family
+                      ? `Hosted with love by ${customState.family}`
+                      : 'With warm hearts, we await your gracious presence'}
+                  </div>
+                  <button
+                    type="button"
+                    className="wms-atch-btn"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      triggerAtchathai();
+                    }}
+                  >
+                    Shower the Atchathai ✨
+                  </button>
+                  <button
+                    type="button"
+                    className="wms-replay-link"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      goScene(0);
+                    }}
+                  >
+                    Replay from Start
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
 
         {/* Ambient Floating Petals */}
         <AmbientPetals />
@@ -742,172 +912,6 @@ export default function WatercolorMobileStoryCard({
           >
             ▶
           </button>
-        )}
-
-        {/* SCENE 1: SAVE THE DATE */}
-        {sceneIdx === 0 && (
-          <div className="wms-layer wms-stagger" key="s1">
-            <div className="wms-s1-ribbon">Save the Date</div>
-            <div className="wms-s1-body">
-              <div className="wms-eyebrow">{customState.eyebrow || 'Two hearts, one journey'}</div>
-              <div className="wms-names">
-                <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
-              </div>
-              <div className="wms-date-pill">
-                {customState.mainDate} • {customState.mainCity}
-              </div>
-              <CoverCountdown targetDate={targetDate} />
-              <button
-                type="button"
-                className="wms-cta"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onInteraction();
-                  goScene(1);
-                }}
-              >
-                Open the invitation
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* SCENE 2: COUPLE & PARENTS */}
-        {sceneIdx === 1 && (
-          <div className="wms-layer wms-stagger" key="s2">
-            <div className="wms-s2-banner">
-              {customState.tamilBlessing || 'ஸ்ரீ கணேசாய நமஹ'}
-            </div>
-            <div className="wms-s2-body">
-              <div className="wms-tamil">
-                {customState.tamilTagline || 'இரு இதயங்கள், ஒரு பயணம்'}
-              </div>
-              <div className="wms-names" style={{ fontSize: '7.4cqw' }}>
-                <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
-              </div>
-              <i className="wms-rule" />
-              <div className="wms-msg">
-                {customState.message ||
-                  'With the blessings of our elders, we cordially invite you to celebrate this eternal union.'}
-              </div>
-              {(customState.groomP || customState.brideP) && (
-                <div className="wms-parents-box">
-                  {customState.groomP && <div>{customState.groomP}</div>}
-                  {customState.groomP && customState.brideP && <em>with</em>}
-                  {customState.brideP && <div>{customState.brideP}</div>}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* SCENE 3: CELEBRATIONS */}
-        {sceneIdx === 2 && (
-          <div className="wms-layer wms-stagger" key="s3">
-            <div className="wms-s3-scroll">Celebrations</div>
-            <div className="wms-s3-panel">
-              <div className="wms-ev-tabs">
-                {events.map((ev, idx) => (
-                  <button
-                    key={`${ev.n}-${idx}`}
-                    type="button"
-                    className={`wms-ev-tab ${idx === safeEventIdx ? 'active' : ''}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveEventIdx(idx);
-                    }}
-                  >
-                    {ev.n}
-                  </button>
-                ))}
-              </div>
-              <div className="wms-ev-card" key={`ev-${safeEventIdx}-${activeEvent.n}`}>
-                <div className="wms-ev-title">{activeEvent.n}</div>
-                <i className="wms-rule" />
-                <div className="wms-ev-when">
-                  {activeEvent.displayDate || customState.mainDate}
-                  {(activeEvent.displayTime || customState.mainTime) && (
-                    <> · {activeEvent.displayTime || customState.mainTime}</>
-                  )}
-                </div>
-                <div className="wms-ev-where">
-                  {formatPlace(activeEvent.v || customState.mainVenue, activeEvent.a || customState.mainCity)}
-                </div>
-                {activeEvent.tag && <div className="wms-ev-desc">{activeEvent.tag}</div>}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* SCENE 4: VENUE */}
-        {sceneIdx === 3 && (
-          <div className="wms-layer wms-stagger" key="s4">
-            <div className="wms-s4-monogram">{monogram}</div>
-            <div className="wms-s4-body">
-              <div className="wms-eyebrow">The Sacred Mandapam</div>
-              <div className="wms-venue-name">{customState.mainVenue}</div>
-              <i className="wms-rule" />
-              <div className="wms-venue-addr">
-                {customState.venueAddress || venuePlace}
-              </div>
-              {customState.stayInfo && (
-                <div className="wms-stay-note">{customState.stayInfo}</div>
-              )}
-              <a
-                href={mapHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="wms-map-btn"
-              >
-                Get Directions
-              </a>
-            </div>
-          </div>
-        )}
-
-        {/* SCENE 5: RSVP & ATCHATHAI */}
-        {sceneIdx === 4 && (
-          <div className="wms-layer wms-stagger" key="s5">
-            <div className="wms-s5-banner">RSVP &amp; Blessings</div>
-            <div className="wms-s5-body">
-              <div className="wms-tamil" style={{ fontSize: '3.6cqw' }}>
-                {customState.closingBlessing || 'வாழ்க வளமுடன்'}
-              </div>
-              <div className="wms-msg" style={{ fontSize: '3.5cqw', fontWeight: 500, color: 'var(--wms-maroon)' }}>
-                {customState.family
-                  ? `Hosted with love by ${customState.family}`
-                  : 'With warm hearts, we await your gracious presence'}
-              </div>
-              <button
-                type="button"
-                className="wms-atch-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerAtchathai();
-                }}
-              >
-                Shower the Atchathai ✨
-              </button>
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="wms-rsvp-btn"
-              >
-                RSVP on WhatsApp
-              </a>
-              <button
-                type="button"
-                className="wms-replay-link"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goScene(0);
-                }}
-              >
-                Replay from Start
-              </button>
-            </div>
-          </div>
         )}
 
         {toastMsg && <div className="wms-toast">{toastMsg}</div>}
