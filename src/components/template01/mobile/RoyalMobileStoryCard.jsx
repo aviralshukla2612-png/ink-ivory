@@ -115,13 +115,13 @@ const SCOPED_STYLES = `
 .rms-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(rgba(0,0,0,.52), rgba(0,0,0,.28) 45%, transparent 62%);
+  background: linear-gradient(180deg, rgba(14,8,6,.76) 0%, rgba(14,8,6,.56) 40%, rgba(14,8,6,.18) 58%, transparent 74%);
 }
 .rms-scrim.ev {
-  background: linear-gradient(transparent 34%, rgba(18,10,6,.72) 49%, rgba(18,10,6,.74) 82%, transparent 95%);
+  background: linear-gradient(180deg, transparent 28%, rgba(14,8,5,.76) 46%, rgba(14,8,5,.86) 82%, rgba(12,7,4,.92) 100%);
 }
 .rms-scrim.cv {
-  background: linear-gradient(transparent 36%, rgba(0,0,0,.82));
+  background: linear-gradient(transparent 34%, rgba(0,0,0,.84));
 }
 @keyframes rmsKb { to { transform: scale(1.09); } }
 .rms-bgimg {
@@ -155,69 +155,80 @@ const SCOPED_STYLES = `
 
 .rms-copy {
   position: absolute;
-  left: 12%;
-  right: 12%;
+  left: 14%;
+  right: 14%;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
-  gap: 1.8cqw;
+  gap: 1.6cqw;
   z-index: 5;
+}
+.rms-copy.ev {
+  top: auto;
+  bottom: 6%;
+  left: 10%;
+  right: 10%;
+  gap: 1.35cqw;
 }
 .rms-line {
   opacity: 0;
-  filter: blur(8px);
-  transform: translateY(6px);
-  animation: rmsRise .75s ease forwards;
+  transform: translateY(7px);
+  animation: rmsRise .65s ease forwards;
   outline: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 @keyframes rmsRise {
-  from { opacity: 0; filter: blur(10px) drop-shadow(var(--ds, 0 0 0 transparent)); transform: translateY(8px); }
-  to { opacity: 1; filter: blur(0) drop-shadow(var(--ds, 0 0 0 transparent)); transform: none; }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 .rms-big {
-  font: 600 16cqw/.98 "Cormorant Garamond", Georgia, serif;
+  font: 600 14.2cqw/.98 "Cormorant Garamond", Georgia, serif;
   letter-spacing: .012em;
-  color: #2a1a3d;
-  text-shadow: 0 1px 0 rgba(255,255,255,.55), 0 5px 24px rgba(255,246,220,.9);
+  color: #241330;
+  text-shadow: 0 1px 0 rgba(255,255,255,.78), 0 4px 18px rgba(255,246,220,.92);
 }
 .rms-big em, .rms-amp {
   font-style: italic;
   font-weight: 500;
-  color: #b58a2e;
+  color: #9e6e16;
 }
 .rms-big em { font-size: .62em; padding: 0 .1em; }
 .rms-amp {
-  font: italic 500 9.6cqw/1 "Cormorant Garamond", Georgia, serif;
-  margin: -1.2cqw 0;
+  font: italic 500 8.8cqw/1 "Cormorant Garamond", Georgia, serif;
+  margin: -.8cqw 0;
 }
 .rms-mid {
-  font: italic 500 6.2cqw/1.22 "Cormorant Garamond", Georgia, serif;
-  color: #4a3b52;
+  font: italic 500 5.6cqw/1.25 "Cormorant Garamond", Georgia, serif;
+  color: #362542;
   letter-spacing: .01em;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7);
 }
 .rms-sm {
-  font: 600 2.9cqw/1.4 "Cinzel", Georgia, serif;
-  letter-spacing: .28em;
+  font: 600 2.85cqw/1.38 "Cinzel", Georgia, serif;
+  letter-spacing: .24em;
   text-transform: uppercase;
-  color: #9a7424;
-  margin-top: 1.2cqw;
+  color: #825c12;
+  margin-top: 1cqw;
 }
 .rms-rose {
-  font: italic 600 7cqw/1.15 "Cormorant Garamond", Georgia, serif;
-  color: #8a1f4d;
+  font: italic 600 6.5cqw/1.18 "Cormorant Garamond", Georgia, serif;
+  color: #7c143c;
+  text-shadow: 0 1px 0 rgba(255,255,255,.7);
 }
 .rms-date {
-  font: 600 5.8cqw/1.12 "Cormorant Garamond", Georgia, serif;
-  letter-spacing: .025em;
-  color: #2a1a3d;
+  font: 600 5.6cqw/1.15 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: .02em;
+  color: #241330;
+  text-shadow: 0 1px 0 rgba(255,255,255,.75);
 }
 .rms-rule {
-  width: 38cqw;
+  width: 34cqw;
   height: 9px;
   position: relative;
   background: linear-gradient(90deg, transparent, #c9a24a) 0 50%/41% 1px no-repeat, linear-gradient(270deg, transparent, #c9a24a) 100% 50%/41% 1px no-repeat;
-  margin: .4cqw 0;
+  margin: .3cqw 0;
 }
 .rms-rule:after {
   content: "";
@@ -229,19 +240,30 @@ const SCOPED_STYLES = `
   background: #c9a24a;
   transform: translate(-50%, -50%) rotate(45deg);
 }
-.rms-night .rms-big, .rms-night .rms-date {
-  background-image: linear-gradient(180deg, #fff8dc 0%, #f2d38a 48%, #c99a3e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  text-shadow: none;
-  --ds: 0 2px 12px rgba(0,0,0,.55);
+.rms-night .rms-big {
+  color: #fae3a3;
+  text-shadow: 0 2px 14px rgba(0,0,0,.86), 0 1px 3px rgba(0,0,0,.95);
 }
-.rms-night .rms-big em { color: transparent; }
-.rms-night .rms-mid { color: #f6ecd2; text-shadow: 0 2px 14px rgba(0,0,0,.65); }
-.rms-night .rms-sm { color: #e9c46a; text-shadow: 0 1px 8px rgba(0,0,0,.65); }
-.rms-night .rms-rose { color: #ffdca8; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
+.rms-night .rms-date {
+  color: #fff6dc;
+  text-shadow: 0 2px 12px rgba(0,0,0,.86), 0 1px 3px rgba(0,0,0,.95);
+}
+.rms-night .rms-big em, .rms-night .rms-amp {
+  color: #e9c46a;
+  text-shadow: 0 2px 12px rgba(0,0,0,.85);
+}
+.rms-night .rms-mid {
+  color: #fff6dc;
+  text-shadow: 0 2px 12px rgba(0,0,0,.88), 0 1px 3px rgba(0,0,0,.95);
+}
+.rms-night .rms-sm {
+  color: #f0cf7b;
+  text-shadow: 0 1px 8px rgba(0,0,0,.9);
+}
+.rms-night .rms-rose {
+  color: #ffe2b0;
+  text-shadow: 0 2px 12px rgba(0,0,0,.86), 0 1px 3px rgba(0,0,0,.95);
+}
 .rms-copy [contenteditable=true] { outline: 1px dashed var(--rms-gold); cursor: text; }
 
 .rms-bell { animation: rmsRing 3s ease-in-out infinite; }
@@ -298,15 +320,24 @@ const SCOPED_STYLES = `
   cursor: pointer;
 }
 .rms-btn.dir {
-  bottom: 6%;
-  width: 11cqw;
-  height: 11cqw;
-  padding: 0;
-  font-size: 4.8cqw;
-  letter-spacing: 0;
+  position: static;
+  transform: none;
+  margin-top: 2.6cqw;
+  padding: 2.2cqw 5.6cqw;
+  font-size: 2.75cqw;
+  letter-spacing: .16em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 1.6cqw;
+  opacity: 0;
+  animation: rmsRise .65s ease .95s forwards;
+}
+.rms-studio #rms-bars {
+  top: 36px;
+}
+.rms-studio .rms-tools {
+  top: 46px;
 }
 .rms-cd {
   display: flex;
@@ -462,19 +493,39 @@ export const RoyalMobileStoryCard = ({
     const cityDisplay = weddingData?.couple?.cityDisplay || 'Jaipur, Rajasthan';
     const dateDisplay = weddingData?.couple?.dateDisplay || 'Friday, 18 December 2026';
 
+    const cityShort = String(cityDisplay || '').split(',')[0].trim();
+    const formatVenue = (rawV) => {
+      const v = String(rawV || venueName || '').trim();
+      if (!v) return cityDisplay;
+      if (!cityShort) return v;
+      return v.toLowerCase().includes(cityShort.toLowerCase()) ? v : `${v}, ${cityShort}`;
+    };
+
     const rawEvents = Array.isArray(weddingData?.events) ? weddingData.events : [];
-    const findEv = (id, idx, fallback) => rawEvents.find((e) => e.id === id) || rawEvents[idx] || fallback;
+    const findEv = (key, fallback) => {
+      const byExact = rawEvents.find(
+        (e) =>
+          String(e?.id || '').toLowerCase() === key ||
+          String(e?.icon || '').toLowerCase() === key
+      );
+      if (byExact) return byExact;
+      const byName = rawEvents.find((e) => String(e?.name || '').toLowerCase().includes(key));
+      return byName || fallback;
+    };
 
     const evConfigs = [
-      { key: 'haldi', theme: 'haldi', img: SCENE_IMAGES.haldi, delta: -1, idx: 0, fb: { name: 'Haldi', date: dateDisplay, time: '10:00 AM', venue: venueName } },
-      { key: 'mehendi', theme: 'day', img: SCENE_IMAGES.mehendi, delta: -1, idx: 1, fb: { name: 'Mehendi', date: dateDisplay, time: '4:00 PM', venue: venueName } },
-      { key: 'sangeet', theme: 'night', img: SCENE_IMAGES.sangeet, delta: -1, idx: 2, fb: { name: 'Sangeet', date: dateDisplay, time: '8:00 PM', venue: venueName } },
-      { key: 'wedding', theme: 'mandap', img: SCENE_IMAGES.mandap, delta: 0, idx: 3, fb: { name: 'Wedding', date: dateDisplay, time: '5:00 PM Onwards', venue: venueName } },
-      { key: 'reception', theme: 'dusk', img: SCENE_IMAGES.lounge, delta: 1, idx: 4, fb: { name: 'Reception', date: dateDisplay, time: '8:00 PM', venue: venueName } },
+      { key: 'haldi', theme: 'haldi', img: SCENE_IMAGES.haldi, delta: -1, fb: { name: 'Haldi Ceremony', date: dateDisplay, time: '10:00 AM', venue: venueName } },
+      { key: 'mehendi', theme: 'day', img: SCENE_IMAGES.mehendi, delta: -1, fb: { name: 'Mehendi', date: dateDisplay, time: '4:00 PM', venue: venueName } },
+      { key: 'sangeet', theme: 'night', img: SCENE_IMAGES.sangeet, delta: -1, fb: { name: 'Sangeet Night', date: dateDisplay, time: '8:00 PM', venue: venueName } },
+      { key: 'wedding', theme: 'mandap', img: SCENE_IMAGES.mandap, delta: 0, fb: { name: 'Wedding Ceremony', date: dateDisplay, time: '5:00 PM Onwards', venue: venueName } },
+      { key: 'reception', theme: 'dusk', img: SCENE_IMAGES.lounge, delta: 1, fb: { name: 'Grand Reception', date: dateDisplay, time: '8:00 PM', venue: venueName } },
     ];
 
-    const eventScenes = evConfigs.map(({ key, theme, img, delta, idx, fb }) => {
-      const ev = findEv(key, idx, fb);
+    const eventScenes = evConfigs.map(({ key, theme, img, delta, fb }) => {
+      const ev = findEv(key, fb);
+      const evTitle = String(ev.name || fb.name).trim();
+      const titleSize = evTitle.length > 16 ? '9.2cqw' : evTitle.length > 10 ? '11cqw' : '13cqw';
+      const venueFormatted = formatVenue(ev.venue || fb.venue);
       const dCount = Math.max(1, daysUntil + delta);
       return {
         type: 'event',
@@ -483,27 +534,33 @@ export const RoyalMobileStoryCard = ({
         dur: 6500,
         lines: [
           { t: `In ${dCount} days`, c: 'sm' },
-          { t: ev.name || fb.name, c: 'big', s: '14.5cqw' },
+          { t: evTitle, c: 'big', s: titleSize },
           { t: '', c: 'rule' },
-          { t: ev.date || fb.date, c: 'date' },
-          { t: ev.time || fb.time, c: 'mid' },
-          { t: `${ev.venue || fb.venue}${cityDisplay ? `, ${cityDisplay.split(',')[0]}` : ''}`, c: 'mid' },
+          { t: ev.date || fb.date, c: 'date', s: '5.2cqw' },
+          { t: ev.time || fb.time, c: 'mid', s: '5cqw' },
+          { t: venueFormatted, c: 'mid', s: '4.9cqw' },
         ],
-        place: `${ev.venue || fb.venue}, ${cityDisplay}`,
+        place: venueFormatted.toLowerCase().includes(cityShort.toLowerCase()) ? venueFormatted : `${venueFormatted}${cityDisplay ? `, ${cityDisplay}` : ''}`,
       };
     });
+
+    const pairLen = groom.length + bride.length;
+    const frameNameSize = pairLen > 18 ? '11.5cqw' : pairLen > 12 ? '13cqw' : '14.5cqw';
+    const wallNameSize = pairLen > 16 ? '11.5cqw' : '13.8cqw';
 
     return [
       {
         type: 'frame',
+        tx: 'dark',
         img: '',
         dur: 7000,
+        y: '18%',
         lines: [
-          { t: 'With the blessings of Lord Ganesha', c: 'rose' },
-          { t: groom, c: 'big' },
+          { t: 'With the blessings of Lord Ganesha', c: 'rose', s: '6.2cqw' },
+          { t: groom, c: 'big', s: frameNameSize },
           { t: '&', c: 'amp' },
-          { t: bride, c: 'big' },
-          { t: 'invite you to celebrate their wedding', c: 'mid' },
+          { t: bride, c: 'big', s: frameNameSize },
+          { t: 'invite you to celebrate their wedding', c: 'mid', s: '5.4cqw' },
         ],
         btn: 'Continue',
       },
@@ -512,12 +569,12 @@ export const RoyalMobileStoryCard = ({
         theme: 'day',
         img: SCENE_IMAGES.names,
         tx: 'dark',
-        y: '29%',
+        y: '30%',
         dur: 5000,
         lines: [
-          { t: groom, c: 'big' },
+          { t: groom, c: 'big', s: wallNameSize },
           { t: '&', c: 'amp' },
-          { t: bride, c: 'big' },
+          { t: bride, c: 'big', s: wallNameSize },
         ],
       },
       {
@@ -526,15 +583,15 @@ export const RoyalMobileStoryCard = ({
         img: SCENE_IMAGES.court,
         sway: [60, 90, 50, 70, 75, 52, 2.5],
         pos: '15% 30%',
-        y: '7%',
+        y: '11.5%',
         dur: 8000,
         lines: [
-          { t: 'Together with their families', c: 'mid' },
+          { t: 'Together with their families', c: 'mid', s: '5.2cqw' },
           { t: 'With divine blessings', c: 'sm' },
-          { t: `${groom}`, c: 'sm' },
-          { t: groomParents, c: 'mid' },
-          { t: `${bride}`, c: 'sm' },
-          { t: brideParents, c: 'mid' },
+          { t: groom, c: 'sm' },
+          { t: groomParents, c: 'mid', s: '4.5cqw' },
+          { t: bride, c: 'sm' },
+          { t: brideParents, c: 'mid', s: '4.5cqw' },
         ],
       },
       {
@@ -543,13 +600,13 @@ export const RoyalMobileStoryCard = ({
         img: SCENE_IMAGES.court,
         sway: [60, 90, 50, 70, 75, 52, 2.5],
         pos: '55% 60%',
-        y: '10%',
+        y: '12%',
         dur: 6000,
         lines: [
           { t: 'Waiting to welcome you', c: 'sm' },
-          { t: familyHostLine, c: 'mid' },
+          { t: familyHostLine, c: 'mid', s: '5cqw' },
           { t: 'At the royal celebration venue', c: 'sm' },
-          { t: `${venueName} · ${cityDisplay}`, c: 'mid' },
+          { t: formatVenue(venueName), c: 'mid', s: '5cqw' },
           ...(rsvpLine ? [{ t: rsvpLine, c: 'sm' }] : []),
         ],
       },
@@ -559,13 +616,14 @@ export const RoyalMobileStoryCard = ({
         img: SCENE_IMAGES.court,
         sway: [60, 90, 50, 70, 75, 52, 2.5],
         pos: '90% 80%',
-        y: '10%',
+        y: '12%',
         dur: 5000,
         lines: [
-          { t: 'invite you to celebrate their wedding', c: 'mid' },
+          { t: `${groom} & ${bride}`, c: 'rose', s: pairLen > 16 ? '6.2cqw' : '7.2cqw' },
+          { t: 'invite you to celebrate their wedding', c: 'mid', s: '5.1cqw' },
           { t: 'Save the date', c: 'sm' },
           { t: '', c: 'rule' },
-          { t: dateDisplay, c: 'date' },
+          { t: dateDisplay, c: 'date', s: '5.7cqw' },
         ],
       },
       ...eventScenes,
@@ -574,12 +632,14 @@ export const RoyalMobileStoryCard = ({
         theme: 'day',
         img: SCENE_IMAGES.close,
         tx: 'dark',
-        y: '20%',
+        y: '23%',
+        xLeft: '22%',
+        xRight: '13%',
         dur: 7500,
         end: true,
         lines: [
-          { t: 'Your presence, our blessing', c: 'big', s: '10.5cqw' },
-          { t: closingNote, c: 'rose' },
+          { t: 'Your presence, our blessing', c: 'big', s: '8.6cqw' },
+          { t: closingNote, c: 'rose', s: '5.1cqw' },
         ],
         btn: 'Watch again',
       },
@@ -730,13 +790,17 @@ export const RoyalMobileStoryCard = ({
           )}
           <div className="rms-scrim cv" />
 
-          <div className="rms-copy" style={{ top: '46%', left: '8%', right: '8%' }}>
+          <div className="rms-copy" style={{ top: '44%', left: '8%', right: '8%' }}>
             <div
               className="rms-line rms-big"
               style={{
-                fontSize: groom.length + bride.length > 14 ? '10.2cqw' : '11.8cqw',
-                whiteSpace: 'nowrap',
-                '--ds': '0 3px 16px rgba(0,0,0,.9)',
+                fontSize:
+                  groom.length + bride.length > 22
+                    ? '8.8cqw'
+                    : groom.length + bride.length > 14
+                    ? '10cqw'
+                    : '11.6cqw',
+                whiteSpace: groom.length + bride.length > 22 ? 'normal' : 'nowrap',
               }}
             >
               {groom} <em>&amp;</em> {bride}
@@ -746,10 +810,7 @@ export const RoyalMobileStoryCard = ({
               style={{
                 fontSize: '4.5cqw',
                 animationDelay: '.35s',
-                background: 'none',
-                WebkitTextFillColor: '#fff6dc',
                 color: '#fff6dc',
-                '--ds': '0 2px 10px rgba(0,0,0,.95)',
               }}
             >
               {weddingData?.couple?.dateDisplay || 'Friday, 18 December 2026'}
@@ -803,7 +864,7 @@ export const RoyalMobileStoryCard = ({
 
     const sc = scenes[idx];
     if (!sc) return null;
-    const isNight = sc.tx !== 'dark';
+    const isNight = sc.type !== 'frame' && sc.tx !== 'dark';
     const imgUrl = customImages[idx] || sc.img;
 
     return (
@@ -857,10 +918,16 @@ export const RoyalMobileStoryCard = ({
         )}
 
         <div
-          className="rms-copy"
-          style={{
-            top: sc.type === 'event' ? '48%' : sc.type === 'frame' ? '21%' : sc.y || '10%',
-          }}
+          className={`rms-copy${sc.type === 'event' ? ' ev' : ''}`}
+          style={
+            sc.type === 'event'
+              ? undefined
+              : {
+                  top: sc.type === 'frame' ? sc.y || '18%' : sc.y || '12%',
+                  ...(sc.xLeft ? { left: sc.xLeft } : {}),
+                  ...(sc.xRight ? { right: sc.xRight } : {}),
+                }
+          }
         >
           {sc.lines.map((lineItem, lineIdx) => {
             const key = `${idx}-${lineIdx}`;
@@ -871,7 +938,7 @@ export const RoyalMobileStoryCard = ({
                 className={`rms-line rms-${lineItem.c}`}
                 style={{
                   fontSize: lineItem.s || undefined,
-                  animationDelay: `${0.12 + lineIdx * 0.24}s`,
+                  animationDelay: `${0.12 + lineIdx * 0.22}s`,
                 }}
                 contentEditable={!isOutgoing && editing}
                 suppressContentEditableWarning
@@ -884,31 +951,34 @@ export const RoyalMobileStoryCard = ({
               </div>
             );
           })}
-        </div>
 
-        {sc.type === 'event' && (
-          <button
-            type="button"
-            className="rms-btn dir"
-            title="Directions"
-            onClick={(e) => {
-              e.stopPropagation();
-              window.open(
-                `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(sc.place || 'Jaipur, Rajasthan')}`,
-                '_blank',
-                'noopener,noreferrer'
-              );
-            }}
-          >
-            ➤
-          </button>
-        )}
+          {sc.type === 'event' && (
+            <button
+              type="button"
+              className="rms-btn dir"
+              title="Directions"
+              onClick={(e) => {
+                e.stopPropagation();
+                window.open(
+                  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(sc.place || 'Jaipur, Rajasthan')}`,
+                  '_blank',
+                  'noopener,noreferrer'
+                );
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+              </svg>
+              <span>Directions</span>
+            </button>
+          )}
+        </div>
 
         {sc.btn && (
           <button
             type="button"
             className="rms-btn"
-            style={{ bottom: '13%' }}
+            style={{ bottom: sc.end ? '8.5%' : '12%' }}
             onClick={(e) => {
               e.stopPropagation();
               navigateToScene(sc.end ? 0 : idx + 1);
@@ -941,7 +1011,7 @@ export const RoyalMobileStoryCard = ({
 
       <div
         id="rms-stage"
-        className={editing ? 'rms-paused' : ''}
+        className={[editing ? 'rms-paused' : '', isStudio ? 'rms-studio' : ''].filter(Boolean).join(' ')}
         onClick={handleStageClick}
       >
         {/* Top story progress bars */}

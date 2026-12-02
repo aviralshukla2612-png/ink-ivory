@@ -27,6 +27,37 @@ const LIFECYCLE = {
   ENTERED: 'ENTERED',
 };
 
+/** Synchronize Studio events list into template weddingData events, mirroring combined Mehendi & Sangeet dates/venues. */
+function syncTemplate01Events(customEvents) {
+  if (!Array.isArray(customEvents) || !Array.isArray(weddingData.events)) return;
+  const hasExplicitSangeet = customEvents.some((e) => {
+    const key = `${e?.icon || ''} ${e?.name || ''}`.toLowerCase();
+    return key.includes('sangeet') && !key.includes('mehendi');
+  });
+  customEvents.forEach((ev, i) => {
+    const evKey = `${ev.icon || ''} ${ev.name || ''}`.toLowerCase();
+    const targetEv =
+      weddingData.events.find((w) => evKey.includes(w.id)) ||
+      weddingData.events[i];
+    if (targetEv) {
+      if (ev.name) {
+        targetEv.title = ev.name;
+        targetEv.name = ev.name;
+      }
+      if (ev.date) targetEv.date = ev.date;
+      if (ev.time) targetEv.time = ev.time;
+      if (ev.venue) targetEv.venue = ev.venue;
+    }
+    if (!hasExplicitSangeet && evKey.includes('mehendi') && evKey.includes('sangeet')) {
+      const sangeetEv = weddingData.events.find((w) => w.id === 'sangeet');
+      if (sangeetEv) {
+        if (ev.date) sangeetEv.date = ev.date;
+        if (ev.venue) sangeetEv.venue = ev.venue;
+      }
+    }
+  });
+}
+
 function Template01Content() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get('mode') === 'demo' || searchParams.get('demo') === 'true';
@@ -114,21 +145,7 @@ function Template01Content() {
     weddingData.families.host = effectiveHost;
   }
   if (sessionCustom.events && Array.isArray(sessionCustom.events) && weddingData.events) {
-    sessionCustom.events.forEach((ev, i) => {
-      const evKey = `${ev.icon || ''} ${ev.name || ''}`.toLowerCase();
-      const targetEv =
-        weddingData.events.find((w) => evKey.includes(w.id)) ||
-        weddingData.events[i];
-      if (targetEv) {
-        if (ev.name) {
-          targetEv.name = ev.name;
-          targetEv.title = ev.name;
-        }
-        if (ev.date) targetEv.date = ev.date;
-        if (ev.time) targetEv.time = ev.time;
-        if (ev.venue) targetEv.venue = ev.venue;
-      }
-    });
+    syncTemplate01Events(sessionCustom.events);
   }
 
   // Force re-render state trigger
@@ -231,21 +248,7 @@ function Template01Content() {
           weddingData.rsvpNumber = d.rsvp;
         }
         if (d.events && Array.isArray(d.events) && weddingData.events) {
-          d.events.forEach((ev, i) => {
-            const evKey = `${ev.icon || ''} ${ev.name || ''}`.toLowerCase();
-            const targetEv =
-              weddingData.events.find((w) => evKey.includes(w.id)) ||
-              weddingData.events[i];
-            if (targetEv) {
-              if (ev.name) {
-                targetEv.title = ev.name;
-                targetEv.name = ev.name;
-              }
-              if (ev.date) targetEv.date = ev.date;
-              if (ev.time) targetEv.time = ev.time;
-              if (ev.venue) targetEv.venue = ev.venue;
-            }
-          });
+          syncTemplate01Events(d.events);
         }
         if (d.audioStartTime !== undefined && audioRef.current) {
           audioRef.current.currentTime = Number(d.audioStartTime);
