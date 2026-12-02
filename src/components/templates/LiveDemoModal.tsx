@@ -46,6 +46,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   }, []);
 
   const activeMediaRef = useRef<{ slot: 'phone' | 'laptop'; el: HTMLMediaElement } | null>(null);
+  const programmaticScrollUntilRef = useRef(0);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
 
@@ -64,6 +65,22 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     else media.addEventListener('loadedmetadata', applySeek, { once: true });
   };
 
+  const pauseWindowMedia = (win: Window | null | undefined) => {
+    if (!win) return;
+    try {
+      win.postMessage({ action: 'pauseAudio' }, '*');
+      win.document?.querySelectorAll('audio, video').forEach((mediaEl) => {
+        const media = mediaEl as HTMLMediaElement;
+        if (!media.paused) media.pause();
+      });
+      win.document?.querySelectorAll('iframe').forEach((childFrame) => {
+        pauseWindowMedia((childFrame as HTMLIFrameElement).contentWindow);
+      });
+    } catch {
+      // Ignore cross-origin frame access errors
+    }
+  };
+
   const pauseIframeAudio = (target: 'phone' | 'laptop') => {
     if (activeMediaRef.current?.slot === target) {
       try {
@@ -72,16 +89,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       activeMediaRef.current = null;
     }
     const iframe = target === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
-    if (!iframe) return;
-    try {
-      iframe.contentWindow?.postMessage({ action: 'pauseAudio' }, '*');
-      iframe.contentDocument?.querySelectorAll('audio, video').forEach((mediaEl) => {
-        const media = mediaEl as HTMLMediaElement;
-        if (!media.paused) media.pause();
-      });
-    } catch {
-      // Ignore cross-origin frame access errors
-    }
+    pauseWindowMedia(iframe?.contentWindow);
   };
 
   const handoverAudio = (fromSlot: 'phone' | 'laptop', toSlot: 'phone' | 'laptop') => {
@@ -99,15 +107,28 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     }
   };
 
-  const wireIframeAudio = (slot: 'phone' | 'laptop') => {
-    const iframe = slot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
-    const win = iframe?.contentWindow as
+  const hookFrameWindow = (win: Window | null | undefined, slot: 'phone' | 'laptop') => {
+    const typedWin = win as
       | (Window & { __inkIvoryPlayHooked?: boolean; HTMLMediaElement?: typeof HTMLMediaElement })
-      | null;
-    if (!win || !win.HTMLMediaElement || win.__inkIvoryPlayHooked) return;
+      | null
+      | undefined;
+    if (!typedWin) return;
     try {
-      const origPlay = win.HTMLMediaElement.prototype.play;
-      win.HTMLMediaElement.prototype.play = function (...args: []) {
+      typedWin.document?.querySelectorAll('iframe').forEach((childEl) => {
+        const child = childEl as HTMLIFrameElement;
+        if (child.contentWindow) hookFrameWindow(child.contentWindow, slot);
+        if (!(child as any).__inkIvoryChildHooked) {
+          (child as any).__inkIvoryChildHooked = true;
+          child.addEventListener('load', () => hookFrameWindow(child.contentWindow, slot));
+        }
+      });
+    } catch {
+      // Ignore cross-origin frame access errors
+    }
+    if (!typedWin.HTMLMediaElement || typedWin.__inkIvoryPlayHooked) return;
+    try {
+      const origPlay = typedWin.HTMLMediaElement.prototype.play;
+      typedWin.HTMLMediaElement.prototype.play = function (...args: []) {
         const otherSlot = slot === 'phone' ? 'laptop' : 'phone';
         const active = activeMediaRef.current;
         if (active && active.slot === otherSlot && isMediaPlaying(active.el)) {
@@ -134,11 +155,27 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
         finalizeHandover();
         return playResult;
       };
-      win.__inkIvoryPlayHooked = true;
+      typedWin.__inkIvoryPlayHooked = true;
     } catch {
       // Ignore prototype hook errors
     }
   };
+
+  const wireIframeAudio = (slot: 'phone' | 'laptop') => {
+    const iframe = slot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
+    hookFrameWindow(iframe?.contentWindow, slot);
+  };
+
+  useEffect(() => {
+    const onChildFrameReady = (e: MessageEvent) => {
+      if (e.data?.type === 'INK_IVORY_CHILD_FRAME_READY') {
+        wireIframeAudio('phone');
+        wireIframeAudio('laptop');
+      }
+    };
+    window.addEventListener('message', onChildFrameReady);
+    return () => window.removeEventListener('message', onChildFrameReady);
+  }, []);
 
   // Seamlessly continue the song from active view -> switched view, or stop both on close
   useEffect(() => {
@@ -181,12 +218,14 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     if (!isOpen || !mounted || !root || !phoneEl || !laptopEl) return;
 
     const syncFromScroll = () => {
+      if (Date.now() < programmaticScrollUntilRef.current) return;
       const splitPoint = phoneEl.offsetHeight * 0.55;
       setDevice(root.scrollTop >= splitPoint ? 'laptop' : 'phone');
     };
 
     const navIo = new IntersectionObserver(
       (entries) => {
+        if (Date.now() < programmaticScrollUntilRef.current) return;
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setDevice(entry.target === laptopEl ? 'laptop' : 'phone');
@@ -221,7 +260,6 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   const rawBaseUrl = template.liveDemoUrl || '/template-01';
   let baseUrl = rawBaseUrl;
   if (baseUrl === '/template-05') baseUrl = '/template-05.html';
-  if (baseUrl === '/template-04') baseUrl = '/template-04.html';
   if (baseUrl === '/template-03') baseUrl = '/template-03.html';
   if (baseUrl === '/template-02') baseUrl = '/template-02.html';
 
@@ -258,6 +296,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   const scrollToSection = (target: 'phone' | 'laptop') => {
     const fromSlot = target === 'laptop' ? 'phone' : 'laptop';
+    programmaticScrollUntilRef.current = Date.now() + 850;
     handoverAudio(fromSlot, target);
     setDevice(target);
     const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;

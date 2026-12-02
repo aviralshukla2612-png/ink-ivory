@@ -1183,15 +1183,22 @@ export default function CustomizePage() {
       params.set('bride', String(sourceFields.firstName || bride || 'Tara'));
       if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
       if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
-      if (sourceFields.host) params.set('family', sourceFields.host);
+      if (sourceFields.host) {
+        params.set('family', sourceFields.host);
+        params.set('host', sourceFields.host);
+      }
+      if (sourceFields.message) params.set('message', sourceFields.message);
       params.set('date', sourceFields.date || 'Saturday, 13 March 2027');
       if (sourceFields.time) params.set('time', sourceFields.time);
       params.set('venue', sourceFields.venue || 'The Grand Mahal, City Palace Road, Udaipur');
       params.set('city', sourceFields.city || 'Udaipur, Rajasthan');
-      if (sourceFields.rsvp) params.set('whatsapp', sourceFields.rsvp);
+      if (sourceFields.rsvp) {
+        params.set('whatsapp', sourceFields.rsvp);
+        params.set('rsvp', sourceFields.rsvp);
+      }
       params.set('audioSource', sourceFields.audioSource || '/audio/mangal-rang.mp3');
       if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-      return `/template-04.html?${params.toString()}`;
+      return `/template-04?${params.toString()}`;
     }
 
     if (templateKey === 'template-03') {

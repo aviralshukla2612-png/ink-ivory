@@ -148,7 +148,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-04" ||
     template?.liveDemoUrl === "/template-04.html"
   ) {
-    targetUrl = `/template-04.html?${searchParams.toString()}`;
+    targetUrl = `/template-04?${searchParams.toString()}`;
   } else if (
     templateId === "tpl-engagement-garden-03" ||
     template?.liveDemoUrl === "/template-03" ||

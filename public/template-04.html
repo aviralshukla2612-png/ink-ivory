@@ -366,8 +366,9 @@ if (urlParams.get('groom')) C.groom = urlParams.get('groom');
 if (urlParams.get('bride')) C.bride = urlParams.get('bride');
 if (urlParams.get('groomParents')) C.groomP = urlParams.get('groomParents');
 if (urlParams.get('brideParents')) C.brideP = urlParams.get('brideParents');
-if (urlParams.get('family')) C.family = urlParams.get('family');
-if (urlParams.get('whatsapp')) C.whatsapp = urlParams.get('whatsapp');
+if (urlParams.get('family') || urlParams.get('host')) C.family = urlParams.get('host') || urlParams.get('family');
+if (urlParams.get('whatsapp') || urlParams.get('rsvp')) C.whatsapp = String(urlParams.get('rsvp') || urlParams.get('whatsapp')).replace(/[^\d+]/g, '') || C.whatsapp;
+if (urlParams.get('message')) C.message = urlParams.get('message');
 if (urlParams.get('date')) C.mainDate = urlParams.get('date');
 if (urlParams.get('time')) C.mainTime = urlParams.get('time');
 if (urlParams.get('venue')) { C.mainVenue = urlParams.get('venue'); if (C.events.length) C.events[C.events.length - 1].v = C.mainVenue; }
@@ -528,7 +529,9 @@ window.addEventListener('message', (e) => {
     const t = Number(e.data.currentTime);
     if (audioEl) {
       if (Number.isFinite(t) && t > 0 && audioEl.paused) {
-        try { audioEl.currentTime = t; } catch {}
+        const applyT = () => { try { audioEl.currentTime = t; } catch {} };
+        if (audioEl.readyState >= 1) applyT();
+        else audioEl.addEventListener('loadedmetadata', applyT, { once: true });
       }
       audioEl.play().then(() => {
         musicBtn && musicBtn.classList.add('playing');
