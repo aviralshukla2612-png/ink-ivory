@@ -334,10 +334,10 @@ body.ready #snd{opacity:1;transform:none}
   <div class="ld" id="ld">
     <div id="halo"></div>
     <canvas id="introCv"></canvas>
-    <div id="lotus" aria-hidden="true"></div>
+    <div id="lotus" aria-hidden="true" style="top:50% !important"></div>
     <div class="ig" id="introGarland"></div>
-    <div class="imono" id="iMono">A<em>&amp;</em>S</div>
-    <div class="itxt">
+    <div class="imono" id="iMono" style="display:none">A<em>&amp;</em>S</div>
+    <div class="itxt" style="display:none">
       <div class="ik">The wedding of</div>
       <h1 class="inames" id="iNames">Arjun <i>&amp;</i> Sia</h1>
       <div class="ibar"><i id="iFill"></i></div>
@@ -345,7 +345,7 @@ body.ready #snd{opacity:1;transform:none}
       <button class="btn-gold" id="iOpen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 10h.01M15 10h.01"/></svg>Open the invitation</button>
     </div>
   </div>
-  <button id="skip">Skip</button>
+  <button id="skip">Skip opening</button>
 </div>
 
 <main id="app">
@@ -954,11 +954,12 @@ function runIntro(){
     const rd=Math.random;
     const sp=Array.from({length:70},()=>({x:rd()*W,y:rd()*H,r:.6+rd()*1.5,v:.12+rd()*.35,dx:(rd()-.5)*.25,ph:rd()*6.28}));
     const introDiyas=Array.from({length:7},(_,i)=>({x:W*((i+0.5)/7)+(rd()-.5)*40,y:H*(.62+rd()*.22),v:.25+rd()*.32,s:.72+rd()*.38,ph:rd()*6.28}));
-    const fRockets=[],fSparks=[];let nextFw=0.3;
+    const fRockets=[],fSparks=[];let nextFw=0.15;
     const spawnRocket=()=>{fRockets.push({x:W*(.18+rd()*.64),y:H*.9,vy:-(H*.52+rd()*H*.16),vx:(rd()-.5)*35,ty:H*(.16+rd()*.26),c:rd()>.45?'#ffd875':'#ffb48a'});};
     const burstAt=(x,y,col)=>{for(let k=0;k<28;k++){const a=k*(6.283/28)+rd()*.2,spd=45+rd()*110;fSparks.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1,col});}};
+    if(!reduced){burstAt(W*.28,H*.28,'#ffd875');burstAt(W*.72,H*.24,'#ffb48a');spawnRocket();spawnRocket();}
     if(!$('#intro .fp')){const r=rng(12),cols=['#f2b84b','#f6e3b0','#f08a14','#ffd36b'];for(let i=0;i<16;i++){const d=document.createElement('i');d.className='fp';d.style.left=(r()*100)+'%';d.style.background=cols[i%4];d.style.animationDuration=(9+r()*8)+'s';d.style.animationDelay=(-r()*14)+'s';d.style.opacity=.55;ld.appendChild(d)}}
-    const t0=performance.now(),DUR=reduced?1.2:3.8;let opened=false,stat=0,started=false;
+    const t0=performance.now(),DUR=reduced?1.0:3.2;let opened=false,stat=0,started=false;
     const STAT=[[0,'Laying the rangoli'],[28,'Stringing the marigolds'],[58,'Lighting the diyas'],[88,'Opening celebration']];
     function drawIntroDiya(d,t){
       const yy=d.y+Math.sin(t*1.4+d.ph)*4,fl=.85+Math.sin(t*8+d.ph*2)*.15;

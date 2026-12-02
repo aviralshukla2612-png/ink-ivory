@@ -5,27 +5,27 @@ import Image from 'next/image';
 import { SKY_LANTERN_KEYFRAMES, SkyLanternGraphic } from '../effects/WishLanterns';
 
 const AUTO_LOADING_LANTERNS = [
-  { id: 'pl-1', left: 8, bottom: -4, size: 42, duration: 4.8, delay: 0.0, sway: 20 },
-  { id: 'pl-2', left: 19, bottom: -10, size: 52, duration: 5.2, delay: 0.18, sway: -24 },
-  { id: 'pl-3', left: 32, bottom: -8, size: 44, duration: 5.0, delay: 0.45, sway: 18 },
-  { id: 'pl-4', left: 48, bottom: -12, size: 58, duration: 5.4, delay: 0.3, sway: -16 },
-  { id: 'pl-5', left: 64, bottom: -6, size: 48, duration: 4.9, delay: 0.12, sway: 24 },
-  { id: 'pl-6', left: 77, bottom: -10, size: 54, duration: 5.3, delay: 0.55, sway: -22 },
-  { id: 'pl-7', left: 89, bottom: -4, size: 40, duration: 4.7, delay: 0.25, sway: 18 },
-  { id: 'pl-8', left: 14, bottom: -14, size: 46, duration: 5.1, delay: 0.95, sway: 26 },
-  { id: 'pl-9', left: 40, bottom: -12, size: 50, duration: 5.0, delay: 1.2, sway: -20 },
-  { id: 'pl-10', left: 56, bottom: -14, size: 46, duration: 5.2, delay: 1.45, sway: 22 },
-  { id: 'pl-11', left: 72, bottom: -12, size: 44, duration: 4.9, delay: 1.7, sway: -24 },
-  { id: 'pl-12', left: 84, bottom: -14, size: 48, duration: 5.1, delay: 1.95, sway: 16 },
+  { id: 'pl-1', left: 10, bottom: -4, size: 46, duration: 5.0, delay: -2.4, sway: 20 },
+  { id: 'pl-2', left: 22, bottom: -10, size: 54, duration: 5.2, delay: -1.6, sway: -24 },
+  { id: 'pl-3', left: 36, bottom: -8, size: 44, duration: 5.0, delay: -0.9, sway: 18 },
+  { id: 'pl-4', left: 50, bottom: -12, size: 60, duration: 5.4, delay: -2.0, sway: -16 },
+  { id: 'pl-5', left: 66, bottom: -6, size: 48, duration: 4.9, delay: -1.3, sway: 24 },
+  { id: 'pl-6', left: 78, bottom: -10, size: 54, duration: 5.3, delay: -2.7, sway: -22 },
+  { id: 'pl-7', left: 88, bottom: -4, size: 42, duration: 4.7, delay: -0.4, sway: 18 },
+  { id: 'pl-8', left: 15, bottom: -14, size: 46, duration: 5.1, delay: 0.15, sway: 26 },
+  { id: 'pl-9', left: 41, bottom: -12, size: 52, duration: 5.0, delay: 0.45, sway: -20 },
+  { id: 'pl-10', left: 57, bottom: -14, size: 48, duration: 5.2, delay: 0.85, sway: 22 },
+  { id: 'pl-11', left: 73, bottom: -12, size: 44, duration: 4.9, delay: 1.2, sway: -24 },
+  { id: 'pl-12', left: 85, bottom: -14, size: 50, duration: 5.1, delay: 1.6, sway: 16 },
 ];
 
 /**
  * Section 01: Cinematic Opening Lantern Sequence (Preloader)
- * - Clean full-bleed blurred Udaipur midnight lake palace scene (no clunky progress UI)
+ * - Clean full-bleed blurred Udaipur midnight lake palace scene (textless pure animation)
  * - Auto-releasing golden sky wish lanterns rising across the night sky
  * - Subtle top-right "Skip opening" control; fades seamlessly into Royal Gate after ~3.5s
  */
-export const Preloader = ({ onComplete, coupleNames = 'Aarav & Riya' }) => {
+export const Preloader = ({ onComplete, coupleNames: _coupleNames = 'Aarav & Riya' }) => {
   const [isFadingOut, setIsFadingOut] = useState(false);
   const onCompleteRef = useRef(onComplete);
 
@@ -135,28 +135,6 @@ export const Preloader = ({ onComplete, coupleNames = 'Aarav & Riya' }) => {
             </div>
           </div>
         ))}
-      </div>
-
-      {/* Minimal Floating Ambient Centerpiece (unobtrusive over the lanterns sky) */}
-      <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-md pointer-events-none">
-        <div className="w-16 h-16 sm:w-20 sm:h-20 mb-3 flex items-center justify-center opacity-90">
-          <svg
-            viewBox="0 0 100 80"
-            className="w-full h-full text-[#D6B477] drop-shadow-[0_0_18px_rgba(214,180,119,0.75)]"
-            fill="none"
-          >
-            <path d="M50 8 C44 28 40 45 50 64 C60 45 56 28 50 8 Z" stroke="#D6B477" strokeWidth="1.8" fill="rgba(214,180,119,0.22)" />
-            <path d="M50 22 C34 33 26 48 40 65 C46 51 47 38 50 22 Z" stroke="#D6B477" strokeWidth="1.4" fill="rgba(214,180,119,0.16)" />
-            <path d="M50 22 C66 33 74 48 60 65 C54 51 53 38 50 22 Z" stroke="#D6B477" strokeWidth="1.4" fill="rgba(214,180,119,0.16)" />
-            <path d="M24 68 Q50 78 76 68" stroke="#E7CEA0" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
-        </div>
-        <h2 className="font-cormorant text-3xl sm:text-5xl font-medium text-[#FFFDF7] tracking-wide drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
-          {coupleNames}
-        </h2>
-        <p className="mt-2 font-serif italic text-xs sm:text-sm text-[#E7CEA0]/85 tracking-[0.22em] uppercase drop-shadow">
-          Releasing wishes under the Udaipur stars
-        </p>
       </div>
     </div>
   );

@@ -32,9 +32,12 @@ export function FloatingBalloons({ count = 8 }) {
 
     const balloons = Array.from({ length: count }).map((_, i) => ({
       x: (width / (count + 1)) * (i + 1) + (Math.random() - 0.5) * 80,
-      y: height + Math.random() * 200 + 40,
+      y:
+        i < Math.ceil(count * 0.65)
+          ? height * (0.16 + Math.random() * 0.72)
+          : height + Math.random() * 140 + 20,
       r: Math.random() * 12 + 18,
-      speedY: Math.random() * 0.45 + 0.35,
+      speedY: Math.random() * 0.7 + 0.55,
       swaySpeed: Math.random() * 0.02 + 0.01,
       swayOffset: Math.random() * Math.PI * 2,
       swayWidth: Math.random() * 25 + 15,

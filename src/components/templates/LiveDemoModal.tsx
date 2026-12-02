@@ -13,6 +13,11 @@ import {
   Laptop,
 } from 'lucide-react';
 import { Template } from '@/types';
+import Preloader from '@/components/template01/intro/Preloader';
+import { OpeningExperience } from '@/components/valentine/OpeningExperience';
+import { BirthdayOpening } from '@/components/birthday/BirthdayOpening';
+import DatePlannerOpening from '@/components/date-planner/DatePlannerOpening';
+import HtmlTemplateIntroOverlay, { HtmlIntroVariant } from './HtmlTemplateIntroOverlay';
 
 interface LiveDemoModalProps {
   isOpen: boolean;
@@ -30,6 +35,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   const [device, setDevice] = useState<'phone' | 'laptop'>(initialDevice);
   const [mounted, setMounted] = useState(false);
   const [laptopActivated, setLaptopActivated] = useState(initialDevice === 'laptop');
+  const [showFullIntro, setShowFullIntro] = useState(true);
   const phoneIframeRef = useRef<HTMLIFrameElement>(null);
   const laptopIframeRef = useRef<HTMLIFrameElement>(null);
   const scrollContainerRef = useRef<HTMLElement>(null);
@@ -40,9 +46,10 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     setMounted(true);
   }, []);
 
-  // Sync initial device & reset scroll position when modal opens
+  // Sync initial device, reset scroll position & replay full-screen opening animation when modal opens
   useEffect(() => {
     if (isOpen) {
+      setShowFullIntro(true);
       setDevice(initialDevice);
       setLaptopActivated(initialDevice === 'laptop');
       document.body.style.overflow = 'hidden';
@@ -55,11 +62,12 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       });
     } else {
       document.body.style.overflow = '';
+      setShowFullIntro(true);
     }
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isOpen, initialDevice]);
+  }, [isOpen, initialDevice, template.id]);
 
   // Sync header Phone/Laptop indicator & lazily activate Laptop animation on scroll
   useEffect(() => {
@@ -110,14 +118,43 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   if (!isOpen || !mounted) return null;
 
-  let baseUrl = template.liveDemoUrl || '/template-01';
+  const rawBaseUrl = template.liveDemoUrl || '/template-01';
+  let baseUrl = rawBaseUrl;
   if (baseUrl === '/template-05') baseUrl = '/template-05.html';
   if (baseUrl === '/template-04') baseUrl = '/template-04.html';
   if (baseUrl === '/template-03') baseUrl = '/template-03.html';
   if (baseUrl === '/template-02') baseUrl = '/template-02.html';
 
-  const phoneDemoUrl = `${baseUrl}?mode=demo&view=phone&auto=false`;
-  const laptopDemoUrl = `${baseUrl}?mode=demo&view=laptop`;
+  const joiner = baseUrl.includes('?') ? '&' : '?';
+  const phoneDemoUrl = `${baseUrl}${joiner}mode=demo&view=phone&auto=false&skipOpening=true`;
+  const laptopDemoUrl = `${baseUrl}${joiner}mode=demo&view=laptop&skipOpening=true`;
+
+  const renderFullScreenIntro = () => {
+    if (!showFullIntro) return null;
+    const dismiss = () => setShowFullIntro(false);
+
+    if (rawBaseUrl.includes('template-01')) {
+      return <Preloader onComplete={dismiss} />;
+    }
+    if (rawBaseUrl.includes('valentine')) {
+      return <OpeningExperience onOpen={dismiss} onSkip={dismiss} />;
+    }
+    if (rawBaseUrl.includes('birthday')) {
+      return <BirthdayOpening onOpen={dismiss} onSkip={dismiss} />;
+    }
+    if (rawBaseUrl.includes('date-planner')) {
+      return <DatePlannerOpening onOpen={dismiss} onSkip={dismiss} />;
+    }
+    const htmlVariant: HtmlIntroVariant = rawBaseUrl.includes('template-02')
+      ? 'template-02'
+      : rawBaseUrl.includes('template-03')
+      ? 'template-03'
+      : rawBaseUrl.includes('template-04')
+      ? 'template-04'
+      : 'template-05';
+
+    return <HtmlTemplateIntroOverlay variant={htmlVariant} onComplete={dismiss} />;
+  };
 
   const scrollToSection = (target: 'phone' | 'laptop') => {
     setDevice(target);
@@ -142,6 +179,9 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       role="dialog"
       aria-modal="true"
     >
+      {/* 0. FULL-SCREEN OPENING SIGNATURE ANIMATION (plays edge-to-edge on load before Stage 1) */}
+      {renderFullScreenIntro()}
+
       {/* 1. TOP CONTROL BAR (Matching User's Reference Screenshot) */}
       <header className="h-16 px-4 sm:px-8 border-b border-[#232F46] bg-[#0E1524]/90 flex items-center justify-between gap-4 z-20 shrink-0">
 

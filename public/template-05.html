@@ -144,13 +144,9 @@ body.opened .hero .stage{animation:rise 1.2s .4s both}
 </head>
 <body>
 
-<div id="openFx05" style="position:fixed;inset:0;z-index:150;background:radial-gradient(ellipse at center,rgba(92,16,36,0.72),rgba(28,5,12,0.94));backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FDF3D6;transition:opacity .7s ease;overflow:hidden">
+<div id="openFx05" style="position:fixed;inset:0;z-index:150;background:radial-gradient(ellipse at center,rgba(82,13,32,0.92),rgba(20,4,10,0.98));backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#FDF3D6;transition:opacity .7s ease;overflow:hidden">
   <canvas id="fxCv05" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   <button id="skipFx05" type="button" style="position:absolute;top:18px;right:18px;z-index:5;background:rgba(42,10,20,0.68);color:#DFC582;border:1px solid rgba(223,197,130,0.45);padding:6px 14px;border-radius:999px;font:600 12px Jost,sans-serif;cursor:pointer">Skip opening</button>
-  <div style="position:relative;z-index:2;text-align:center;padding:0 24px;pointer-events:none">
-    <div id="fxNames05" style="font-family:'Pinyon Script','Playfair Display',cursive;font-size:clamp(42px,10vw,64px);line-height:1.1;color:#FFFDF7;text-shadow:0 6px 26px rgba(0,0,0,0.65)">Arun Kumar &amp; Meenakshi Priya</div>
-    <p style="font:600 11px Jost,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#DFC582;margin-top:10px">Showering Sacred Jasmine &amp; Nilavilakku Light</p>
-  </div>
 </div>
 
 <section id="gate" role="button" tabindex="0" aria-label="Wedding invitation envelope. Tap to open">
@@ -721,9 +717,6 @@ setInterval(function(){
 (function(){
   var fx05 = document.getElementById("openFx05");
   var skip05 = document.getElementById("skipFx05");
-  var gn = document.getElementById("gateNames");
-  var fxn = document.getElementById("fxNames05");
-  if (fxn && gn) fxn.textContent = gn.textContent;
   var isStudio05 = urlParams.get("studio") === "1" || urlParams.get("skipOpening") === "true";
   if (isStudio05 || !fx05) {
     if (fx05) fx05.style.display = "none";
@@ -740,8 +733,8 @@ setInterval(function(){
   var cv = document.getElementById("fxCv05"), c = cv && cv.getContext("2d");
   if (c && !matchMedia("(prefers-reduced-motion:reduce)").matches) {
     cv.width = innerWidth; cv.height = innerHeight;
-    var pts = Array.from({ length: 42 }, function(){
-      return { x: Math.random() * cv.width, y: cv.height * (0.45 + Math.random() * 0.6), vy: 0.7 + Math.random() * 1.4, vx: (Math.random() - 0.5) * 0.7, r: 1.5 + Math.random() * 3, ph: Math.random() * 6.28, blossom: Math.random() > 0.55 };
+    var pts = Array.from({ length: 56 }, function(){
+      return { x: Math.random() * cv.width, y: cv.height * (0.2 + Math.random() * 0.85), vy: 0.8 + Math.random() * 1.5, vx: (Math.random() - 0.5) * 0.7, r: 1.8 + Math.random() * 3.2, ph: Math.random() * 6.28, blossom: Math.random() > 0.55 };
     });
     function draw05(now) {
       if (done) return;

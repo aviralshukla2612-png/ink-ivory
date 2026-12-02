@@ -191,13 +191,9 @@ h2{font-size:42px;line-height:1.1;margin:4px 0}
   </svg>
 </button>
 <audio id="bgAudio" loop preload="auto"></audio>
-<div id="openFx04" style="position:fixed;inset:0;z-index:120;background:radial-gradient(ellipse at center,rgba(68,30,48,0.68),rgba(24,10,16,0.92));backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff6e3;transition:opacity .7s ease;overflow:hidden">
+<div id="openFx04" style="position:fixed;inset:0;z-index:120;background:radial-gradient(ellipse at center,rgba(59,23,40,0.92),rgba(18,7,12,0.98));backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff6e3;transition:opacity .7s ease;overflow:hidden">
   <canvas id="fxCv04" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
   <button id="skipFx04" type="button" style="position:absolute;top:18px;right:18px;z-index:5;background:rgba(36,16,26,0.65);color:#f9d58f;border:1px solid rgba(249,213,143,0.4);padding:6px 14px;border-radius:999px;font:600 12px 'Baloo 2',sans-serif;cursor:pointer">Skip opening</button>
-  <div style="position:relative;z-index:2;text-align:center;padding:0 24px;pointer-events:none">
-    <div id="fxNames04" class="sc" style="font-size:clamp(42px,10vw,64px);color:#fff8ec;text-shadow:0 6px 26px rgba(0,0,0,0.65)">Tara &amp; Kabir</div>
-    <p style="font:600 11px 'Baloo 2',sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#f4d48e;margin-top:8px">Unfolding Royal Courtyard Celebrations</p>
-  </div>
 </div>
 <div id="gate">
   <div class="plate sc" id="plate"></div>
@@ -713,8 +709,7 @@ window.addEventListener("scroll",revealVisible04,{passive:true});
 revealVisible04();
 
 // Signature festive fireworks & blossom opening intro before revealing palace doors
-const openFx04=$("#openFx04"),skipFx04=$("#skipFx04"),fxNames04=$("#fxNames04");
-if(fxNames04)fxNames04.textContent=`${C.bride} & ${C.groom}`;
+const openFx04=$("#openFx04"),skipFx04=$("#skipFx04");
 const isStudio04=urlParams.get("studio")==="1"||urlParams.get("skipOpening")==="true";
 if(isStudio04){
   if(openFx04)openFx04.style.display="none";
@@ -734,6 +729,7 @@ if(isStudio04){
     const cols=["#f9c4d2","#ffd875","#fff2d6","#e9a7b8","#9ad0b8"];
     const spawn=()=>{rockets.push({x:fcv.width*(0.2+Math.random()*0.6),y:fcv.height*0.92,vy:-(fcv.height*0.54+Math.random()*120),ty:fcv.height*(0.16+Math.random()*0.28),c:cols[Math.random()*cols.length|0]});};
     const boom=(x,y,c)=>{for(let i=0;i<30;i++){const a=i*(6.283/30)+Math.random()*0.2,spd=50+Math.random()*120;sparks.push({x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,life:1,c});}};
+    boom(fcv.width*0.28,fcv.height*0.28,"#ffd875");boom(fcv.width*0.72,fcv.height*0.24,"#f9c4d2");spawn();spawn();
     const loop=(now)=>{
       if(fxDone)return;
       const dt=Math.min(0.05,(now-last)/1000);last=now;

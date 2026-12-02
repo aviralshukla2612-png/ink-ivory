@@ -94,6 +94,7 @@ export function triggerLoveAndCrackersBlast() {
     scalar: 1.4,
     gravity: 0.8,
     ticks: 250,
+    zIndex: 100020,
   });
 
   // 2. Left Firecracker Cannon
@@ -107,6 +108,7 @@ export function triggerLoveAndCrackersBlast() {
       shapes: [heartShape, "circle"],
       scalar: 1.3,
       gravity: 0.9,
+      zIndex: 100020,
     });
   }, 180);
 
@@ -121,6 +123,7 @@ export function triggerLoveAndCrackersBlast() {
       shapes: [heartShape, roseShape],
       scalar: 1.3,
       gravity: 0.9,
+      zIndex: 100020,
     });
   }, 320);
 
@@ -135,6 +138,7 @@ export function triggerLoveAndCrackersBlast() {
       gravity: 0.6,
       scalar: 1.5,
       ticks: 350,
+      zIndex: 100020,
     });
   }, 600);
 }

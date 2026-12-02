@@ -35,9 +35,12 @@ export const RosePetals = ({ active = true, count = 28 }) => {
       '#F6D3D0', // Delicate petal pink
     ];
 
-    const petals = Array.from({ length: count }, () => ({
+    const petals = Array.from({ length: count }, (_, i) => ({
       x: Math.random() * width,
-      y: Math.random() * height - height,
+      y:
+        i < Math.ceil(count * 0.65)
+          ? Math.random() * height * 0.92
+          : Math.random() * -height * 0.6,
       size: 8 + Math.random() * 12,
       speedY: 0.8 + Math.random() * 1.4,
       speedX: (Math.random() - 0.5) * 0.7,
