@@ -1,11 +1,28 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Heart, Sparkles, CalendarHeart } from 'lucide-react';
 import { RosePetals } from '@/components/common/RosePetals';
+import { triggerLoveAndCrackersBlast } from './LoveFirecrackerBlast';
+
+const AUTO_RISING_DATE_HEARTS = [
+  { id: 'dh-1', left: '10%', size: 20, duration: 7.4, delay: 0.0, drift: 16 },
+  { id: 'dh-2', left: '25%', size: 16, duration: 8.6, delay: 0.8, drift: -20 },
+  { id: 'dh-3', left: '72%', size: 22, duration: 7.2, delay: 0.3, drift: 18 },
+  { id: 'dh-4', left: '86%', size: 18, duration: 8.2, delay: 1.2, drift: -15 },
+];
 
 export default function DatePlannerOpening({ recipientName = 'Riya', onOpen, onSkip }) {
+  useEffect(() => {
+    const t = setTimeout(() => {
+      try {
+        triggerLoveAndCrackersBlast();
+      } catch {}
+    }, 350);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -14,7 +31,32 @@ export default function DatePlannerOpening({ recipientName = 'Riya', onOpen, onS
       transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#FFF2ED] px-4 overflow-hidden select-none"
     >
+      {/* Signature Date Planner Animation: Rose Petals, Sparkle Love Blast & Auto-Rising Hearts */}
       <RosePetals count={26} />
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-[5]" aria-hidden="true">
+        {AUTO_RISING_DATE_HEARTS.map((h) => (
+          <motion.div
+            key={h.id}
+            initial={{ y: '108vh', x: 0, opacity: 0, scale: 0.7 }}
+            animate={{
+              y: ['108vh', '52vh', '-18vh'],
+              x: [0, h.drift, -h.drift * 0.5],
+              opacity: [0, 0.72, 0],
+              scale: [0.75, 1.0, 0.65],
+            }}
+            transition={{
+              duration: h.duration,
+              delay: h.delay,
+              repeat: Infinity,
+              ease: 'easeOut',
+            }}
+            style={{ left: h.left }}
+            className="absolute bottom-0 text-[#B51F3B]/55 drop-shadow-[0_4px_10px_rgba(181,31,59,0.22)]"
+          >
+            <Heart style={{ width: h.size, height: h.size }} className="fill-current" />
+          </motion.div>
+        ))}
+      </div>
 
       {/* Warm Ambient Romantic Radial Glows */}
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#F3D0C9]/45 via-transparent to-[#F9E4DE]/40" />

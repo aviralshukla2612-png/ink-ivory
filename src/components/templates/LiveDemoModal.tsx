@@ -208,20 +208,20 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
         className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative bg-[radial-gradient(ellipse_at_top,rgba(229,168,66,0.12)_0%,rgba(14,21,36,0.92)_45%,#060A11_100%)]"
       >
         {/* =========================================================================
-            STAGE 1: MOBILE VIEW FIRST (Centered Portrait Mobile Preview + Ambient Glow)
+            STAGE 1: MOBILE VIEW FIRST (Centered Portrait Preview on Desktop / Full-Screen on Mobile)
             ========================================================================= */}
         <section
           ref={phoneSectionRef}
-          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center px-3 py-4 sm:py-6"
+          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center p-0 sm:px-4 sm:py-5"
         >
-          {/* Ambient radial glow behind phone frame */}
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden">
+          {/* Ambient radial glow behind phone frame on desktop */}
+          <div className="pointer-events-none hidden sm:flex absolute inset-0 items-center justify-center overflow-hidden">
             <div className="w-[min(560px,95vw)] h-[min(560px,70vh)] bg-[#E5A842]/12 rounded-full blur-[130px]" />
           </div>
 
-          <div className="relative z-10 flex flex-col items-center w-full max-w-md">
-            {/* Realistic Smartphone Frame (responsive width, full unobscured mobile viewport) */}
-            <div className="relative w-[min(390px,calc(100vw-24px))] h-[min(760px,calc(100dvh-144px))] min-h-[480px] rounded-[36px] sm:rounded-[42px] border-[8px] sm:border-[10px] border-[#181F2C] shadow-[0_25px_70px_rgba(0,0,0,0.88),0_0_40px_rgba(229,168,66,0.16)] bg-[#091321] overflow-hidden flex flex-col">
+          <div className="relative z-10 flex flex-col items-center w-full sm:max-w-md">
+            {/* Responsive Smartphone Frame (full-screen on mobile, framed portrait on desktop) */}
+            <div className="relative w-full sm:w-[min(410px,92vw)] h-[calc(100dvh-64px)] sm:h-[min(780px,calc(100dvh-124px))] sm:min-h-[480px] rounded-none sm:rounded-[38px] border-0 sm:border-[8px] sm:border-[#181F2C] sm:shadow-[0_25px_70px_rgba(0,0,0,0.88),0_0_40px_rgba(229,168,66,0.16)] bg-[#091321] overflow-hidden flex flex-col">
               {/* Live Mobile Invitation Iframe */}
               <iframe
                 ref={phoneIframeRef}
@@ -231,66 +231,43 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
               />
             </div>
 
-            {/* Scroll Prompt Cue -> Smooth Scrolls to Laptop View Below */}
+            {/* Scroll Prompt Cue -> Smooth Scrolls to Full-Screen Laptop View Below */}
             <button
               type="button"
               onClick={() => scrollToSection('laptop')}
-              className="mt-3.5 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#131B2C]/90 hover:bg-[#1C2740] border border-[#E5A842]/35 text-xs font-medium text-[#F3DFB8] shadow-lg transition-all cursor-pointer group"
+              className="hidden sm:inline-flex mt-3.5 items-center gap-2 px-4 py-1.5 rounded-full bg-[#131B2C]/90 hover:bg-[#1C2740] border border-[#E5A842]/35 text-xs font-medium text-[#F3DFB8] shadow-lg transition-all cursor-pointer group"
             >
               <Laptop className="w-3.5 h-3.5 text-[#E5A842]" />
-              <span>Scroll down for Laptop View</span>
+              <span>Scroll down for Fullscreen Laptop View</span>
               <ChevronDown className="w-3.5 h-3.5 text-[#E5A842] group-hover:translate-y-0.5 transition-transform" />
             </button>
           </div>
         </section>
 
         {/* =========================================================================
-            STAGE 2: LAPTOP VIEW (Appears When Scrolling Down)
+            STAGE 2: TRUE FULL-SCREEN LAPTOP VIEW (Edge-to-Edge Full Viewport Below)
             ========================================================================= */}
         <section
           ref={laptopSectionRef}
-          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center px-3 sm:px-8 py-6 sm:py-8 border-t border-[#1F2B42]/70 bg-[radial-gradient(ellipse_at_center,rgba(229,168,66,0.08)_0%,#060A11_75%)]"
+          className="relative h-[calc(100dvh-64px)] min-h-[calc(100dvh-64px)] w-full p-0 m-0 bg-[#091321] overflow-hidden"
         >
-          <div className="w-full max-w-6xl flex flex-col items-center">
-            <div className="w-full flex items-center justify-between gap-2 mb-3 px-1">
-              <div className="flex items-center gap-2 text-xs text-[#CBD5E1]">
-                <Laptop className="w-4 h-4 text-[#E5A842]" />
-                <span className="font-medium tracking-wide">Widescreen Laptop View</span>
-              </div>
+          {/* Floating Back-to-Mobile Pill */}
+          <button
+            type="button"
+            onClick={() => scrollToSection('phone')}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0E1524]/85 hover:bg-[#1C2740] backdrop-blur-md border border-[#E5A842]/35 text-xs font-medium text-[#F3DFB8] shadow-lg transition-all cursor-pointer absolute bottom-4 left-4 z-20"
+          >
+            <ChevronUp className="w-3.5 h-3.5 text-[#E5A842]" />
+            <span>Back to Mobile View</span>
+          </button>
 
-              <button
-                type="button"
-                onClick={() => scrollToSection('phone')}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#131B2C] hover:bg-[#1C2740] border border-[#2B3A59] text-xs font-medium text-[#E2D5BE] transition-colors cursor-pointer"
-              >
-                <ChevronUp className="w-3.5 h-3.5 text-[#E5A842]" />
-                <span>Back to Mobile View</span>
-              </button>
-            </div>
-
-            {/* Widescreen Laptop Screen Mockup */}
-            <div className="relative w-full h-[min(78dvh,740px)] min-h-[420px] rounded-2xl border-[5px] sm:border-[6px] border-[#1C2536] shadow-[0_24px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(229,168,66,0.12)] bg-[#091321] overflow-hidden flex flex-col">
-              {/* Laptop Top Bezel with Camera */}
-              <div className="h-5 bg-[#1C2536] flex items-center justify-center px-4 shrink-0">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#0F172A]" />
-              </div>
-
-              {/* Live Widescreen Invitation Iframe */}
-              <iframe
-                ref={laptopIframeRef}
-                src={laptopDemoUrl}
-                title="Live Laptop Wedding Invitation Demo"
-                className="w-full h-full border-none bg-[#091321]"
-              />
-            </div>
-
-            {/* Bottom Interaction Hint */}
-            <div className="mt-2.5 text-[11px] text-[#94A3B8] font-manrope flex flex-wrap items-center justify-center gap-2 text-center">
-              <span>Scroll inside preview to explore all ceremonies</span>
-              <span className="hidden sm:inline">•</span>
-              <span className="hidden sm:inline">Use Header Phone / Laptop to switch views</span>
-            </div>
-          </div>
+          {/* Full-Bleed Widescreen Invitation Iframe */}
+          <iframe
+            ref={laptopIframeRef}
+            src={laptopDemoUrl}
+            title="Live Fullscreen Laptop Wedding Invitation Demo"
+            className="w-full h-full border-none bg-[#091321] block"
+          />
         </section>
       </main>
     </div>,

@@ -4,6 +4,8 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Sparkles, Gift, Heart } from 'lucide-react';
 import { GoldenParticles } from '@/components/common/GoldenParticles';
+import { FloatingBalloons } from '@/components/common/FloatingBalloons';
+import { BirthdayConfetti } from '@/components/common/BirthdayConfetti';
 
 export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
   return (
@@ -14,7 +16,10 @@ export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
       transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#FFF3EE] px-4 overflow-hidden select-none"
     >
+      {/* Signature Birthday Animation: Auto-rising Balloons, Confetti Celebration & Golden Shimmer */}
       <GoldenParticles />
+      <FloatingBalloons count={12} />
+      <BirthdayConfetti active={true} />
 
       {/* Subtle radial ambient blush glows */}
       <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#F4CFCA]/40 via-transparent to-[#F9E3DE]/30" />
@@ -24,7 +29,7 @@ export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
       {/* Skip Button */}
       <button
         onClick={onSkip}
-        className="absolute top-6 right-6 text-[11px] font-sans uppercase tracking-[0.22em] text-[#681C2C]/70 hover:text-[#681C2C] px-3.5 py-1.5 rounded-full border border-[#681C2C]/15 hover:border-[#681C2C]/40 bg-white/40 backdrop-blur-md transition-all duration-300 z-20 cursor-pointer"
+        className="absolute top-6 right-6 text-[11px] font-sans uppercase tracking-[0.22em] text-[#681C2C]/70 hover:text-[#681C2C] px-3.5 py-1.5 rounded-full border border-[#681C2C]/15 hover:border-[#681C2C]/40 bg-white/40 backdrop-blur-md transition-all duration-300 z-30 cursor-pointer"
       >
         Skip Opening
       </button>
@@ -34,7 +39,7 @@ export function BirthdayOpening({ recipientName = 'Ananya', onOpen, onSkip }) {
         initial={{ y: 24, opacity: 0, scale: 0.96 }}
         animate={{ y: 0, opacity: 1, scale: 1 }}
         transition={{ delay: 0.25, duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 max-w-md w-full bg-[#FFFCF9]/90 backdrop-blur-xl border border-[#E9CFA9]/60 rounded-3xl p-8 sm:p-10 shadow-[0_20px_60px_-15px_rgba(104,28,44,0.12)] text-center flex flex-col items-center"
+        className="relative z-20 max-w-md w-full bg-[#FFFCF9]/90 backdrop-blur-xl border border-[#E9CFA9]/60 rounded-3xl p-8 sm:p-10 shadow-[0_20px_60px_-15px_rgba(104,28,44,0.12)] text-center flex flex-col items-center"
       >
         {/* Top Gold Ornament */}
         <div className="flex items-center justify-center gap-2 mb-6">

@@ -703,6 +703,19 @@ const revealVisible04=()=>{const vh=window.innerHeight||800;document.querySelect
 document.querySelectorAll(".rv").forEach(el=>io.observe(el));
 window.addEventListener("scroll",revealVisible04,{passive:true});
 revealVisible04();
+
+// Signature opening blossom & sparkle shower on gate screen
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  const g=$("#gate");
+  if(g && !g.classList.contains("open")){
+    burst(14);
+    const gatePetalTimer=setInterval(()=>{
+      if(!$("#gate") || $("#gate").classList.contains("open")){clearInterval(gatePetalTimer);return;}
+      petal();
+      if(Math.random()>0.45) setTimeout(petal,220);
+    },1100);
+  }
+}
 </script>
 </body>
 </html>

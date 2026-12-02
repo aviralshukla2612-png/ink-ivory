@@ -1,11 +1,28 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Heart, Sparkles, MailOpen } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { RosePetals } from '@/components/common/RosePetals';
+import { HeartParticles } from '@/components/common/HeartParticles';
+
+const AUTO_RISING_HEARTS = [
+  { id: 'vh-1', left: '8%', size: 22, duration: 7.5, delay: 0.0, drift: 18 },
+  { id: 'vh-2', left: '20%', size: 16, duration: 8.8, delay: 0.7, drift: -22 },
+  { id: 'vh-3', left: '34%', size: 26, duration: 7.0, delay: 1.4, drift: 16 },
+  { id: 'vh-4', left: '66%', size: 20, duration: 8.2, delay: 0.4, drift: -18 },
+  { id: 'vh-5', left: '78%', size: 28, duration: 7.4, delay: 1.1, drift: 22 },
+  { id: 'vh-6', left: '90%', size: 18, duration: 8.6, delay: 1.8, drift: -16 },
+];
 
 export const OpeningExperience = ({ onOpen, onSkip, recipientName = "Riya" }) => {
   const [isOpening, setIsOpening] = useState(false);
+  const [burstOnLoad, setBurstOnLoad] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setBurstOnLoad(true), 220);
+    return () => clearTimeout(t);
+  }, []);
 
   const handleStart = () => {
     setIsOpening(true);
@@ -22,6 +39,33 @@ export const OpeningExperience = ({ onOpen, onSkip, recipientName = "Riya" }) =>
       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-b from-[#FFF4F0] via-[#FBE7E3] to-[#F6D3D0] p-4 overflow-hidden select-none"
     >
+      {/* Signature Valentine Animation: Falling Rose Petals, Initial Heart Burst & Auto-Rising Glowing Hearts */}
+      <RosePetals active count={24} />
+      <HeartParticles trigger={burstOnLoad} />
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-[4]" aria-hidden="true">
+        {AUTO_RISING_HEARTS.map((h) => (
+          <motion.div
+            key={h.id}
+            initial={{ y: '108vh', x: 0, opacity: 0, scale: 0.7 }}
+            animate={{
+              y: ['108vh', '50vh', '-18vh'],
+              x: [0, h.drift, -h.drift * 0.5],
+              opacity: [0, 0.78, 0],
+              scale: [0.75, 1.05, 0.65],
+            }}
+            transition={{
+              duration: h.duration,
+              delay: h.delay,
+              repeat: Infinity,
+              ease: 'easeOut',
+            }}
+            style={{ left: h.left }}
+            className="absolute bottom-0 text-[#B51F3B]/65 drop-shadow-[0_4px_12px_rgba(181,31,59,0.28)]"
+          >
+            <Heart style={{ width: h.size, height: h.size }} className="fill-current" />
+          </motion.div>
+        ))}
+      </div>
       {/* Decorative ambient glowing circles */}
       <div className="absolute w-[500px] h-[500px] rounded-full bg-gradient-to-tr from-[#E9A7A9]/30 to-[#F6D3D0]/20 blur-3xl pointer-events-none -top-20 -left-20" />
       <div className="absolute w-[500px] h-[500px] rounded-full bg-gradient-to-bl from-[#B51F3B]/10 to-transparent blur-3xl pointer-events-none -bottom-20 -right-20" />

@@ -1,16 +1,73 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Sparkles } from 'lucide-react';
 import { useSlider } from '@/context/SliderContext';
 
+export const SKY_LANTERN_KEYFRAMES = `
+  @keyframes skyLanternFloat {
+    0% {
+      transform: translate3d(0, 0, 0) scale(0.95);
+      opacity: 0;
+    }
+    8% {
+      opacity: 0.96;
+    }
+    25% {
+      transform: translate3d(var(--sway-x), -28vh, 0) scale(0.88) rotate(3deg);
+      opacity: 1;
+    }
+    50% {
+      transform: translate3d(calc(var(--sway-x) * -0.6), -58vh, 0) scale(0.75) rotate(-3deg);
+      opacity: 0.95;
+    }
+    75% {
+      transform: translate3d(var(--sway-x), -88vh, 0) scale(0.6) rotate(2deg);
+      opacity: 0.85;
+    }
+    100% {
+      transform: translate3d(calc(var(--sway-x) * -0.3), -125vh, 0) scale(0.35) rotate(-1deg);
+      opacity: 0;
+    }
+  }
+`;
+
+export function SkyLanternGraphic({ gradientId }) {
+  return (
+    <svg viewBox="0 0 40 52" className="w-full h-full drop-shadow-[0_0_20px_rgba(255,190,80,0.95)]">
+      <defs>
+        <radialGradient id={gradientId} cx="50%" cy="65%" r="65%">
+          <stop offset="0%" stopColor="#FFFEE8" />
+          <stop offset="35%" stopColor="#FFC872" />
+          <stop offset="80%" stopColor="#D98A2C" />
+          <stop offset="100%" stopColor="#8C4A11" />
+        </radialGradient>
+      </defs>
+
+      <path
+        d="M 6 12 C 4 28, 6 42, 10 46 L 30 46 C 34 42, 36 28, 34 12 C 34 6, 26 4, 20 4 C 14 4, 6 6, 6 12 Z"
+        fill={`url(#${gradientId})`}
+        stroke="#E7CEA0"
+        strokeWidth="0.8"
+      />
+      <ellipse cx="20" cy="8" rx="13" ry="3" fill="#FFE8B0" fillOpacity="0.7" stroke="#D6B477" strokeWidth="0.8" />
+      <path d="M 12 8 Q 10 26 14 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
+      <path d="M 20 5 L 20 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
+      <path d="M 28 8 Q 30 26 26 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
+      <ellipse cx="20" cy="46" rx="10" ry="2.5" fill="#5E3106" stroke="#D6B477" strokeWidth="0.8" />
+      <circle cx="20" cy="38" r="4.5" fill="#FFFEE0" />
+      <circle cx="20" cy="38" r="7" fill="#FFC872" fillOpacity="0.7" />
+    </svg>
+  );
+}
+
 /**
  * WishLanterns Component
  * "Release a Wish Lantern" Interaction:
- * - Clickable floating resting lantern in bottom-right corner (matching user's screenshot).
- * - Clicking the lantern or the "Release a Wish Lantern" button sends lanterns floating upwards
- *   into the night sky with glowing flame, realistic wind sway, and fading into the stars.
+ * - Automatically releases gentle ambient lanterns when viewing ClosingSection.
+ * - Clickable floating resting lantern in bottom-right corner.
+ * - Clicking the lantern or the "Release a Wish Lantern" button sends lanterns floating upwards.
  * - Portaled to document.body to escape any slide transform or overflow clipping.
  */
 export const WishLanterns = () => {
@@ -19,63 +76,84 @@ export const WishLanterns = () => {
   const [isLanternResting, setIsLanternResting] = useState(true);
   const [mounted, setMounted] = useState(false);
   const { currentSlide, totalSlides } = useSlider();
+  const autoTimersRef = useRef([]);
 
   const isClosingSlide = currentSlide === totalSlides - 1 || currentSlide === 10;
 
   useEffect(() => {
     setMounted(true);
+    return () => {
+      autoTimersRef.current.forEach(clearTimeout);
+    };
   }, []);
+
+  const spawnLantern = useCallback((config = {}) => {
+    const id = Date.now() + Math.random();
+    const lantern = {
+      id,
+      startX: config.startX ?? (15 + Math.random() * 70),
+      size: config.size ?? (42 + Math.random() * 18),
+      duration: config.duration ?? (8.5 + Math.random() * 3),
+      swayAmount: config.swayAmount ?? ((Math.random() > 0.5 ? 1 : -1) * (16 + Math.random() * 18)),
+    };
+    setFlyingLanterns((prev) => [...prev.slice(-14), lantern]);
+    const t = setTimeout(() => {
+      setFlyingLanterns((prev) => prev.filter((l) => l.id !== id));
+    }, 12500);
+    autoTimersRef.current.push(t);
+  }, []);
+
+  // Automatically release lanterns while viewing ClosingSection
+  useEffect(() => {
+    if (!isClosingSlide || !mounted) return;
+    const starterOffsets = [0, 650, 1400];
+    const startXs = [20, 74, 46];
+    const starterTimers = starterOffsets.map((delay, i) =>
+      setTimeout(() => spawnLantern({ startX: startXs[i], size: 46 + i * 4 }), delay)
+    );
+    const interval = setInterval(() => {
+      spawnLantern();
+    }, 3000);
+
+    return () => {
+      starterTimers.forEach(clearTimeout);
+      clearInterval(interval);
+    };
+  }, [isClosingSlide, mounted, spawnLantern]);
 
   // Launch a single lantern directly from the bottom-right corner where user clicked
   const launchFromCorner = () => {
-    const id = Date.now() + Math.random();
-    const newLantern = {
-      id,
-      startX: 84 + Math.random() * 8, // near bottom-right ~84-92%
+    spawnLantern({
+      startX: 84 + Math.random() * 8,
       size: 54,
       duration: 9 + Math.random() * 2,
       swayAmount: 30 + Math.random() * 15,
-    };
+    });
 
-    // Temporarily hide resting lantern then fade a new one in
     setIsLanternResting(false);
     setTimeout(() => {
       setIsLanternResting(true);
     }, 1500);
 
-    setFlyingLanterns((prev) => [...prev, newLantern]);
-    setToastMessage('✨ Your glowing wish lantern is rising into the night sky for Aarav & Riya!');
-
-    setTimeout(() => {
-      setToastMessage('');
-    }, 4500);
-
-    setTimeout(() => {
-      setFlyingLanterns((prev) => prev.filter((l) => l.id !== id));
-    }, 12000);
+    setToastMessage('✨ Your glowing wish lantern is rising into the night sky!');
+    setTimeout(() => setToastMessage(''), 4500);
   };
 
   // Launch a cluster of 5 lanterns from the central button across the sky
   const launchCluster = () => {
-    const now = Date.now();
-    const cluster = [
-      { id: now + 1, startX: 22 + Math.random() * 6, size: 48, duration: 9.5, swayAmount: -25 },
-      { id: now + 2, startX: 36 + Math.random() * 6, size: 54, duration: 10.5, swayAmount: 20 },
-      { id: now + 3, startX: 50 + Math.random() * 5, size: 60, duration: 11, swayAmount: -22 },
-      { id: now + 4, startX: 64 + Math.random() * 6, size: 52, duration: 10, swayAmount: 25 },
-      { id: now + 5, startX: 78 + Math.random() * 6, size: 46, duration: 9, swayAmount: -18 },
+    const presets = [
+      { startX: 22 + Math.random() * 6, size: 48, duration: 9.5, swayAmount: -25 },
+      { startX: 36 + Math.random() * 6, size: 54, duration: 10.5, swayAmount: 20 },
+      { startX: 50 + Math.random() * 5, size: 60, duration: 11, swayAmount: -22 },
+      { startX: 64 + Math.random() * 6, size: 52, duration: 10, swayAmount: 25 },
+      { startX: 78 + Math.random() * 6, size: 46, duration: 9, swayAmount: -18 },
     ];
+    presets.forEach((p, idx) => {
+      setTimeout(() => spawnLantern(p), idx * 140);
+    });
 
-    setFlyingLanterns((prev) => [...prev, ...cluster]);
     setToastMessage('🏮 Your sacred blessings have been released into the midnight sky!');
-
-    setTimeout(() => {
-      setToastMessage('');
-    }, 4500);
-
-    setTimeout(() => {
-      setFlyingLanterns((prev) => prev.filter((l) => !cluster.some((c) => c.id === l.id)));
-    }, 13000);
+    setTimeout(() => setToastMessage(''), 4500);
   };
 
   return (
@@ -105,35 +183,7 @@ export const WishLanterns = () => {
       {mounted &&
         createPortal(
           <>
-            {/* Standard Global Keyframes for Sky Lantern Ascent */}
-            <style
-              dangerouslySetInnerHTML={{
-                __html: `
-                  @keyframes skyLanternFloat {
-                    0% {
-                      transform: translate3d(0, 0, 0) scale(0.95);
-                      opacity: 0.95;
-                    }
-                    25% {
-                      transform: translate3d(var(--sway-x), -28vh, 0) scale(0.88) rotate(3deg);
-                      opacity: 1;
-                    }
-                    50% {
-                      transform: translate3d(calc(var(--sway-x) * -0.6), -58vh, 0) scale(0.75) rotate(-3deg);
-                      opacity: 0.95;
-                    }
-                    75% {
-                      transform: translate3d(var(--sway-x), -88vh, 0) scale(0.6) rotate(2deg);
-                      opacity: 0.85;
-                    }
-                    100% {
-                      transform: translate3d(calc(var(--sway-x) * -0.3), -125vh, 0) scale(0.35) rotate(-1deg);
-                      opacity: 0;
-                    }
-                  }
-                `,
-              }}
-            />
+            <style dangerouslySetInnerHTML={{ __html: SKY_LANTERN_KEYFRAMES }} />
 
             {/* Resting Corner Lantern (only shown on the closing slide) */}
             {isClosingSlide && (
@@ -145,38 +195,10 @@ export const WishLanterns = () => {
                   }`}
                   title="Click to release a wish lantern into the sky"
                 >
-                  {/* Subtle Hover Pulse Aura */}
                   <div className="absolute inset-0 bg-[#FFB732]/35 rounded-full blur-xl scale-125 group-hover:scale-150 group-hover:bg-[#FFB732]/55 transition-all duration-500 animate-pulse" />
-
-                  {/* Lantern SVG Illustration */}
                   <div className="relative w-12 h-16 sm:w-14 sm:h-20 transition-transform duration-300 group-hover:-translate-y-2 group-hover:scale-105">
-                    <svg viewBox="0 0 40 52" className="w-full h-full drop-shadow-[0_0_20px_rgba(255,190,80,0.95)]">
-                      <defs>
-                        <radialGradient id="cornerLanternGlow" cx="50%" cy="65%" r="65%">
-                          <stop offset="0%" stopColor="#FFFEE8" />
-                          <stop offset="35%" stopColor="#FFC872" />
-                          <stop offset="80%" stopColor="#D98A2C" />
-                          <stop offset="100%" stopColor="#8C4A11" />
-                        </radialGradient>
-                      </defs>
-
-                      <path
-                        d="M 6 12 C 4 28, 6 42, 10 46 L 30 46 C 34 42, 36 28, 34 12 C 34 6, 26 4, 20 4 C 14 4, 6 6, 6 12 Z"
-                        fill="url(#cornerLanternGlow)"
-                        stroke="#E7CEA0"
-                        strokeWidth="0.8"
-                      />
-                      <ellipse cx="20" cy="8" rx="13" ry="3" fill="#FFE8B0" fillOpacity="0.7" stroke="#D6B477" strokeWidth="0.8" />
-                      <path d="M 12 8 Q 10 26 14 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                      <path d="M 20 5 L 20 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                      <path d="M 28 8 Q 30 26 26 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                      <ellipse cx="20" cy="46" rx="10" ry="2.5" fill="#5E3106" stroke="#D6B477" strokeWidth="0.8" />
-                      <circle cx="20" cy="38" r="4.5" fill="#FFFEE0" className="animate-ping" style={{ animationDuration: '2s' }} />
-                      <circle cx="20" cy="38" r="6" fill="#FFC872" fillOpacity="0.8" />
-                    </svg>
+                    <SkyLanternGraphic gradientId="cornerLanternGlow" />
                   </div>
-
-                  {/* Floating Hint Tag */}
                   <span className="absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap text-[9px] font-manrope font-semibold tracking-wider text-[#E7CEA0] opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-[#091321]/90 px-2.5 py-0.5 rounded-full border border-[#D6B477]/40 shadow-sm pointer-events-none">
                     Click to release 🏮
                   </span>
@@ -202,29 +224,7 @@ export const WishLanterns = () => {
                   >
                     <div className="relative w-full h-full">
                       <div className="absolute inset-0 bg-[#FFB732]/45 rounded-full blur-xl scale-150 animate-pulse" />
-                      <svg viewBox="0 0 40 52" className="w-full h-full drop-shadow-[0_0_18px_rgba(255,200,90,0.95)]">
-                        <defs>
-                          <radialGradient id={`skyGlow-${l.id}`} cx="50%" cy="65%" r="65%">
-                            <stop offset="0%" stopColor="#FFFEE8" />
-                            <stop offset="35%" stopColor="#FFC872" />
-                            <stop offset="85%" stopColor="#D98A2C" />
-                            <stop offset="100%" stopColor="#8C4A11" />
-                          </radialGradient>
-                        </defs>
-                        <path
-                          d="M 6 12 C 4 28, 6 42, 10 46 L 30 46 C 34 42, 36 28, 34 12 C 34 6, 26 4, 20 4 C 14 4, 6 6, 6 12 Z"
-                          fill={`url(#skyGlow-${l.id})`}
-                          stroke="#E7CEA0"
-                          strokeWidth="0.8"
-                        />
-                        <ellipse cx="20" cy="8" rx="13" ry="3" fill="#FFE8B0" fillOpacity="0.7" stroke="#D6B477" strokeWidth="0.8" />
-                        <path d="M 12 8 Q 10 26 14 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                        <path d="M 20 5 L 20 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                        <path d="M 28 8 Q 30 26 26 46" stroke="#8C4A11" strokeWidth="0.6" strokeOpacity="0.7" fill="none" />
-                        <ellipse cx="20" cy="46" rx="10" ry="2.5" fill="#5E3106" stroke="#D6B477" strokeWidth="0.8" />
-                        <circle cx="20" cy="38" r="4.5" fill="#FFFEE0" />
-                        <circle cx="20" cy="38" r="7" fill="#FFC872" fillOpacity="0.7" />
-                      </svg>
+                      <SkyLanternGraphic gradientId={`skyGlow-${l.id}`} />
                     </div>
                   </div>
                 ))}

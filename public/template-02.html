@@ -946,9 +946,21 @@ function runIntro(){
     let W=innerWidth,H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';c.setTransform(dpr,0,0,dpr,0,0);
     const rd=Math.random;
     const sp=Array.from({length:70},()=>({x:rd()*W,y:rd()*H,r:.6+rd()*1.5,v:.12+rd()*.35,dx:(rd()-.5)*.25,ph:rd()*6.28}));
+    const introDiyas=Array.from({length:7},(_,i)=>({x:W*((i+0.5)/7)+(rd()-.5)*40,y:H*(.62+rd()*.22),v:.25+rd()*.32,s:.72+rd()*.38,ph:rd()*6.28}));
     if(!$('#intro .fp')){const r=rng(12),cols=['#f2b84b','#f6e3b0','#f08a14','#ffd36b'];for(let i=0;i<16;i++){const d=document.createElement('i');d.className='fp';d.style.left=(r()*100)+'%';d.style.background=cols[i%4];d.style.animationDuration=(9+r()*8)+'s';d.style.animationDelay=(-r()*14)+'s';d.style.opacity=.55;ld.appendChild(d)}}
     const t0=performance.now(),DUR=reduced?1.5:6.2;let opened=false,stat=0,started=false;
     const STAT=[[0,'Laying the rangoli'],[28,'Stringing the marigolds'],[58,'Lighting the diyas'],[88,'Almost ready']];
+    function drawIntroDiya(d,t){
+      const yy=d.y+Math.sin(t*1.4+d.ph)*4,fl=.85+Math.sin(t*8+d.ph*2)*.15;
+      c.save();c.translate(d.x,yy);c.scale(d.s,d.s);
+      const gl=c.createRadialGradient(0,-12,2,0,-12,42);gl.addColorStop(0,`rgba(255,195,80,${.48*fl})`);gl.addColorStop(1,'rgba(255,170,40,0)');c.fillStyle=gl;c.fillRect(-52,-62,104,96);
+      c.fillStyle='#ffffff14';c.beginPath();c.ellipse(0,11,22,4,0,0,6.28);c.fill();
+      c.fillStyle='#b8651f';c.beginPath();c.moveTo(-15,0);c.quadraticCurveTo(0,16,15,0);c.quadraticCurveTo(0,5,-15,0);c.fill();
+      c.fillStyle='#e8913a';c.beginPath();c.ellipse(0,0,15,4,0,0,6.28);c.fill();
+      c.fillStyle='#ffd86a';c.beginPath();c.moveTo(0,1);c.quadraticCurveTo(-7,-11*fl,0,-23*fl);c.quadraticCurveTo(7,-11*fl,0,1);c.fill();
+      c.fillStyle='#fff6cf';c.beginPath();c.ellipse(0,-7,2.2,5*fl,0,0,6.28);c.fill();
+      c.restore();
+    }
     function open(){
       if(opened)return;opened=true;intro.classList.add('open');
       setTimeout(()=>{document.body.classList.add('ready');if(window.armReveal)armReveal()},550);
@@ -970,8 +982,11 @@ function runIntro(){
       if(t>3.4)$('#iMono').classList.add('on');
       if(t>3.5)$('#halo').classList.add('on');
       if(t>=DUR&&!ld.classList.contains('btn'))ld.classList.add('btn');
+      if(!reduced){
+        for(const d of introDiyas){d.x+=d.v;if(d.x>W+48)d.x=-48;drawIntroDiya(d,t);}
+      }
       for(const q of sp){q.y-=q.v;q.x+=q.dx;if(q.y<-6){q.y=H+6;q.x=rd()*W}
-        const a=.15+.5*(.5+.5*Math.sin(t*2+q.ph));c.fillStyle=`rgba(247,215,130,${a})`;c.beginPath();c.arc(q.x,q.y,q.r,0,6.2832);c.fill()}
+        const a=.18+.52*(.5+.5*Math.sin(t*2+q.ph));c.fillStyle=`rgba(247,215,130,${a})`;c.beginPath();c.arc(q.x,q.y,q.r,0,6.2832);c.fill()}
       introRAF=requestAnimationFrame(frame);
     }
     cancelAnimationFrame(introRAF);introRAF=requestAnimationFrame(frame);
@@ -1007,6 +1022,11 @@ function setupBless(){
     if(riverOn)riverRAF=requestAnimationFrame(frame);
   }
   new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){if(!riverOn){riverOn=true;riverRAF=requestAnimationFrame(frame)}}else{riverOn=false;cancelAnimationFrame(riverRAF)}}),{threshold:.1}).observe($('#s-bless'));
+  setInterval(()=>{
+    if(!riverOn)return;
+    const d=mk(-45);d.y=H*(.38+Math.random()*.42);d.s=1.45+Math.random()*.35;d.born=performance.now();
+    diyas.push(d);if(diyas.length>18)diyas.shift();
+  },4200);
   const msgs=['Thank you. Your diya is floating down the river.','May your blessings light their way.','Another light for Arjun & Sia.','Their path is brighter with you.'];
   $('#lightBtn').addEventListener('click',e=>{
     const d=mk(-50);d.y=H*(.4+Math.random()*.4);d.s=1.7;d.born=performance.now();diyas.push(d);if(diyas.length>22)diyas.shift();

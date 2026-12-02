@@ -297,10 +297,11 @@ footer p.big{font:italic 1.6rem var(--serif);color:var(--gold2);margin-bottom:20
 
 <!-- ================= PRELOADER ================= -->
 <div id="loader" role="status">
-  <svg id="lm" viewBox="-60 -60 120 120" aria-hidden="true"></svg>
-  <div class="lname" id="lName">Karthik &amp; Meenakshi</div>
-  <p><span class="ta" style="color:var(--gold2);font-size:1.3rem">வணக்கம்</span><br>Preparing your South Indian temple wedding invitation</p>
-  <div class="lbar"><i></i></div>
+  <canvas id="loaderCv" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+  <svg id="lm" viewBox="-60 -60 120 120" aria-hidden="true" style="position:relative;z-index:2"></svg>
+  <div class="lname" id="lName" style="position:relative;z-index:2">Karthik &amp; Meenakshi</div>
+  <p style="position:relative;z-index:2"><span class="ta" style="color:var(--gold2);font-size:1.3rem">வணக்கம்</span><br>Preparing your South Indian temple wedding invitation</p>
+  <div class="lbar" style="position:relative;z-index:2"><i></i></div>
 </div>
 
 <!-- ================= GRAND SOUTH INDIAN TEMPLE MANDAPAM DOORS ================= -->
@@ -706,13 +707,67 @@ populateData();
   }
   $("lm").innerHTML = s;
 
+  let loaderRAF = 0;
+  const lcv = $("loaderCv");
+  if (lcv) {
+    const lctx = lcv.getContext("2d");
+    const resizeLCv = () => { lcv.width = innerWidth; lcv.height = innerHeight; };
+    resizeLCv();
+    const sparks = Array.from({ length: 34 }, () => ({
+      x: Math.random() * innerWidth,
+      y: innerHeight * (0.4 + Math.random() * 0.7),
+      vy: 0.55 + Math.random() * 1.15,
+      vx: (Math.random() - 0.5) * 0.4,
+      r: 1.4 + Math.random() * 2.6,
+      ph: Math.random() * 6.28,
+      gold: Math.random() > 0.35
+    }));
+    const blossoms = Array.from({ length: 18 }, () => ({
+      x: Math.random() * innerWidth,
+      y: -Math.random() * innerHeight,
+      vy: 0.7 + Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.6,
+      rot: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 0.04,
+      sz: 4 + Math.random() * 4.5,
+      col: Math.random() > 0.4 ? "#fff8e8" : "#f4a21e"
+    }));
+    const drawLoaderFx = (now) => {
+      const l = $("loader");
+      if (!l || l.classList.contains("hide")) return;
+      const t = now / 1000, W = lcv.width, H = lcv.height;
+      lctx.clearRect(0, 0, W, H);
+      for (const p of sparks) {
+        p.y -= p.vy;
+        p.x += p.vx + Math.sin(t * 2 + p.ph) * 0.35;
+        if (p.y < -20) { p.y = H + 20; p.x = Math.random() * W; }
+        const al = 0.4 + 0.5 * Math.sin(t * 4 + p.ph);
+        lctx.fillStyle = p.gold ? `rgba(255,214,102,${Math.max(0.1, al)})` : `rgba(255,158,64,${Math.max(0.1, al)})`;
+        lctx.beginPath(); lctx.arc(p.x, p.y, p.r, 0, 6.283); lctx.fill();
+      }
+      for (const b of blossoms) {
+        b.y += b.vy; b.x += b.vx; b.rot += b.vr;
+        if (b.y > H + 20) { b.y = -20; b.x = Math.random() * W; }
+        lctx.save(); lctx.translate(b.x, b.y); lctx.rotate(b.rot);
+        lctx.fillStyle = b.col; lctx.globalAlpha = 0.75;
+        lctx.beginPath(); lctx.ellipse(0, 0, b.sz, b.sz * 0.55, 0, 0, 6.283); lctx.fill();
+        lctx.restore();
+      }
+      loaderRAF = requestAnimationFrame(drawLoaderFx);
+    };
+    loaderRAF = requestAnimationFrame(drawLoaderFx);
+  }
+
   function hideLoader() {
+    cancelAnimationFrame(loaderRAF);
     const l = $("loader");
     if (l) l.classList.add("hide");
   }
   const isDemo = urlParams.get('mode') === 'demo' || urlParams.get('view') === 'phone';
-  if (isDemo || urlParams.get('skipOpening') === 'true') {
+  if (urlParams.get('skipOpening') === 'true') {
     setTimeout(hideLoader, 200);
+  } else if (isDemo) {
+    setTimeout(hideLoader, 1600);
   } else {
     window.addEventListener("load", () => {
       setTimeout(hideLoader, Math.max(0, 1400 - (performance.now() - t0)));

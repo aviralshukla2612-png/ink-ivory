@@ -73,7 +73,7 @@ nav a:hover{color:var(--ink)}
 .end h2{font-size:56px;color:#fff3cf}
 
 /* fx */
-.petal{position:fixed;top:-20px;z-index:60;width:12px;height:16px;border-radius:70% 0 70% 0;pointer-events:none;animation:fall linear forwards}
+.petal{position:fixed;top:-20px;z-index:110;width:12px;height:16px;border-radius:70% 0 70% 0;pointer-events:none;animation:fall linear forwards}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(540deg)}}
 #music{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:70;width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);background:var(--card);color:var(--ink);font-size:20px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.2);display:flex;align-items:center;justify-content:center;transition:transform .2s}
 #music:hover{transform:scale(1.08)}
@@ -702,10 +702,11 @@ function petals(n) {
 }
 
 document.getElementById("shower").onclick = function(){ petals(50); };
+// Signature continuous floral petal shower (works both on envelope gate and inside invite)
+petals(14);
 setInterval(function(){
-  if (!gate.classList.contains("open")) return;
-  petals(2);
-}, 2500);
+  petals(gate.classList.contains("open") ? 2 : 3);
+}, 1800);
 
 // 4. Live Muhurtham Countdown
 function tick() {

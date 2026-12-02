@@ -1,14 +1,25 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
+import Image from 'next/image';
+import { SKY_LANTERN_KEYFRAMES, SkyLanternGraphic } from '../effects/WishLanterns';
+
+const AUTO_LOADING_LANTERNS = [
+  { id: 'pl-1', left: 10, bottom: 2, size: 40, duration: 5.5, delay: 0.0, sway: 20 },
+  { id: 'pl-2', left: 24, bottom: -6, size: 48, duration: 6.2, delay: 0.25, sway: -24 },
+  { id: 'pl-3', left: 76, bottom: -4, size: 52, duration: 5.8, delay: 0.15, sway: 22 },
+  { id: 'pl-4', left: 88, bottom: 4, size: 38, duration: 5.4, delay: 0.45, sway: -18 },
+  { id: 'pl-5', left: 42, bottom: -10, size: 44, duration: 6.0, delay: 0.75, sway: 16 },
+  { id: 'pl-6', left: 60, bottom: -8, size: 56, duration: 6.4, delay: 1.05, sway: -22 },
+  { id: 'pl-7', left: 16, bottom: -12, size: 46, duration: 5.6, delay: 1.4, sway: 26 },
+  { id: 'pl-8', left: 82, bottom: -10, size: 42, duration: 5.9, delay: 1.75, sway: -20 },
+];
 
 /**
  * Section 01: Preloader
- * - Pure luxury deep midnight navy with golden stardust gradient (NO background image)
- * - Preloads critical gate & intro assets
- * - Animated sacred gold lotus bloom
- * - Circular gold progress counter
- * - Reliable skip functionality with full timer cleanup
+ * - Midnight Udaipur lake palace evening scene with auto-releasing sky wish lanterns
+ * - Preloads critical gate, intro, and closing assets
+ * - Animated sacred gold lotus bloom & circular progress counter
  */
 export const Preloader = ({ onComplete }) => {
   const [progress, setProgress] = useState(0);
@@ -22,10 +33,10 @@ export const Preloader = ({ onComplete }) => {
   useEffect(() => {
     let isCancelled = false;
 
-    // 1. Preload entrance assets in the background
     const criticalAssets = [
       '/02_grand_entrance_closed_gate.png',
       '/04_welcome_intro.png',
+      '/15_closing_thank_you.png',
     ];
 
     criticalAssets.forEach((src) => {
@@ -35,8 +46,7 @@ export const Preloader = ({ onComplete }) => {
       }
     });
 
-    // 2. Smooth progress increment
-    const duration = 1800; // 1.8s
+    const duration = 3000;
     const startTime = performance.now();
 
     const updateProgress = () => {
@@ -48,21 +58,17 @@ export const Preloader = ({ onComplete }) => {
       if (current < 100) {
         requestAnimationFrame(updateProgress);
       } else {
-        const timeoutA = setTimeout(() => {
+        setTimeout(() => {
           if (isCancelled) return;
           setIsFadingOut(true);
 
-          const timeoutB = setTimeout(() => {
+          setTimeout(() => {
             if (isCancelled) return;
             if (typeof onCompleteRef.current === 'function') {
               onCompleteRef.current();
             }
           }, 500);
-
-          return () => clearTimeout(timeoutB);
-        }, 200);
-
-        return () => clearTimeout(timeoutA);
+        }, 250);
       }
     };
 
@@ -85,13 +91,54 @@ export const Preloader = ({ onComplete }) => {
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#091321] transition-opacity duration-600 select-none ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#091321] transition-opacity duration-600 select-none overflow-hidden ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
-      style={{
-        background: 'radial-gradient(circle at center, #0e1e38 0%, #08111e 60%, #040810 100%)',
-      }}
     >
+      <style dangerouslySetInnerHTML={{ __html: SKY_LANTERN_KEYFRAMES }} />
+
+      {/* Atmospheric Lake Palace Night Backdrop (matching Closing Celebration scene) */}
+      <div className="absolute inset-0 pointer-events-none">
+        <Image
+          src="/15_closing_thank_you.png"
+          alt="Royal Udaipur Night Celebration Atmosphere"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-center opacity-60 scale-105"
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(circle at center, rgba(12, 24, 44, 0.58) 0%, rgba(7, 15, 29, 0.78) 60%, rgba(4, 9, 17, 0.92) 100%)',
+          }}
+        />
+      </div>
+
+      {/* Automatic Rising Wish Lanterns */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-[5]" aria-hidden="true">
+        {AUTO_LOADING_LANTERNS.map((l) => (
+          <div
+            key={l.id}
+            className="absolute will-change-transform"
+            style={{
+              left: `${l.left}%`,
+              bottom: `${l.bottom}%`,
+              width: `${l.size}px`,
+              height: `${l.size * 1.3}px`,
+              '--sway-x': `${l.sway}px`,
+              opacity: 0,
+              animation: `skyLanternFloat ${l.duration}s cubic-bezier(0.25, 0.1, 0.25, 1) ${l.delay}s infinite`,
+            }}
+          >
+            <div className="relative w-full h-full">
+              <div className="absolute inset-0 bg-[#FFB732]/40 rounded-full blur-xl scale-150 animate-pulse" />
+              <SkyLanternGraphic gradientId={`preloaderGlow-${l.id}`} />
+            </div>
+          </div>
+        ))}
+      </div>
       {/* Decorative Gold Botanical Corner Flourishes (Pure SVG Vectors) */}
       <div className="absolute top-6 left-6 w-24 h-24 pointer-events-none opacity-40">
         <svg viewBox="0 0 100 100" fill="none" stroke="#D6B477" strokeWidth="1.2">
