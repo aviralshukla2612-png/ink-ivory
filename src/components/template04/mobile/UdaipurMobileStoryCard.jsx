@@ -63,27 +63,100 @@ function formatDaysTag(dateStr, fallbackIso) {
   return 'Auspicious Day';
 }
 
+function buildFlowerSvg(kind, idx) {
+  if (kind === 0) {
+    // Layered Royal Lotus / Rose Blossom
+    const outer = repeat(8, (k) =>
+      `<ellipse cy="-11" rx="5.2" ry="11.5" fill="${idx % 2 ? '#b82956' : '#d65a82'}" stroke="#fff5eb" stroke-width=".6" transform="rotate(${k * 45})"/>`
+    );
+    const inner = repeat(6, (k) =>
+      `<ellipse cy="-6.5" rx="3.4" ry="7" fill="${idx % 2 ? '#e88aa8' : '#8c2346'}" transform="rotate(${k * 60 + 18})"/>`
+    );
+    return `${outer}${inner}<circle r="4.2" fill="#f3c558"/><circle r="1.8" fill="#8c2346"/>`;
+  }
+  if (kind === 1) {
+    // Rich Marigold Rosette
+    const petalsA = repeat(10, (k) =>
+      `<ellipse cy="-11.5" rx="3.6" ry="11" fill="#e69c24" stroke="#fff2c8" stroke-width=".45" transform="rotate(${k * 36})"/>`
+    );
+    const petalsB = repeat(8, (k) =>
+      `<ellipse cy="-7.5" rx="3" ry="7.2" fill="#f5c956" transform="rotate(${k * 45 + 18})"/>`
+    );
+    return `${petalsA}${petalsB}<circle r="3.6" fill="#9c2944"/><circle r="1.6" fill="#ffeaa7"/>`;
+  }
+  // White Jasmine / Mogra Star Blossom
+  const jas = repeat(6, (k) =>
+    `<ellipse cy="-10" rx="4.2" ry="10.2" fill="#fffdf6" stroke="#dfcda2" stroke-width=".7" transform="rotate(${k * 60})"/>`
+  );
+  return `${jas}<circle r="3.8" fill="#ebc054"/><circle r="1.5" fill="#9c6a16"/>`;
+}
+
+function buildCornerFloralCluster(x, y, flipX = false, flipY = false) {
+  const sx = flipX ? -1 : 1;
+  const sy = flipY ? -1 : 1;
+  const leaves = [
+    [-12, 26, -32], [8, 12, 22], [28, 20, 48], [18, 44, 65], [44, 8, 15],
+  ].map(([lx, ly, rot]) =>
+    `<ellipse cx="${lx}" cy="${ly}" rx="12" ry="4.5" fill="#63874f" opacity=".88" transform="rotate(${rot} ${lx} ${ly})"/>`
+  ).join('');
+  return `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">
+    ${leaves}
+    <g transform="translate(22 24) scale(.95)">${buildFlowerSvg(0, 0)}</g>
+    <g transform="translate(46 16) scale(.68)">${buildFlowerSvg(2, 1)}</g>
+    <g transform="translate(14 52) scale(.72)">${buildFlowerSvg(1, 2)}</g>
+    <g transform="translate(36 44) scale(.55)">${buildFlowerSvg(2, 3)}</g>
+  </g>`;
+}
+
 function buildIntroMandalaSvg() {
   const cx = 180;
-  const cy = 262;
-  const r = 160;
-  const leaves = repeat(14, (i) => {
-    const angle = i * (360 / 14);
-    return `<g transform="rotate(${angle} ${cx} ${cy}) translate(${cx} ${cy - r}) rotate(${i % 2 ? -14 : 14})"><path class="ums-lf" style="animation-delay:${1.0 + i * 0.14}s" d="${LEAF_PATH}" fill="${LEAF_COLS[i % 4]}" transform="translate(0 6)"/></g>`;
+  const cy = 278;
+  const r = 158;
+
+  // Lush botanical foliage fanned outward around the mandala circle
+  const foliage = repeat(24, (i) => {
+    const angle = i * (360 / 24);
+    const tilt = i % 2 ? -24 : 24;
+    const leafCol = i % 3 === 0 ? '#5c7f49' : i % 3 === 1 ? '#799962' : '#8aa86f';
+    return `<g transform="rotate(${angle} ${cx} ${cy}) translate(${cx} ${cy - r}) rotate(${tilt})">
+      <g class="ums-lf" style="animation-delay:${(0.06 + i * 0.025).toFixed(2)}s">
+        <path d="M0 4Q-10 -13 0 -30Q10 -13 0 4Z" fill="${leafCol}" opacity=".9"/>
+      </g>
+    </g>`;
   });
-  const dots = repeat(30, (i) => {
-    const rad = (i * 12 * Math.PI) / 180;
-    return `<circle class="ums-dt" style="animation-delay:${2.8 + i * 0.035}s" cx="${(cx + 235 * Math.sin(rad)).toFixed(1)}" cy="${(cy - 235 * Math.cos(rad)).toFixed(1)}" r="3.4" fill="#5b5a3c"/>`;
+
+  // 12 sculpted radial blossoms (Lotus, Marigold, Jasmine) blooming around the circle
+  const blossoms = repeat(12, (i) => {
+    const angle = i * 30;
+    const scale = i % 2 === 0 ? 1.08 : 0.92;
+    return `<g transform="rotate(${angle} ${cx} ${cy}) translate(${cx} ${cy - r - 12}) scale(${scale})">
+      <g class="ums-fl" style="animation-delay:${(0.12 + i * 0.055).toFixed(2)}s">
+        ${buildFlowerSvg(i % 3, i)}
+      </g>
+    </g>`;
   });
+
+  // Delicate outer gold pearl beads
+  const dots = repeat(36, (i) => {
+    const rad = (i * 10 * Math.PI) / 180;
+    return `<circle class="ums-dt" style="animation-delay:${(0.2 + i * 0.015).toFixed(2)}s" cx="${(cx + 196 * Math.sin(rad)).toFixed(1)}" cy="${(cy - 196 * Math.cos(rad)).toFixed(1)}" r="${i % 3 === 0 ? '2.8' : '1.9'}" fill="#8c6d2c"/>`;
+  });
+
   return `<svg viewBox="0 0 360 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs><radialGradient id="umsGl"><stop offset="0" stop-color="#f3dd93" stop-opacity=".75"/><stop offset=".7" stop-color="#f3dd93" stop-opacity=".25"/><stop offset="1" stop-color="#f3dd93" stop-opacity="0"/></radialGradient></defs>
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#umsGl)"/>
-    <g class="ums-sp2" fill="none" stroke="#c6b077" stroke-width="1.4">
-      <rect x="${cx - 150}" y="${cy - 150}" width="300" height="300" transform="rotate(45 ${cx} ${cy})"/>
-      <rect x="${cx - 170}" y="${cy - 170}" width="340" height="340" transform="rotate(12 ${cx} ${cy})"/>
+    <defs>
+      <radialGradient id="umsGl"><stop offset="0" stop-color="#fffdf4" stop-opacity=".95"/><stop offset=".68" stop-color="#f6e7bb" stop-opacity=".42"/><stop offset="1" stop-color="#f3dd93" stop-opacity="0"/></radialGradient>
+    </defs>
+    ${buildCornerFloralCluster(10, 12, false, false)}
+    ${buildCornerFloralCluster(10, 628, false, true)}
+    ${buildCornerFloralCluster(350, 628, true, true)}
+    <g class="ums-sp2" fill="none" stroke="#c8b074" stroke-width="1.25" opacity=".75">
+      <rect x="${cx - 146}" y="${cy - 146}" width="292" height="292" transform="rotate(45 ${cx} ${cy})"/>
+      <rect x="${cx - 166}" y="${cy - 166}" width="332" height="332" transform="rotate(15 ${cx} ${cy})"/>
     </g>
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#cdb77c" stroke-width="2.2"/>
-    <g class="ums-sp">${leaves}${dots}</g>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#umsGl)"/>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#c8ad68" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="${r - 9}" fill="none" stroke="#d9c388" stroke-width=".9" stroke-dasharray="3 5"/>
+    <g class="ums-sp">${foliage}${blossoms}${dots}</g>
   </svg>`;
 }
 
@@ -195,7 +268,7 @@ const SCOPED_CSS = `
 .ums-garden.arrive { animation: umsArrive 3.6s ease-out both; }
 @keyframes umsArrive { from { transform: scale(1.45); } to { transform: scale(1); } }
 .ums-petals {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
   overflow: hidden; transition: opacity 1s;
 }
 .ums-pt {
@@ -211,46 +284,53 @@ const SCOPED_CSS = `
 /* Intro Mandala Layer */
 .ums-intro {
   z-index: 5;
-  background: radial-gradient(circle at 50% 44%, #faf5e3, #efe7cc);
+  background: radial-gradient(circle at 50% 44%, #fdf8e7, #f1e6c5);
   transition: opacity 1.1s ease;
 }
 .ums-intro svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ums-sp { transform-origin: 180px 262px; animation: umsSpin 90s linear infinite; }
-.ums-sp2 { transform-origin: 180px 262px; animation: umsSpin 140s linear infinite reverse; }
+.ums-sp { transform-origin: 180px 278px; animation: umsSpin 90s linear infinite; }
+.ums-sp2 { transform-origin: 180px 278px; animation: umsSpin 140s linear infinite reverse; }
 @keyframes umsSpin { to { transform: rotate(360deg); } }
-.ums-lf { transform-box: fill-box; transform-origin: 50% 100%; animation: umsLfIn .9s cubic-bezier(.2,.8,.3,1) both; }
-@keyframes umsLfIn { from { transform: scale(0); opacity: 0; } }
-.ums-dt { animation: umsDtIn 1.2s ease both; }
-@keyframes umsDtIn { from { opacity: 0; } }
+.ums-lf { transform-origin: 0 0; animation: umsBloomIn .7s cubic-bezier(.22,1,.36,1) both; }
+.ums-fl { transform-origin: 0 0; animation: umsBloomIn .75s cubic-bezier(.22,1.15,.36,1) both; }
+@keyframes umsBloomIn { from { transform: scale(0) rotate(-18deg); opacity: 0; } to { transform: scale(1) rotate(0deg); opacity: 1; } }
+.ums-dt { animation: umsDtIn .7s ease both; }
+@keyframes umsDtIn { from { opacity: 0; } to { opacity: .85; } }
 .ums-itx {
-  position: absolute; left: 10%; right: 10%; top: 41%; transform: translateY(-50%);
-  text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1.4cqw;
+  position: absolute; left: 15%; right: 15%; top: 43.5%; transform: translateY(-50%);
+  text-align: center; display: flex; flex-direction: column; align-items: center; gap: 1.2cqw;
+  z-index: 8;
 }
-.ums-ln { opacity: 0; filter: blur(8px); animation: umsRise 1s ease forwards; }
-@keyframes umsRise { to { opacity: 1; filter: none; } }
-.ums-bl { font: 400 3.8cqw/1.2 "Playfair Display", serif; color: var(--ums-rose); }
-.ums-in { font: 400 12cqw/1.02 "Playfair Display", serif; color: var(--ums-ink); }
-.ums-am { font: italic 400 5cqw/1 "Playfair Display", serif; color: var(--ums-rose); }
-.ums-tg { font: 400 3.2cqw/1.3 "Jost", sans-serif; color: #555a4c; }
+.ums-ln { opacity: 0; transform: translateY(6px); animation: umsRise .8s ease forwards; }
+@keyframes umsRise { to { opacity: 1; transform: none; } }
+.ums-bl { font: 500 3.5cqw/1.2 "Playfair Display", serif; color: var(--ums-rose); }
+.ums-in { font: 500 10.6cqw/1 "Playfair Display", serif; color: var(--ums-ink); }
+.ums-am { font: italic 500 4.8cqw/1 "Playfair Display", serif; color: var(--ums-rose); }
+.ums-tg { font: 400 3cqw/1.3 "Jost", sans-serif; color: #555a4c; }
 .ums-pill {
-  margin-top: 1.4cqw; font: 500 2.5cqw/1 "Jost", sans-serif;
-  letter-spacing: .16em; text-transform: uppercase; color: #3b3a2c;
+  margin-top: 1cqw; font: 600 2.35cqw/1 "Jost", sans-serif;
+  letter-spacing: .15em; text-transform: uppercase; color: #3b3a2c;
   border: 1px solid #c9b57a; border-radius: 99px;
-  padding: 1.5cqw 3.6cqw; background: rgba(232,208,130,.35);
+  padding: 1.4cqw 3.4cqw; background: rgba(232,208,130,.38);
 }
-.ums-pl { font: 400 2.6cqw "Jost", sans-serif; color: #555a4c; }
+.ums-pl { font: 400 2.35cqw/1.35 "Jost", sans-serif; color: #555a4c; max-width: 74%; }
 .ums-cont {
-  position: absolute; right: 7%; bottom: 4.4%; z-index: 9;
-  background: none; border: 0; font: 600 2.9cqw "Cinzel", serif;
-  letter-spacing: .25em; color: #5d5a48; cursor: pointer;
+  position: absolute; left: 50%; bottom: 6%; transform: translateX(-50%); z-index: 9;
+  border: 1px solid rgba(132,96,26,.45); border-radius: 999px;
+  padding: 2.3cqw 7.4cqw;
+  background: linear-gradient(180deg, #f6d98a, #d39c38);
+  box-shadow: 0 7px 20px rgba(96,68,16,.28), inset 0 1px 0 rgba(255,255,255,.65);
+  font: 600 2.85cqw "Cinzel", serif;
+  letter-spacing: .22em; color: #2b1c04; cursor: pointer;
+  white-space: nowrap;
 }
 
-/* Header & Floating Botanical Card */
+/* Header & Rolling Scroll Botanical Card */
 .ums-hdr {
   position: absolute; left: 0; right: 0; top: 6.4%;
   text-align: center; font: 400 7.6cqw/1.1 "Playfair Display", serif;
   color: var(--ums-ink); z-index: 3; transition: opacity .9s;
-  padding: 0 5cqw;
+  padding: 0 11cqw;
 }
 .ums-hdr:before {
   content: ""; position: absolute; inset: -1cqw 14cqw;
@@ -260,44 +340,104 @@ const SCOPED_CSS = `
 .ums-hdr em, .ums-nm em {
   font-style: italic; color: var(--ums-rose); font-size: .6em; padding: 0 .08em;
 }
-.ums-card {
-  position: absolute; left: 11.5%; right: 11.5%; top: 20.5%; height: 50.5%;
-  z-index: 3; background: radial-gradient(circle at 50% 30%, #f6f0de, var(--ums-paper));
-  box-shadow: 0 12px 34px rgba(60,40,10,.38); border: .5cqw solid #d9cba6;
-  transition: opacity .8s;
+.ums-card-wrap {
+  position: absolute; left: 11.5%; right: 11.5%; top: 21%; height: 50%;
+  z-index: 4; transition: opacity .6s;
 }
-.ums-card:before {
+.ums-sheet {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  background: radial-gradient(circle at 50% 30%, #f7f1df, var(--ums-paper));
+  box-shadow: 0 14px 36px rgba(55,36,8,.42);
+  border: .5cqw solid #d9cba6;
+  clip-path: inset(0% 0% 0% 0%);
+  will-change: clip-path;
+}
+.ums-sheet:before {
   content: ""; position: absolute; inset: 1.6cqw;
-  border: 1px solid #cdb67c; pointer-events: none;
+  border: 1px solid #cdb67c; pointer-events: none; z-index: 2;
 }
-.ums-card.outL { animation: umsOutL .68s cubic-bezier(.5,0,.8,.4) forwards; }
-.ums-card.outR { animation: umsOutR .68s cubic-bezier(.5,0,.8,.4) forwards; }
-.ums-card.inL { animation: umsInL .82s cubic-bezier(.2,.7,.3,1) both; }
-.ums-card.inR { animation: umsInR .82s cubic-bezier(.2,.7,.3,1) both; }
-@keyframes umsOutL { to { transform: translateX(-125%) rotate(-5deg); opacity: .5; } }
-@keyframes umsOutR { to { transform: translateX(125%) rotate(5deg); opacity: .5; } }
-@keyframes umsInL { from { transform: translateX(125%) rotate(5deg); opacity: .5; } }
-@keyframes umsInR { from { transform: translateX(-125%) rotate(-5deg); opacity: .5; } }
+.ums-curl-glow {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; z-index: 4;
+  background: linear-gradient(180deg, rgba(65,42,10,.28) 0%, transparent 18%, transparent 82%, rgba(65,42,10,.28) 100%);
+}
+.ums-rod {
+  position: absolute; left: -3.2cqw; right: -3.2cqw; height: 2.5cqw;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fae8ad 0%, #d49f3f 48%, #7d5312 100%);
+  box-shadow: 0 4px 12px rgba(45,28,4,.45), inset 0 1px 0 rgba(255,255,255,.75);
+  border: 1px solid #8c6419;
+  z-index: 7; pointer-events: none;
+  will-change: top, transform;
+}
+.ums-rod:before, .ums-rod:after {
+  content: ""; position: absolute; top: 50%; transform: translateY(-50%);
+  width: 3.1cqw; height: 3.5cqw; border-radius: 99px;
+  background: radial-gradient(circle at 35% 30%, #fff0b8, #c7902e 65%, #6e480e);
+  border: 1px solid #755011;
+  box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.ums-rod:before { left: -1.3cqw; }
+.ums-rod:after { right: -1.3cqw; }
+.ums-rod.top { top: -1.2cqw; }
+.ums-rod.bot { top: calc(100% - 1.3cqw); }
 
-.ums-cn { position: absolute; width: 13.5cqw; height: 13.5cqw; top: -.6cqw; left: -.6cqw; pointer-events: none; }
+.ums-sprig-top {
+  position: absolute; left: 50%; top: -5.2cqw; width: 25cqw; transform: translateX(-50%);
+  z-index: 9; pointer-events: none;
+}
+
+/* Scroll Roll-Up (leaving forward) -> Scroll Unroll-Down (entering forward) */
+.ums-card-wrap.roll-up .ums-sheet { animation: umsClipRollUp .56s cubic-bezier(.52,0,.74,.36) forwards; }
+.ums-card-wrap.roll-up .ums-rod.bot { animation: umsRodBotUp .56s cubic-bezier(.52,0,.74,.36) forwards; }
+.ums-card-wrap.roll-up .ums-curl-glow { opacity: 1; }
+
+.ums-card-wrap.unroll-down .ums-sheet { animation: umsClipUnrollDown .72s cubic-bezier(.22,1,.36,1) forwards; }
+.ums-card-wrap.unroll-down .ums-rod.bot { animation: umsRodBotDown .72s cubic-bezier(.22,1,.36,1) forwards; }
+.ums-card-wrap.unroll-down .ums-curl-glow { animation: umsGlowFade .72s ease forwards; }
+
+/* Reverse: Scroll Roll-Down (leaving backward) -> Scroll Unroll-Up (rolling back open!) */
+.ums-card-wrap.roll-down .ums-sheet { animation: umsClipRollDown .56s cubic-bezier(.52,0,.74,.36) forwards; }
+.ums-card-wrap.roll-down .ums-rod.top { animation: umsRodTopDown .56s cubic-bezier(.52,0,.74,.36) forwards; }
+.ums-card-wrap.roll-down .ums-sprig-top { animation: umsSprigDown .56s cubic-bezier(.52,0,.74,.36) forwards; }
+.ums-card-wrap.roll-down .ums-curl-glow { opacity: 1; }
+
+.ums-card-wrap.unroll-up .ums-sheet { animation: umsClipUnrollUp .72s cubic-bezier(.22,1,.36,1) forwards; }
+.ums-card-wrap.unroll-up .ums-rod.top { animation: umsRodTopUp .72s cubic-bezier(.22,1,.36,1) forwards; }
+.ums-card-wrap.unroll-up .ums-sprig-top { animation: umsSprigUp .72s cubic-bezier(.22,1,.36,1) forwards; }
+.ums-card-wrap.unroll-up .ums-curl-glow { animation: umsGlowFade .72s ease forwards; }
+
+@keyframes umsClipRollUp { from { clip-path: inset(0% 0% 0% 0%); } to { clip-path: inset(0% 0% 97% 0%); } }
+@keyframes umsClipUnrollDown { from { clip-path: inset(0% 0% 97% 0%); } to { clip-path: inset(0% 0% 0% 0%); } }
+@keyframes umsRodBotUp { from { top: calc(100% - 1.3cqw); } to { top: .8cqw; } }
+@keyframes umsRodBotDown { from { top: .8cqw; } to { top: calc(100% - 1.3cqw); } }
+
+@keyframes umsClipRollDown { from { clip-path: inset(0% 0% 0% 0%); } to { clip-path: inset(97% 0% 0% 0%); } }
+@keyframes umsClipUnrollUp { from { clip-path: inset(97% 0% 0% 0%); } to { clip-path: inset(0% 0% 0% 0%); } }
+@keyframes umsRodTopDown { from { top: -1.2cqw; } to { top: calc(100% - 1.5cqw); } }
+@keyframes umsRodTopUp { from { top: calc(100% - 1.5cqw); } to { top: -1.2cqw; } }
+@keyframes umsSprigDown { from { top: -5.2cqw; } to { top: calc(100% - 5.5cqw); } }
+@keyframes umsSprigUp { from { top: calc(100% - 5.5cqw); } to { top: -5.2cqw); } }
+@keyframes umsGlowFade { from { opacity: 1; } to { opacity: 0; } }
+
+.ums-cn { position: absolute; width: 13.5cqw; height: 13.5cqw; top: -.6cqw; left: -.6cqw; pointer-events: none; z-index: 3; }
 .ums-cn.b { right: -.6cqw; left: auto; transform: scaleX(-1); }
 .ums-cn.c { top: auto; bottom: -.6cqw; transform: scaleY(-1); }
 .ums-cn.d { top: auto; left: auto; right: -.6cqw; bottom: -.6cqw; transform: scale(-1); }
-.ums-sprig { position: absolute; left: 50%; top: -4.4cqw; width: 25cqw; transform: translateX(-50%); pointer-events: none; }
+.ums-sprig { width: 100%; height: auto; display: block; }
 
 .ums-cin {
   position: absolute; inset: 6.5cqw 5cqw;
   display: flex; flex-direction: column; align-items: center;
   justify-content: center; text-align: center; gap: 2.1cqw;
 }
-.ums-cin > * { opacity: 0; filter: blur(8px); animation: umsRise .95s ease forwards; }
-.ums-cin > :nth-child(1) { animation-delay: .08s; }
-.ums-cin > :nth-child(2) { animation-delay: .28s; }
-.ums-cin > :nth-child(3) { animation-delay: .46s; }
-.ums-cin > :nth-child(4) { animation-delay: .64s; }
-.ums-cin > :nth-child(5) { animation-delay: .82s; }
-.ums-cin > :nth-child(6) { animation-delay: .96s; }
-.ums-cin > :nth-child(7) { animation-delay: 1.1s; }
+.ums-cin > * { opacity: 0; transform: translateY(6px); animation: umsRise .7s ease forwards; }
+.ums-cin > :nth-child(1) { animation-delay: .12s; }
+.ums-cin > :nth-child(2) { animation-delay: .22s; }
+.ums-cin > :nth-child(3) { animation-delay: .32s; }
+.ums-cin > :nth-child(4) { animation-delay: .42s; }
+.ums-cin > :nth-child(5) { animation-delay: .52s; }
+.ums-cin > :nth-child(6) { animation-delay: .62s; }
+.ums-cin > :nth-child(7) { animation-delay: .72s; }
 
 .ums-sm { font: 500 2.3cqw "Jost", sans-serif; letter-spacing: .28em; text-transform: uppercase; color: #8a7a4e; }
 .ums-h { font: 400 9.4cqw/1.05 "Playfair Display", serif; color: var(--ums-ink); }
@@ -398,6 +538,7 @@ export default function UdaipurMobileStoryCard({
   const introTimerRef = useRef(null);
   const animTimerRef = useRef(null);
   const busyTimerRef = useRef(null);
+  const autoRollTimerRef = useRef(null);
   const detailsRef = useRef(null);
   const touchStartX = useRef(null);
   const initialNamesSigRef = useRef(null);
@@ -436,8 +577,8 @@ export default function UdaipurMobileStoryCard({
   ), []);
 
   const introSvgMarkup = useMemo(() => buildIntroMandalaSvg(), []);
-  const cornersMarkup = useMemo(
-    () => buildCornerSvg('a') + buildCornerSvg('b') + buildCornerSvg('c') + buildCornerSvg('d') + SPRIG_SVG,
+  const cornersOnlyMarkup = useMemo(
+    () => buildCornerSvg('a') + buildCornerSvg('b') + buildCornerSvg('c') + buildCornerSvg('d'),
     []
   );
 
@@ -472,6 +613,7 @@ export default function UdaipurMobileStoryCard({
       if (introTimerRef.current) clearTimeout(introTimerRef.current);
       if (animTimerRef.current) clearTimeout(animTimerRef.current);
       if (busyTimerRef.current) clearTimeout(busyTimerRef.current);
+      if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
     };
   }, []);
 
@@ -480,6 +622,7 @@ export default function UdaipurMobileStoryCard({
     if (!focusRequest) return;
     const sec = focusRequest.section || 'hero';
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
+    if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
     setCoverOpening(false);
     setIntroVisible(false);
     if (sec === 'details' || sec === 'family') {
@@ -521,29 +664,43 @@ export default function UdaipurMobileStoryCard({
       setIntroVisible(false);
       setScene('cards');
       setCardIdx(0);
+      setCardAnim('unroll-down');
+      setBusy(true);
+      busyTimerRef.current = setTimeout(() => {
+        setCardAnim('');
+        setBusy(false);
+      }, 740);
     }, 650);
   };
 
   const goCardStep = (delta) => {
-    if (busy || scene !== 'cards') return;
-    const next = cardIdx + delta;
-    if (next < 0) return;
-    if (next >= totalCards) {
-      setScene('details');
-      return;
-    }
-    const dir = next > cardIdx ? 'L' : 'R';
+    if (busy || scene !== 'cards' || totalCards <= 0) return;
+    if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
+    const next = (cardIdx + delta + totalCards) % totalCards;
+    const isForward = delta >= 0;
     setBusy(true);
-    setCardAnim(`out${dir}`);
+    setCardAnim(isForward ? 'roll-up' : 'roll-down');
     animTimerRef.current = setTimeout(() => {
       setCardIdx(next);
-      setCardAnim(`in${dir}`);
+      setCardAnim(isForward ? 'unroll-down' : 'unroll-up');
       busyTimerRef.current = setTimeout(() => {
         setCardAnim('');
         setBusy(false);
-      }, 820);
-    }, 650);
+      }, 740);
+    }, 560);
   };
+
+  // Gentle auto roll-and-unroll carousel when idle in cards mode (loops cleanly across all cards)
+  useEffect(() => {
+    if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
+    if (scene !== 'cards' || busy || isStudio || totalCards <= 1) return;
+    autoRollTimerRef.current = setTimeout(() => {
+      goCardStep(1);
+    }, 6400);
+    return () => {
+      if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
+    };
+  });
 
   // Listen to LiveDemoModal header prev/next arrows & keyboard navigation
   useEffect(() => {
@@ -607,12 +764,24 @@ export default function UdaipurMobileStoryCard({
   const resetToCover = (e) => {
     e.stopPropagation();
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
+    if (animTimerRef.current) clearTimeout(animTimerRef.current);
+    if (busyTimerRef.current) clearTimeout(busyTimerRef.current);
+    if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
     setCoverOpening(false);
     setIntroVisible(false);
     setIntroFading(false);
     setScene('cover');
+    setCardAnim('');
     setCardIdx(0);
     setBusy(false);
+  };
+
+  const formatPlace = (v, a) => {
+    const venue = String(v || '').trim();
+    const city = String(a || '').trim();
+    if (!venue) return city;
+    if (!city || venue.toLowerCase().includes(city.toLowerCase())) return venue;
+    return `${venue}, ${city}`;
   };
 
   const waClean = String(customState.whatsapp || '919999999999').replace(/[^\d]/g, '') || '919999999999';
@@ -671,7 +840,7 @@ export default function UdaipurMobileStoryCard({
     const ev = events[cardIdx - 1] || events[0];
     if (!ev) return null;
     const tag = formatDaysTag(ev.displayDate, ev.d);
-    const placeLine = [ev.v, ev.a].filter(Boolean).join(', ');
+    const placeLine = formatPlace(ev.v, ev.a);
     return (
       <>
         <div className="ums-sm">{tag}</div>
@@ -766,22 +935,28 @@ export default function UdaipurMobileStoryCard({
           </div>
         )}
 
-        {/* Header & Interactive Card Stack */}
+        {/* Header & Interactive Rolling Scroll Card */}
         <div className={`ums-hdr ${scene === 'cards' ? '' : 'ums-hid'}`}>
           <span>{bride}</span> <em>{joiner}</em> <span>{groom}</span>
         </div>
 
-        <div className={`ums-card ${cardAnim} ${scene === 'cards' ? '' : 'ums-hid'}`}>
-          <div dangerouslySetInnerHTML={{ __html: cornersMarkup }} />
-          <div className="ums-cin" key={`${cardIdx}-${bride}-${groom}`}>
-            {renderCardBody()}
+        <div className={`ums-card-wrap ${cardAnim} ${scene === 'cards' ? '' : 'ums-hid'}`}>
+          <div className="ums-sprig-top" dangerouslySetInnerHTML={{ __html: SPRIG_SVG }} />
+          <div className="ums-rod top" />
+          <div className="ums-rod bot" />
+          <div className="ums-sheet">
+            <div className="ums-curl-glow" />
+            <div dangerouslySetInnerHTML={{ __html: cornersOnlyMarkup }} />
+            <div className="ums-cin" key={`${cardIdx}-${bride}-${groom}`}>
+              {renderCardBody()}
+            </div>
           </div>
         </div>
 
         <button
           type="button"
-          className={`ums-chev l ${scene === 'cards' && cardIdx > 0 ? '' : 'ums-hid'}`}
-          aria-label="Previous card"
+          className={`ums-chev l ${scene === 'cards' ? '' : 'ums-hid'}`}
+          aria-label="Previous card (roll back)"
           onClick={(e) => {
             e.stopPropagation();
             goCardStep(-1);
@@ -792,7 +967,7 @@ export default function UdaipurMobileStoryCard({
         <button
           type="button"
           className={`ums-chev r ${scene === 'cards' ? '' : 'ums-hid'}`}
-          aria-label="Next card"
+          aria-label="Next card (roll forward)"
           onClick={(e) => {
             e.stopPropagation();
             goCardStep(1);
@@ -822,7 +997,7 @@ export default function UdaipurMobileStoryCard({
               </div>
               <i className="ums-rule" />
               {events.map((ev, idx) => {
-                const placeStr = [ev.v, ev.a].filter(Boolean).join(', ');
+                const placeStr = formatPlace(ev.v, ev.a);
                 return (
                   <div className="ums-ev" key={`${ev.n}-${idx}`}>
                     <div className="ums-sm">{formatDaysTag(ev.displayDate, ev.d)}</div>
