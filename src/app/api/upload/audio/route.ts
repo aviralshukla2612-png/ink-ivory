@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateAudioMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { saveUploadedMedia } from "@/lib/upload/persist-media";
 
 export const runtime = "nodejs";
 
@@ -63,28 +62,27 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Safe Storage Write
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "audio");
-    await mkdir(uploadDir, { recursive: true });
-
+    // 5. Persist (public/uploads -> temp fallback on read-only hosts)
     const timestamp = Date.now();
     const fileName = `song_${timestamp}_${safeName}`;
-    const filePath = path.join(uploadDir, fileName);
+    const saved = await saveUploadedMedia({
+      folder: "audio",
+      fileName,
+      buffer,
+      mimeType: magicCheck.detectedType || "audio/mpeg",
+    });
 
-    await writeFile(filePath, buffer);
-
-    const publicUrl = `/uploads/audio/${fileName}`;
     const cleanTitle = safeName.replace(/\.[^/.]+$/, "");
 
     logSecurityEvent({
       event: "AUDIO_UPLOADED_SUCCESS",
       level: "INFO",
-      details: { fileName, size: file.size },
+      details: { fileName, size: file.size, storage: saved.storage },
     });
 
     return NextResponse.json({
       success: true,
-      url: publicUrl,
+      url: saved.url,
       title: cleanTitle,
       size: file.size,
       originalName: safeName,

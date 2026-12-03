@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateImageMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { optimizeUploadedImage, saveUploadedMedia } from "@/lib/upload/persist-media";
 
 export const runtime = "nodejs";
 
@@ -63,29 +62,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 5. Safe Storage Write
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "images");
-    await mkdir(uploadDir, { recursive: true });
-
+    // 5. Optimize & Persist (public/uploads -> inline WebP or temp fallback on read-only hosts)
+    const optimized = await optimizeUploadedImage(buffer, magicCheck.detectedType);
     const timestamp = Date.now();
-    const fileName = `photo_${timestamp}_${safeName}`;
-    const filePath = path.join(uploadDir, fileName);
+    const baseName = optimized.extOverride
+      ? safeName.replace(/\.[^/.]+$/, "") + optimized.extOverride
+      : safeName;
+    const fileName = `photo_${timestamp}_${baseName}`;
 
-    await writeFile(filePath, buffer);
-
-    const publicUrl = `/uploads/images/${fileName}`;
+    const saved = await saveUploadedMedia({
+      folder: "images",
+      fileName,
+      buffer: optimized.buffer,
+      mimeType: optimized.mimeType,
+    });
 
     logSecurityEvent({
       event: "IMAGE_UPLOADED_SUCCESS",
       level: "INFO",
-      details: { fileName, size: file.size },
+      details: { fileName, size: optimized.buffer.length, storage: saved.storage },
     });
 
     return NextResponse.json({
       success: true,
-      url: publicUrl,
+      url: saved.url,
       fileName,
-      size: file.size,
+      size: optimized.buffer.length,
     });
   } catch (error: any) {
     console.error("Image upload error:", error);

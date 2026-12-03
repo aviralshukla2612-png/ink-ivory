@@ -58,6 +58,121 @@ import {
   SONG_COUNTS,
 } from '@/data/songs';
 
+async function parseJsonSafely(res: Response): Promise<any> {
+  const raw = await res.text().catch(() => '');
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return {
+      success: false,
+      error:
+        res.status === 413
+          ? 'Payload too large (please use a smaller image under 5 MB)'
+          : `Request failed with status ${res.status}`,
+    };
+  }
+}
+
+function readFileAsDataUrl(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error || new Error('Failed to read file'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function prepareImageForStudio(
+  file: File
+): Promise<{ uploadFile: File; previewDataUrl: string }> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('Image decode error'));
+      el.src = objectUrl;
+    });
+
+    const maxDim = 1600;
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+    const needsResize = w > maxDim || h > maxDim;
+    const needsCompress = file.size > 320 * 1024;
+
+    if (!needsResize && !needsCompress) {
+      const previewDataUrl = await readFileAsDataUrl(file);
+      return { uploadFile: file, previewDataUrl };
+    }
+
+    const scale = needsResize ? Math.min(maxDim / w, maxDim / h) : 1;
+    const targetW = Math.max(1, Math.round(w * scale));
+    const targetH = Math.max(1, Math.round(h * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW;
+    canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      const previewDataUrl = await readFileAsDataUrl(file);
+      return { uploadFile: file, previewDataUrl };
+    }
+    ctx.drawImage(img, 0, 0, targetW, targetH);
+
+    const preferWebp = /png|webp/i.test(file.type || file.name);
+    const targetMime = preferWebp ? 'image/webp' : 'image/jpeg';
+    let blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, targetMime, 0.84));
+    let actualMime = blob?.type || targetMime;
+    if (!blob || !/^image\/(jpeg|webp|png)$/i.test(actualMime)) {
+      blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.84));
+      actualMime = 'image/jpeg';
+    }
+    if (!blob) {
+      const previewDataUrl = await readFileAsDataUrl(file);
+      return { uploadFile: file, previewDataUrl };
+    }
+
+    const ext = actualMime.includes('webp') ? '.webp' : actualMime.includes('png') ? '.png' : '.jpg';
+    const baseName = file.name.replace(/\.[^/.]+$/, '') || 'photo';
+    const uploadFile = new File([blob], `${baseName}${ext}`, { type: actualMime });
+    const previewDataUrl = await readFileAsDataUrl(blob);
+    return { uploadFile, previewDataUrl };
+  } catch {
+    const previewDataUrl = await readFileAsDataUrl(file).catch(() => '');
+    return { uploadFile: file, previewDataUrl };
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+function buildCompactDraftFields(source: EditableFields): EditableFields {
+  const fullJson = JSON.stringify(source);
+  if (fullJson.length <= 700_000) return source;
+
+  const compact: any = { ...source };
+  const stripLargeDataUri = (v: unknown, threshold: number) =>
+    typeof v === 'string' && v.startsWith('data:') && v.length > threshold ? undefined : v;
+
+  Object.keys(compact).forEach((k) => {
+    compact[k] = stripLargeDataUri(compact[k], 120_000);
+  });
+  (['events', 'story', 'memories'] as const).forEach((arrKey) => {
+    if (Array.isArray(compact[arrKey])) {
+      compact[arrKey] = compact[arrKey].map((item: any) =>
+        item && typeof item === 'object'
+          ? {
+              ...item,
+              photo: stripLargeDataUri(item.photo, 120_000),
+              image: stripLargeDataUri(item.image, 120_000),
+            }
+          : item
+      );
+    }
+  });
+  return compact;
+}
+
 export default function CustomizePage() {
   const params = useParams();
   const router = useRouter();
@@ -303,6 +418,7 @@ export default function CustomizePage() {
     setIsDraftSaving(true);
     setDraftSaveStatus('saving');
     try {
+      const compactFields = buildCompactDraftFields(fields);
       const res = await fetch('/api/drafts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -310,15 +426,15 @@ export default function CustomizePage() {
           id: draftId || undefined,
           templateId: baseTemplate.id,
           title: `${fields.names || baseTemplate.title} Invitation`,
-          fields,
+          fields: compactFields,
           design,
           customAudioUrl: fields.audioSource,
           customAudioTitle: fields.songTitle,
           status: overrideStatus || 'DRAFT',
         }),
       });
-      const data = await res.json();
-      if (data.success && data.draft) {
+      const data = await parseJsonSafely(res);
+      if (res.ok && data?.success && data?.draft) {
         setDraftId(data.draft.id);
         setDraftSaveStatus('saved');
         setHasUnsavedChanges(false);
@@ -339,15 +455,6 @@ export default function CustomizePage() {
     }
   };
 
-  // Auto-save debounce effect (saves automatically every few seconds when changes occur)
-  useEffect(() => {
-    if (!hasUnsavedChanges) return;
-    const timer = setTimeout(() => {
-      saveDraftToServer();
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [fields, design, hasUnsavedChanges]);
-
   const audioPreviewRef = useRef<HTMLAudioElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -365,6 +472,16 @@ export default function CustomizePage() {
   const [customPhotoUrlInput, setCustomPhotoUrlInput] = useState('');
   const [saveBannerMessage, setSaveBannerMessage] = useState<string | null>(null);
   const [genericUploadProgress, setGenericUploadProgress] = useState<Record<string, boolean>>({});
+
+  // Auto-save debounce effect (saves after active media uploads complete so draft never carries huge raw base64 blobs)
+  useEffect(() => {
+    if (!hasUnsavedChanges) return;
+    if (isUploadingPhoto || Object.values(genericUploadProgress).some(Boolean)) return;
+    const timer = setTimeout(() => {
+      saveDraftToServer();
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [fields, design, hasUnsavedChanges, isUploadingPhoto, genericUploadProgress]);
 
   const safeSessionSave = (updated: EditableFields) => {
     if (typeof window === 'undefined') return;
@@ -451,33 +568,28 @@ export default function CustomizePage() {
     if (!file) return;
     focusPreviewSection('photo');
 
-    // Instant, persistent local preview via Base64 Data URL (survives refresh and avoids dead blob: URLs)
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      if (dataUrl) {
-        handleFieldChange('photoUrl', dataUrl);
-        focusPreviewSection('photo');
-      }
-    };
-    reader.readAsDataURL(file);
-
     try {
       setIsUploadingPhoto(true);
       setPhotoUploadError(null);
-      setPhotoUploadSuccess(`Uploading "${file.name}"...`);
+      setPhotoUploadSuccess(`Preparing & uploading "${file.name}"...`);
+
+      const { uploadFile, previewDataUrl } = await prepareImageForStudio(file);
+      if (previewDataUrl) {
+        handleFieldChange('photoUrl', previewDataUrl);
+        focusPreviewSection('photo');
+      }
 
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', uploadFile);
 
       const res = await fetch('/api/upload/image', {
         method: 'POST',
         body: formData,
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload image');
+      const data = await parseJsonSafely(res);
+      if (!res.ok || !data?.success || !data?.url) {
+        throw new Error(data?.error || 'Failed to upload image');
       }
 
       handleFieldChange('photoUrl', data.url);
@@ -486,7 +598,7 @@ export default function CustomizePage() {
       setTimeout(() => setPhotoUploadSuccess(null), 5000);
     } catch (err: any) {
       console.error('Photo upload error:', err);
-      setPhotoUploadError(err.message || 'Upload failed. Please upload a JPG or PNG under 15MB.');
+      setPhotoUploadError(err.message || 'Upload failed. Please upload a JPG, PNG, or WEBP under 10MB.');
       setTimeout(() => setPhotoUploadError(null), 5000);
     } finally {
       setIsUploadingPhoto(false);
@@ -540,27 +652,23 @@ export default function CustomizePage() {
       }
     };
 
-    // Instant, persistent local preview via Base64 Data URL
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const dataUrl = ev.target?.result as string;
-      if (dataUrl) {
-        applyUploadedUrl(dataUrl);
-      }
-    };
-    reader.readAsDataURL(file);
-
     try {
+      setPhotoUploadError(null);
       setPhotoUploadSuccess(`Uploading "${file.name}"...`);
+      const { uploadFile, previewDataUrl } = await prepareImageForStudio(file);
+      if (previewDataUrl) {
+        applyUploadedUrl(previewDataUrl);
+      }
+
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', uploadFile);
       const res = await fetch('/api/upload/image', {
         method: 'POST',
         body: formData,
       });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload image');
+      const data = await parseJsonSafely(res);
+      if (!res.ok || !data?.success || !data?.url) {
+        throw new Error(data?.error || 'Failed to upload image');
       }
       applyUploadedUrl(data.url);
       setPhotoUploadSuccess(`✓ Photo updated successfully!`);
@@ -914,10 +1022,10 @@ export default function CustomizePage() {
         body: formData,
       });
 
-      const data = await res.json();
+      const data = await parseJsonSafely(res);
 
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || 'Failed to upload audio');
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || 'Failed to upload audio');
       }
 
       setAudioUploadMessage(`✓ "${data.title}" uploaded successfully & playing!`);
