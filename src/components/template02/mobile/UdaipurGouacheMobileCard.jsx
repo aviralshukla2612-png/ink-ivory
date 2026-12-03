@@ -173,14 +173,15 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 #ugs-stage {
   position: relative;
-  width: 100%;
-  max-width: 480px;
-  height: 100%;
+  height: min(100dvh, calc(min(100vw, 480px) * 16 / 9));
+  aspect-ratio: 9 / 16;
+  width: auto;
+  max-width: min(100vw, 480px);
   margin: 0 auto;
   overflow: hidden;
   container-type: size;
   background: #f4c9cf;
-  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 0 0 1px rgba(201, 162, 75, 0.35), 0 20px 80px rgba(0, 0, 0, 0.65);
   user-select: none;
   isolation: isolate;
 }
@@ -195,8 +196,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 
 @keyframes ugsRise {
-  from { opacity: 0; filter: blur(6px); transform: translateY(12px); }
-  to { opacity: 1; filter: none; transform: none; }
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 
 @keyframes ugsFall {
@@ -220,11 +221,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   50% { opacity: 0.48; }
 }
 
-@keyframes ugsKb {
-  from { transform: scale(1); }
-  to { transform: scale(1.06); }
-}
-
 @keyframes ugsEq {
   from { height: 28%; }
   to { height: 100%; }
@@ -246,7 +242,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 #ugs-gate {
   z-index: 12;
   background-color: #d85a5e;
-  background-size: cover;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
   background-position: center;
   transition: transform 1.45s cubic-bezier(.7, 0, .2, 1) .35s, opacity .4s ease 1.4s;
   cursor: pointer;
@@ -308,7 +305,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   position: absolute;
   inset: -4cqw -2cqw -3cqw;
   border-radius: 6cqw;
-  background: radial-gradient(ellipse at center, rgba(255, 248, 236, 0.72) 0%, rgba(255, 244, 224, 0.42) 55%, rgba(255, 244, 224, 0) 80%);
+  background: radial-gradient(ellipse at center, rgba(255, 248, 236, 0.86) 0%, rgba(255, 244, 224, 0.58) 58%, rgba(255, 244, 224, 0) 84%);
   z-index: -1;
   pointer-events: none;
 }
@@ -354,7 +351,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .ugs-hint {
   font: 600 3.6cqw/1.3 var(--ugs-sans);
   letter-spacing: 0.06em;
-  color: var(--ugs-pk);
+  color: #8c1646;
   animation: ugsPulse 2s ease-in-out infinite;
 }
 .ugs-glinks {
@@ -380,8 +377,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center bottom;
+  object-fit: fill;
   display: block;
 }
 .ugs-cover-ring {
@@ -490,9 +486,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 .ugs-bg-layer img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   display: block;
-  animation: ugsKb 14s ease-out forwards;
 }
 
 #ugs-bars {
@@ -762,8 +757,14 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 /* ==================== INVITE SHEET ==================== */
 #ugs-inv {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  container-type: inline-size;
   z-index: 25;
   overflow-y: auto;
   overflow-x: hidden;
@@ -772,7 +773,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   background-color: #fbf6ec;
   background-size: cover;
   background-position: center;
-  padding: 0 4cqw 7cqw;
+  padding: 0 4cqw 8cqw;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.65s ease;
@@ -795,21 +796,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 
 .ugs-inv-wrap {
   max-width: 100%;
-  margin: 4cqw auto 0;
+  margin: 2cqw auto 0;
   display: flex;
   flex-direction: column;
   gap: 5cqw;
   align-items: center;
   position: relative;
   z-index: 2;
-}
-.ugs-oval-svg {
-  width: 52cqw;
-  max-width: 220px;
-  height: auto;
-  display: block;
-  filter: drop-shadow(0 10px 16px rgba(58, 31, 43, 0.22));
-  animation: ugsRise 1s ease .15s both;
 }
 .ugs-inv-card {
   width: 100%;
@@ -1109,22 +1102,6 @@ export default function UdaipurGouacheMobileCard({
         dx: `${(((i * 37) % 140) - 70)}px`,
         delay: `-${((i * 2.1) % 9).toFixed(1)}s`,
       })),
-    []
-  );
-
-  // Floral wreath around mehendi oval
-  const wreathPetals = useMemo(
-    () =>
-      Array.from({ length: 30 }, (_, i) => {
-        const a = (i / 30) * Math.PI * 2;
-        return {
-          i,
-          x: 150 + 125 * Math.cos(a),
-          y: 185 + 160 * Math.sin(a),
-          rot: a * 57.2958 + 90,
-          col: i % 3 === 2 ? '#b3245f' : i % 2 ? '#f59e0b' : '#e8780e',
-        };
-      }),
     []
   );
 
@@ -1645,96 +1622,15 @@ export default function UdaipurGouacheMobileCard({
           )}
         </section>
 
-        {/* ==================== FULL INVITE DETAILS SHEET ==================== */}
-        <section
-          id="ugs-inv"
-          ref={invScrollRef}
-          className={screen === 'inv' ? 'on' : ''}
-          style={{ backgroundImage: `url(${SCENE_ASSETS.paper})` }}
-        >
-          <img
-            src={SCENE_ASSETS.toran}
-            alt="Marigold and rose festive toran"
-            className="ugs-toran"
-          />
+      </div>
 
-          <div className="ugs-inv-wrap">
-            <svg className="ugs-oval-svg" viewBox="0 0 300 370" aria-hidden="true">
-              <defs>
-                <clipPath id="ugs-oval-clip">
-                  <ellipse cx="150" cy="185" rx="120" ry="155" />
-                </clipPath>
-              </defs>
-              <ellipse cx="150" cy="185" rx="125" ry="160" fill="#fffaf0" stroke="#c9a24b" strokeWidth="3" />
-              <g clipPath="url(#ugs-oval-clip)">
-                <image
-                  href={SCENE_ASSETS.oval}
-                  x="30"
-                  y="30"
-                  width="240"
-                  height="310"
-                  preserveAspectRatio="xMidYMid slice"
-                />
-              </g>
-              {wreathPetals.map((w) => (
-                <g key={w.i}>
-                  <ellipse
-                    cx={w.x + 4}
-                    cy={w.y + 3}
-                    rx="9"
-                    ry="4"
-                    fill="#3d8b4f"
-                    transform={`rotate(${w.rot} ${w.x} ${w.y})`}
-                  />
-                  <circle cx={w.x} cy={w.y} r="9" fill={w.col} />
-                </g>
-              ))}
-            </svg>
-
-            <div className="ugs-inv-card">
-              <small>{customState?.eyebrow || 'WITH JOY, WE INVITE YOU TO CELEBRATE'}</small>
-              <h3 className={isLongCouple ? 'long' : ''}>
-                {firstName}
-                <i>{joiner}</i>
-                {secondName}
-              </h3>
-              <p className="ugs-inv-msg">
-                {customState?.message || 'Together with their families, invite you to celebrate their wedding.'}
-              </p>
-              <p className="ugs-inv-parents">
-                {(customState?.groomParents || 'Smt. Madhuri & Shri Prakash Joshi')}
-                {' • '}
-                {(customState?.brideParents || 'Smt. Hema & Shri Kiran Vyas')}
-              </p>
-              <div className="ugs-inv-dt">{mainDateLabel}</div>
-              <p className="ugs-inv-venue">{mainPlace}</p>
-
-              <div className="ugs-evl">
-                {eventsList.map((ev) => (
-                  <a
-                    key={ev.idx}
-                    className="ugs-ev-row"
-                    href={`https://www.google.com/maps/search/${encodeURIComponent(ev.venue)}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <b>{ev.n}</b>
-                    <span>
-                      {ev.shortDate}, {ev.time}
-                      <br />
-                      {String(ev.venue || '').split(',')[0]}
-                    </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <button type="button" className="ugs-replay-btn" onClick={replayInvitation}>
-            Replay the invitation
-          </button>
-        </section>
-
+      {/* ==================== FULL INVITE DETAILS SHEET ==================== */}
+      <section
+        id="ugs-inv"
+        ref={invScrollRef}
+        className={screen === 'inv' ? 'on' : ''}
+        style={{ backgroundImage: `url(${SCENE_ASSETS.paper})` }}
+      >
         {screen === 'inv' && (
           <button
             type="button"
@@ -1745,11 +1641,11 @@ export default function UdaipurGouacheMobileCard({
               if (onToggleSound) onToggleSound();
             }}
             style={{
-              position: 'absolute',
-              top: isStudio ? '38px' : '5cqw',
-              right: '3.5cqw',
-              width: '9.2cqw',
-              height: '9.2cqw',
+              position: 'fixed',
+              top: isStudio ? '34px' : '14px',
+              right: '14px',
+              width: '36px',
+              height: '36px',
               borderRadius: '50%',
               background: 'rgba(58, 31, 43, 0.72)',
               color: '#fff',
@@ -1760,14 +1656,64 @@ export default function UdaipurGouacheMobileCard({
               boxShadow: '0 2px 10px rgba(0, 0, 0, 0.25)',
             }}
           >
-            <span className="ugs-eq">
-              <i />
-              <i />
-              <i />
+            <span className="ugs-eq" style={{ height: '14px' }}>
+              <i style={{ width: '3px' }} />
+              <i style={{ width: '3px' }} />
+              <i style={{ width: '3px' }} />
             </span>
           </button>
         )}
-      </div>
+
+        <img
+          src={SCENE_ASSETS.toran}
+          alt="Marigold and rose festive toran"
+          className="ugs-toran"
+        />
+
+        <div className="ugs-inv-wrap">
+          <div className="ugs-inv-card">
+            <small>{customState?.eyebrow || 'WITH JOY, WE INVITE YOU TO CELEBRATE'}</small>
+            <h3 className={isLongCouple ? 'long' : ''}>
+              {firstName}
+              <i>{joiner}</i>
+              {secondName}
+            </h3>
+            <p className="ugs-inv-msg">
+              {customState?.message || 'Together with their families, invite you to celebrate their wedding.'}
+            </p>
+            <p className="ugs-inv-parents">
+              {(customState?.groomParents || 'Smt. Madhuri & Shri Prakash Joshi')}
+              {' • '}
+              {(customState?.brideParents || 'Smt. Hema & Shri Kiran Vyas')}
+            </p>
+            <div className="ugs-inv-dt">{mainDateLabel}</div>
+            <p className="ugs-inv-venue">{mainPlace}</p>
+
+            <div className="ugs-evl">
+              {eventsList.map((ev) => (
+                <a
+                  key={ev.idx}
+                  className="ugs-ev-row"
+                  href={`https://www.google.com/maps/search/${encodeURIComponent(ev.venue)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <b>{ev.n}</b>
+                  <span>
+                    {ev.shortDate}, {ev.time}
+                    <br />
+                    {String(ev.venue || '').split(',')[0]}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <button type="button" className="ugs-replay-btn" onClick={replayInvitation}>
+          Replay the invitation
+        </button>
+      </section>
 
       {/* Desktop side nav arrows when viewing mobile card on wide screen */}
       <button
