@@ -59,7 +59,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       try {
         const dur = Number.isFinite(media.duration) && media.duration > 0 ? media.duration : 0;
         media.currentTime = dur ? time % dur : time;
-      } catch {}
+      } catch { }
     };
     if (media.readyState >= 1) applySeek();
     else media.addEventListener('loadedmetadata', applySeek, { once: true });
@@ -85,7 +85,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     if (activeMediaRef.current?.slot === target) {
       try {
         if (!activeMediaRef.current.el.paused) activeMediaRef.current.el.pause();
-      } catch {}
+      } catch { }
       activeMediaRef.current = null;
     }
     const iframe = target === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
@@ -139,7 +139,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
         }
         const finalizeHandover = () => {
           if (!isOpenRef.current) {
-            try { this.pause(); } catch {}
+            try { this.pause(); } catch { }
             return;
           }
           pauseIframeAudio(otherSlot);
@@ -258,8 +258,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   if (!isOpen || !mounted) return null;
 
   const rawBaseUrl = template.liveDemoUrl || '/template-01';
-  let baseUrl = rawBaseUrl;
-  if (baseUrl === '/template-02') baseUrl = '/template-02.html';
+  const baseUrl = rawBaseUrl;
 
   const joiner = baseUrl.includes('?') ? '&' : '?';
   const phoneDemoUrl = `${baseUrl}${joiner}mode=demo&view=phone&auto=false&skipOpening=true`;
@@ -361,8 +360,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           <button
             onClick={() => scrollToSection('phone')}
             className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'phone'
-                ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
-                : 'text-[#94A3B8] hover:text-[#E2D5BE]'
+              ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
+              : 'text-[#94A3B8] hover:text-[#E2D5BE]'
               }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
@@ -372,8 +371,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
           <button
             onClick={() => scrollToSection('laptop')}
             className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'laptop'
-                ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
-                : 'text-[#94A3B8] hover:text-[#E2D5BE]'
+              ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
+              : 'text-[#94A3B8] hover:text-[#E2D5BE]'
               }`}
           >
             <Laptop className="w-3.5 h-3.5" />

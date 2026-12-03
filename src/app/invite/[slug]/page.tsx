@@ -157,10 +157,11 @@ export default async function PublicInvitationPage({ params }: Props) {
     targetUrl = `/template-03?${searchParams.toString()}`;
   } else if (
     templateId === "tpl-anniversary-gold-02" ||
+    template?.slug === "golden-botanical-anniversary" ||
     template?.liveDemoUrl === "/template-02" ||
     template?.liveDemoUrl === "/template-02.html"
   ) {
-    targetUrl = `/template-02.html?${searchParams.toString()}`;
+    targetUrl = `/template-02?${searchParams.toString()}`;
   } else {
     targetUrl = `/template-01?${searchParams.toString()}`;
   }

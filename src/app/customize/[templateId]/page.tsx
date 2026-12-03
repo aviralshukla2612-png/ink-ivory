@@ -1234,19 +1234,30 @@ export default function CustomizePage() {
     }
 
     if (templateKey === 'template-02') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
       params.set('names', sourceFields.names || 'Arjun & Sia');
       params.set('date', sourceFields.date || 'Saturday, 13 February 2027');
       if (sourceFields.time) params.set('time', sourceFields.time);
       params.set('venue', sourceFields.venue || 'Rambagh Palace, Jaipur');
       params.set('city', sourceFields.city || 'Jaipur, Rajasthan');
+      if (sourceFields.host) {
+        params.set('host', sourceFields.host);
+        params.set('family', sourceFields.host);
+      }
+      if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.message) params.set('message', sourceFields.message);
       if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
       for (let i = 1; i <= 8; i++) {
         const evP = safeUrl(sourceFields[`evPhoto${i}`] || sourceFields.events?.[i - 1]?.photo);
         if (evP) params.set(`evPhoto${i}`, evP);
       }
-      if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
-      if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-      return `/template-02.html?${params.toString()}`;
+      params.set('audioSource', sourceFields.audioSource || '/audio/kudmayi.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioClipDuration', String(sourceFields.audioClipDuration));
+      return `/template-02?${params.toString()}`;
     }
 
     // Default: template-01

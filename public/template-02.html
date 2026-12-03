@@ -506,6 +506,20 @@ if (urlParams.get('date')) {
   syncDateParts(CONFIG.dateText);
 }
 if (urlParams.get('venue')) CONFIG.venue = urlParams.get('venue');
+if (urlParams.get('host') || urlParams.get('family')) {
+  const hVal = urlParams.get('host') || urlParams.get('family');
+  if (CONFIG.family[3]) CONFIG.family[3].text = hVal;
+}
+if (urlParams.get('groomParents') && CONFIG.family[0]) {
+  CONFIG.family[0].text = urlParams.get('groomParents');
+}
+if (urlParams.get('brideParents') && CONFIG.family[1]) {
+  CONFIG.family[1].text = urlParams.get('brideParents');
+}
+if (urlParams.get('message')) {
+  CONFIG.inviteMessage = urlParams.get('message');
+}
+if (urlParams.get('rsvp')) CONFIG.whatsapp = urlParams.get('rsvp');
 for (let i = 1; i <= 8; i++) {
   const ep = urlParams.get(`evPhoto${i}`);
   if (ep && CONFIG.events[i - 1]) CONFIG.events[i - 1].photo = ep;
@@ -514,8 +528,14 @@ if (urlParams.get('audioSource')) {
   CONFIG.song = CONFIG.song || {};
   CONFIG.song.source = urlParams.get('audioSource');
 }
+if (urlParams.get('songTitle')) {
+  CONFIG.song = CONFIG.song || {};
+  CONFIG.song.title = urlParams.get('songTitle');
+}
+let audioStartSec = Number(urlParams.get('audioStart') || urlParams.get('audioStartTime')) || 0;
+let audioClipDurSec = Number(urlParams.get('audioClipDuration') || urlParams.get('audioDuration')) || 0;
 try {
-  const stored = sessionStorage.getItem('ink_ivory_custom_template-02');
+  const stored = sessionStorage.getItem('ink_ivory_custom_template-02') || sessionStorage.getItem('ink_ivory_custom_wedding_data');
   if (stored) {
     const p = JSON.parse(stored);
     if (p.firstName || p.secondName) {
@@ -529,6 +549,7 @@ try {
     if (p.nameJoiner !== undefined) CONFIG.joiner = p.nameJoiner;
     if (p.date) { CONFIG.dateText = p.date; syncDateParts(p.date); }
     if (p.venue) CONFIG.venue = p.venue;
+    if (p.message) CONFIG.inviteMessage = p.message;
     if (p.events && Array.isArray(p.events)) {
       p.events.forEach((ev, i) => {
         const photoOverride = ev.photo !== undefined ? ev.photo : p[`evPhoto${i + 1}`];
@@ -559,6 +580,9 @@ try {
     if (p.brideParents && CONFIG.family[1]) CONFIG.family[1].text = p.brideParents;
     if (p.host && CONFIG.family[3]) CONFIG.family[3].text = p.host;
     if (p.audioSource && CONFIG.song) CONFIG.song.source = p.audioSource;
+    if (p.songTitle && CONFIG.song) CONFIG.song.title = p.songTitle;
+    if (p.audioStartTime !== undefined) audioStartSec = Number(p.audioStartTime) || 0;
+    if (p.audioClipDuration !== undefined) audioClipDurSec = Number(p.audioClipDuration) || 0;
   }
 } catch(_) {}
 syncDateParts();
@@ -648,6 +672,7 @@ function buildInvite(){
   if ($('#invJoiner')) $('#invJoiner').textContent = j;
   splitLetters($('#invB'),CONFIG.bride);
   $('#invDate').textContent=CONFIG.dateText;$('#venueTxt').textContent=CONFIG.venue;$('#cDate').textContent=CONFIG.dateText;
+  if (CONFIG.inviteMessage && $('#invTxt')) $('#invTxt').innerHTML = CONFIG.inviteMessage;
   $('#iNames').innerHTML=CONFIG.groom+` <i>${j}</i> `+CONFIG.bride;$('#thanks').textContent=CONFIG.thanks;$('#fNames').innerHTML=CONFIG.groom+` <i>${j}</i> `+CONFIG.bride;$('#fDate').textContent=CONFIG.dateText+' · '+CONFIG.venue;
   document.title=CONFIG.groom+` ${j} `+CONFIG.bride+' — Wedding Invitation';
   $('#iMono').innerHTML=(CONFIG.groom[0]||'')+`<em>${j}</em>`+(CONFIG.bride[0]||'');
@@ -1075,17 +1100,33 @@ let audioEl = null, soundOn = false;
 const ICON_ON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM15.500 8.500a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>';
 const ICON_OFF = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/></svg>';
 
+function seekSafely(el, sec) {
+  if (!el || !Number.isFinite(sec) || sec < 0) return;
+  if (el.readyState >= 1) {
+    try { el.currentTime = sec; } catch {}
+  } else {
+    el.addEventListener('loadedmetadata', () => {
+      try { el.currentTime = sec; } catch {}
+    }, { once: true });
+  }
+}
+
 function initAudio() {
   if (!audioEl) {
     audioEl = new Audio(CONFIG.song?.source || '/audio/kudmayi.mp3');
-    audioEl.loop = true;
+    audioEl.loop = !(audioClipDurSec > 0);
     audioEl.preload = 'auto';
     audioEl.volume = 0.75;
+    audioEl.ontimeupdate = () => {
+      if (audioClipDurSec > 0 && audioEl.currentTime >= audioStartSec + audioClipDurSec) {
+        audioEl.currentTime = audioStartSec;
+      }
+    };
 
-    // Check if custom start time is passed
-    const seekParam = urlParams.get('audioStart');
-    if (seekParam && !isNaN(seekParam)) {
-      audioEl.currentTime = parseFloat(seekParam);
+    const seekParam = urlParams.get('audioStart') || urlParams.get('audioStartTime');
+    const targetStart = seekParam && !isNaN(seekParam) ? parseFloat(seekParam) : audioStartSec;
+    if (targetStart > 0) {
+      seekSafely(audioEl, targetStart);
     }
   }
 }
@@ -1093,12 +1134,13 @@ function initAudio() {
 function setSound(on) {
   soundOn = on;
   const b = $('#snd');
+  const songLabel = (CONFIG.song && CONFIG.song.title) || 'Kudmayi (Film Version)';
   if (b) {
     b.innerHTML = on ? ICON_ON : ICON_OFF;
     b.setAttribute('aria-pressed', on);
     if (on) {
       b.classList.add('playing');
-      b.title = 'Sound On: Kudmayi (Film Version) — Saregama Music';
+      b.title = 'Sound On: ' + songLabel;
     } else {
       b.classList.remove('playing');
       b.title = 'Sound Off';
@@ -1112,7 +1154,7 @@ function setSound(on) {
     if (playPromise !== undefined) {
       playPromise
         .then(() => {
-          toast('🎵 Now Playing: Kudmayi (Film Version) — Saregama Music');
+          toast('🎵 Now Playing: ' + songLabel);
         })
         .catch(err => {
           console.warn('Audio play was interrupted or requires interaction:', err);
@@ -1187,19 +1229,20 @@ window.addEventListener('message', (e) => {
     initAudio();
     const t = Number(e.data.currentTime);
     if (audioEl) {
-      if (Number.isFinite(t) && t > 0 && audioEl.paused) {
-        try { audioEl.currentTime = t; } catch {}
+      if (Number.isFinite(t) && t > 0 && Math.abs((audioEl.currentTime || 0) - t) > 0.8) {
+        seekSafely(audioEl, t);
       }
       const p = audioEl.play();
       if (p && p.then) {
         p.then(() => {
           soundOn = true;
           const b = $('#snd');
+          const songLabel = (CONFIG.song && CONFIG.song.title) || 'Kudmayi (Film Version)';
           if (b) {
             b.innerHTML = ICON_ON;
             b.setAttribute('aria-pressed', 'true');
             b.classList.add('playing');
-            b.title = 'Sound On: Kudmayi (Film Version) — Saregama Music';
+            b.title = 'Sound On: ' + songLabel;
           }
         }).catch(() => {});
       }
@@ -1236,13 +1279,12 @@ window.addEventListener('message', (e) => {
     if (p.date) {
       CONFIG.dateText = p.date;
       syncDateParts(p.date);
-      $('#invDate').textContent = p.date;
-      $('#cDate').textContent = p.date;
+      buildInvite();
       buildMandala();
     }
     if (p.venue) {
       CONFIG.venue = p.venue;
-      $('#venueTxt').textContent = p.venue;
+      buildInvite();
     }
     if (p.events && Array.isArray(p.events)) {
       p.events.forEach((ev, i) => {
@@ -1273,6 +1315,7 @@ window.addEventListener('message', (e) => {
       $$('.ev').forEach(el => el.classList.add('in'));
     }
     if (p.message !== undefined && $('#invTxt')) {
+      CONFIG.inviteMessage = p.message;
       $('#invTxt').innerHTML = p.message || 'Together with their families<br>invite you to celebrate their wedding';
     }
     if (p.groomParents || p.brideParents || p.host) {
@@ -1287,16 +1330,23 @@ window.addEventListener('message', (e) => {
       }
       buildFamily();
     }
-    if (p.audioStartTime !== undefined && audioEl) {
-      audioEl.currentTime = parseFloat(p.audioStartTime);
-    }
-    if (p.audioSource && audioEl && !audioEl.src.endsWith(p.audioSource)) {
-      audioEl.src = p.audioSource;
-      audioEl.load();
-      if (p.audioStartTime !== undefined) {
-        audioEl.currentTime = parseFloat(p.audioStartTime);
+    if (p.songTitle && CONFIG.song) CONFIG.song.title = p.songTitle;
+    if (p.audioStartTime !== undefined) audioStartSec = Number(p.audioStartTime) || 0;
+    if (p.audioClipDuration !== undefined) audioClipDurSec = Number(p.audioClipDuration) || 0;
+    if (p.audioSource) {
+      CONFIG.song = CONFIG.song || {};
+      CONFIG.song.source = p.audioSource;
+      if (audioEl && !audioEl.src.endsWith(p.audioSource)) {
+        audioEl.src = p.audioSource;
+        audioEl.loop = !(audioClipDurSec > 0);
+        audioEl.load();
+        if (audioStartSec > 0) seekSafely(audioEl, audioStartSec);
+        if (soundOn) {
+          audioEl.play().catch(() => {});
+        }
       }
-      try { audioEl.play(); } catch(err) {}
+    } else if (p.audioStartTime !== undefined && audioEl) {
+      seekSafely(audioEl, audioStartSec);
     }
   } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
     const payload = e.data.payload || {};
