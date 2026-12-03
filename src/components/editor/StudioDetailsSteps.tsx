@@ -290,6 +290,7 @@ export interface StudioDetailsStepsProps {
   toggleAudioPreview: () => void;
   formatSeconds: (sec: number) => string;
   onOpenMusicTab: () => void;
+  activeHighlightSlot?: string | null;
 }
 
 export function StudioDetailsSteps({
@@ -323,6 +324,7 @@ export function StudioDetailsSteps({
   toggleAudioPreview,
   formatSeconds,
   onOpenMusicTab,
+  activeHighlightSlot = null,
 }: StudioDetailsStepsProps) {
   const isWedding =
     templateKey !== 'valentine' &&
@@ -389,6 +391,11 @@ export function StudioDetailsSteps({
           ? 'Partner name (To)'
           : 'Second name';
 
+  const hlClass = (slotId: string) =>
+    activeHighlightSlot === slotId
+      ? 'ring-2 ring-[#C9A24B] bg-[#FFF8EB] shadow-md rounded-xl transition-all duration-300'
+      : 'transition-all duration-300';
+
   const toggle = (id: AccordionStepId, focusTarget?: string) => {
     const opening = openStep !== id;
     setOpenStep(opening ? id : null);
@@ -410,8 +417,9 @@ export function StudioDetailsSteps({
         onToggle={() => toggle('names', 'hero')}
       >
         <div
+          id="studio-slot-names"
           onFocusCapture={() => focusPreviewSection('hero')}
-          className="space-y-4"
+          className={`space-y-4 ${hlClass('studio-slot-names')}`}
         >
           {/* Card Language Selector Pills */}
           <div className="space-y-2">
@@ -555,8 +563,9 @@ export function StudioDetailsSteps({
         onToggle={() => toggle('when_where', 'details')}
       >
         <div
+          id="studio-slot-when_where"
           onFocusCapture={() => focusPreviewSection('details')}
-          className="space-y-4"
+          className={`space-y-4 ${hlClass('studio-slot-when_where')}`}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -639,6 +648,7 @@ export function StudioDetailsSteps({
                 {evList.map((ev: any, idx: number) => (
                   <div
                     key={idx}
+                    id={`studio-slot-event-edit-${idx}`}
                     onClick={() =>
                       focusPreviewSection('event', {
                         eventIndex: idx,
@@ -651,7 +661,7 @@ export function StudioDetailsSteps({
                         eventName: ev.name || '',
                       })
                     }
-                    className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 transition-colors focus-within:border-[#A77B35] hover:border-[#C9B288]"
+                    className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 focus-within:border-[#A77B35] hover:border-[#C9B288] ${hlClass(`studio-slot-event-edit-${idx}`)}`}
                   >
                     <div className="flex items-center justify-between pb-1 border-b border-[#EFE7D5]">
                       <span className="text-xs font-serif font-bold text-[#2C2114]">
@@ -918,8 +928,9 @@ export function StudioDetailsSteps({
           onToggle={() => toggle('family', 'family')}
         >
           <div
+            id="studio-slot-family"
             onFocusCapture={() => focusPreviewSection('family')}
-            className="space-y-3"
+            className={`space-y-3 ${hlClass('studio-slot-family')}`}
           >
             {isWedding ? (
               <>
@@ -1044,7 +1055,7 @@ export function StudioDetailsSteps({
             )
           }
         >
-          <div className="space-y-4">
+          <div id="studio-slot-photos" className={`space-y-4 ${hlClass('studio-slot-photos')}`}>
             {photoUploadSuccess && (
               <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium flex items-center gap-2">
                 <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
@@ -1063,7 +1074,7 @@ export function StudioDetailsSteps({
               <div
                 id="photo-framing-studio"
                 onFocusCapture={() => focusPreviewSection('photo')}
-                className="p-3.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-3"
+                className={`p-3.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-3 ${hlClass('studio-slot-photo')}`}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-serif font-bold text-[#2C2114] flex items-center gap-1.5">
@@ -1318,8 +1329,9 @@ export function StudioDetailsSteps({
                   ].map((item) => (
                     <div
                       key={item.key}
+                      id={`studio-slot-feature-${item.key}`}
                       onClick={() => focusPreviewSection(item.section)}
-                      className="p-2.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                      className={`p-2.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 cursor-pointer ${hlClass(`studio-slot-feature-${item.key}`)}`}
                     >
                       <span className="text-[11px] font-bold text-[#49341F] block truncate">
                         {item.title}
@@ -1392,13 +1404,14 @@ export function StudioDetailsSteps({
                     return (
                       <div
                         key={idx}
+                        id={`studio-slot-event-${idx}`}
                         onClick={() =>
                           focusPreviewSection('event', {
                             eventIndex: idx,
                             eventName: ev.name || '',
                           })
                         }
-                        className="flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF7F0] border border-[#E4D8BA]"
+                        className={`flex items-center gap-3 p-2.5 rounded-xl bg-[#FAF7F0] border border-[#E4D8BA] cursor-pointer ${hlClass(`studio-slot-event-${idx}`)}`}
                       >
                         {activeSrc ? (
                           <div className="w-12 h-12 rounded-lg overflow-hidden border border-[#DFCEAF] bg-white shrink-0">
@@ -1487,10 +1500,11 @@ export function StudioDetailsSteps({
                   return (
                     <div
                       key={i}
+                      id={`studio-slot-story-${i - 1}`}
                       onFocusCapture={() =>
                         focusPreviewSection('story', { itemIndex: i - 1 })
                       }
-                      className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2"
+                      className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 ${hlClass(`studio-slot-story-${i - 1}`)}`}
                     >
                       {renderItemPhotoUploader({
                         previewSrc: currentImg,
@@ -1555,6 +1569,8 @@ export function StudioDetailsSteps({
                   {storyList.map((st: any, idx: number) => (
                     <div
                       key={idx}
+                      id={`studio-slot-story-${idx}`}
+                      className={`rounded-xl ${hlClass(`studio-slot-story-${idx}`)}`}
                       onClick={() =>
                         focusPreviewSection('story', { itemIndex: idx })
                       }
@@ -1592,6 +1608,8 @@ export function StudioDetailsSteps({
                     {[0, 1, 2, 3, 4, 5].map((idx) => (
                       <div
                         key={idx}
+                        id={`studio-slot-gallery-${idx}`}
+                        className={`rounded-xl ${hlClass(`studio-slot-gallery-${idx}`)}`}
                         onClick={() =>
                           focusPreviewSection('gallery', { itemIndex: idx })
                         }
@@ -1629,6 +1647,8 @@ export function StudioDetailsSteps({
                 {memList.map((mem: any, idx: number) => (
                   <div
                     key={idx}
+                    id={`studio-slot-memory-${idx}`}
+                    className={`rounded-xl ${hlClass(`studio-slot-memory-${idx}`)}`}
                     onClick={() =>
                       focusPreviewSection('memory', { itemIndex: idx })
                     }
@@ -1671,7 +1691,7 @@ export function StudioDetailsSteps({
           toggle('words', templateKey === 'valentine' || templateKey === 'birthday' ? 'letter' : 'hero')
         }
       >
-        <div className="space-y-3">
+        <div id="studio-slot-words" className={`space-y-3 ${hlClass('studio-slot-words')}`}>
           {(templateKey === 'date-planner' || templateKey === 'template-05') && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
@@ -1770,7 +1790,7 @@ export function StudioDetailsSteps({
         isOpen={openStep === 'music'}
         onToggle={() => toggle('music')}
       >
-        <div className="space-y-4">
+        <div id="studio-slot-music" className={`space-y-4 ${hlClass('studio-slot-music')}`}>
           {isWedding && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">

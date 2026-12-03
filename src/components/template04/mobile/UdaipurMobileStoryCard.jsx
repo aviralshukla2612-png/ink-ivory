@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
 const DEFAULT_IMAGES = {
   cover: '/template-04-mobile/cover.jpg',
@@ -628,9 +629,33 @@ export default function UdaipurMobileStoryCard({
     };
   }, []);
 
+  const pendingUserSyncRef = useRef(false);
+
+  useEffect(() => {
+    if (!isStudio || !pendingUserSyncRef.current) return;
+    pendingUserSyncRef.current = false;
+    if (scene === 'cover') {
+      reportStudioActiveSection(true, { section: 'names' });
+    } else if (scene === 'intro') {
+      reportStudioActiveSection(true, { section: 'words' });
+    } else if (scene === 'details') {
+      reportStudioActiveSection(true, { section: 'family' });
+    } else if (scene === 'cards') {
+      if (cardIdx === 0) {
+        reportStudioActiveSection(true, { section: 'words' });
+      } else if (cardIdx >= 1 && cardIdx <= events.length) {
+        reportStudioActiveSection(true, { section: 'event', eventIndex: cardIdx - 1 });
+      } else {
+        reportStudioActiveSection(true, { section: 'family' });
+      }
+    }
+  }, [isStudio, scene, cardIdx, events.length]);
+
   // Studio section focus support (when user edits events/family/details in right panel)
   useEffect(() => {
     if (!focusRequest) return;
+    suppressStudioReverseSync(950);
+    pendingUserSyncRef.current = false;
     const sec = focusRequest.section || 'hero';
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
     if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
@@ -660,6 +685,7 @@ export default function UdaipurMobileStoryCard({
   const handleOpenInvitation = () => {
     if (coverOpening) return;
     onInteraction();
+    pendingUserSyncRef.current = true;
     setCoverOpening(true);
     setScene('intro');
     setIntroFading(false);
@@ -670,6 +696,7 @@ export default function UdaipurMobileStoryCard({
   };
 
   const handleContinueFromIntro = () => {
+    pendingUserSyncRef.current = true;
     setIntroFading(true);
     setTimeout(() => {
       setIntroVisible(false);
@@ -684,8 +711,9 @@ export default function UdaipurMobileStoryCard({
     }, 650);
   };
 
-  const goCardStep = (delta) => {
+  const goCardStep = (delta, fromUser = false) => {
     if (busy || scene !== 'cards' || totalCards <= 0) return;
+    if (fromUser) pendingUserSyncRef.current = true;
     if (autoRollTimerRef.current) clearTimeout(autoRollTimerRef.current);
     const next = (cardIdx + delta + totalCards) % totalCards;
     const isForward = delta >= 0;
@@ -720,20 +748,21 @@ export default function UdaipurMobileStoryCard({
       if (e.data.action === 'nextSlide') {
         if (scene === 'cover') handleOpenInvitation();
         else if (scene === 'intro') handleContinueFromIntro();
-        else if (scene === 'cards') goCardStep(1);
+        else if (scene === 'cards') goCardStep(1, true);
       } else if (e.data.action === 'prevSlide') {
         if (scene === 'details') {
+          pendingUserSyncRef.current = true;
           setScene('cards');
           setCardIdx(Math.max(0, totalCards - 1));
         } else if (scene === 'cards') {
-          goCardStep(-1);
+          goCardStep(-1, true);
         }
       }
     };
     const onKey = (e) => {
       if (scene === 'cards') {
-        if (e.key === 'ArrowRight') goCardStep(1);
-        else if (e.key === 'ArrowLeft') goCardStep(-1);
+        if (e.key === 'ArrowRight') goCardStep(1, true);
+        else if (e.key === 'ArrowLeft') goCardStep(-1, true);
       }
     };
     window.addEventListener('message', onMsg);
@@ -829,6 +858,7 @@ export default function UdaipurMobileStoryCard({
             type="button"
             onClick={(ev) => {
               ev.stopPropagation();
+              pendingUserSyncRef.current = true;
               setScene('details');
             }}
             style={{
@@ -875,12 +905,12 @@ export default function UdaipurMobileStoryCard({
           if (touchStartX.current === null || scene !== 'cards') return;
           const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
           touchStartX.current = null;
-          if (Math.abs(dx) > 40) goCardStep(dx < 0 ? 1 : -1);
+          if (Math.abs(dx) > 40) goCardStep(dx < 0 ? 1 : -1, true);
         }}
         onClick={(e) => {
           if (scene !== 'cards' || e.target.closest('button, a')) return;
           const rect = e.currentTarget.getBoundingClientRect();
-          goCardStep(e.clientX - rect.left < rect.width * 0.34 ? -1 : 1);
+          goCardStep(e.clientX - rect.left < rect.width * 0.34 ? -1 : 1, true);
         }}
       >
         {/* Background Garden */}
@@ -970,7 +1000,7 @@ export default function UdaipurMobileStoryCard({
           aria-label="Previous card (roll back)"
           onClick={(e) => {
             e.stopPropagation();
-            goCardStep(-1);
+            goCardStep(-1, true);
           }}
         >
           ◀
@@ -981,7 +1011,7 @@ export default function UdaipurMobileStoryCard({
           aria-label="Next card (roll forward)"
           onClick={(e) => {
             e.stopPropagation();
-            goCardStep(1);
+            goCardStep(1, true);
           }}
         >
           ▶
@@ -1079,6 +1109,7 @@ export default function UdaipurMobileStoryCard({
                   onClick={(e) => {
                     e.stopPropagation();
                     onInteraction();
+                    pendingUserSyncRef.current = true;
                     setScene('details');
                   }}
                 >
@@ -1093,6 +1124,7 @@ export default function UdaipurMobileStoryCard({
                   onClick={(e) => {
                     e.stopPropagation();
                     onInteraction();
+                    pendingUserSyncRef.current = true;
                     setScene('details');
                   }}
                 >

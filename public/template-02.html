@@ -1349,6 +1349,7 @@ window.addEventListener('message', (e) => {
       seekSafely(audioEl, audioStartSec);
     }
   } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+    window.__t02SuppressSyncUntil = Date.now() + 950;
     const payload = e.data.payload || {};
     const intro = document.getElementById('intro');
     if (intro && !intro.classList.contains('gone')) {
@@ -1388,6 +1389,50 @@ window.addEventListener('message', (e) => {
     }
   }
 });
+
+if (typeof urlParams !== 'undefined' && urlParams.get('studio') === '1' && window.parent && window.parent !== window) {
+  let lastT02SyncKey = '';
+  let t02Scrolled = false;
+  let t02Raf = 0;
+  const detectT02Active = () => {
+    t02Raf = 0;
+    if (!t02Scrolled || Date.now() < (window.__t02SuppressSyncUntil || 0)) return;
+    const evCount = Array.isArray(CONFIG?.events) ? CONFIG.events.length : 4;
+    const targets = [
+      { id: 's-invite', payload: { section: 'names' } },
+      { id: 's-save', payload: { section: 'when_where' } },
+      ...Array.from({ length: evCount }, (_, i) => ({ id: `ev-${i}`, payload: { section: 'event', eventIndex: i } })),
+      { id: 's-family', payload: { section: 'family' } },
+      { id: 's-bless', payload: { section: 'words' } },
+    ];
+    const focusY = window.innerHeight * 0.42;
+    let best = null;
+    let bestDist = Infinity;
+    for (const t of targets) {
+      const el = document.getElementById(t.id);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.height === 0 || r.bottom < 0 || r.top > window.innerHeight) continue;
+      const dist = Math.abs((r.top + r.height * 0.5) - focusY);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = t;
+      }
+    }
+    if (!best) return;
+    const key = `${best.payload.section}:${best.payload.eventIndex ?? ''}`;
+    if (key === lastT02SyncKey) return;
+    lastT02SyncKey = key;
+    window.parent.postMessage({ type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION', payload: best.payload }, '*');
+  };
+  const onT02UserScroll = () => {
+    t02Scrolled = true;
+    if (!t02Raf) t02Raf = requestAnimationFrame(detectT02Active);
+  };
+  window.addEventListener('scroll', onT02UserScroll, { passive: true });
+  window.addEventListener('wheel', onT02UserScroll, { passive: true });
+  window.addEventListener('touchmove', onT02UserScroll, { passive: true });
+}
 
 /* =====================================================================
    START

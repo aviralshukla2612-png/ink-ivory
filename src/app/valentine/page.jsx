@@ -14,6 +14,7 @@ import { FinalCelebration } from '@/components/valentine/FinalCelebration';
 import { HeartParticles } from '@/components/common/HeartParticles';
 import { RosePetals } from '@/components/common/RosePetals';
 import { AnimatePresence } from 'framer-motion';
+import { suppressStudioReverseSync, useStudioScrollSync } from '@/lib/studio/studioSync';
 
 export default function ValentinePage() {
   const [data, setData] = useState(() => {
@@ -22,6 +23,7 @@ export default function ValentinePage() {
   });
 
   const [showOpening, setShowOpening] = useState(true);
+  const [isStudio, setIsStudio] = useState(false);
   const [hasAccepted, setHasAccepted] = useState(false);
   const [showCelebrationModal, setShowCelebrationModal] = useState(false);
   const [triggerHeartExplosion, setTriggerHeartExplosion] = useState(false);
@@ -30,11 +32,34 @@ export default function ValentinePage() {
   const audioRef = useRef(null);
   const proposalRef = useRef(null);
 
+  useStudioScrollSync(
+    isStudio && !showOpening,
+    [
+      { id: 'proposal-hero', section: 'names' },
+      ...Array.from({ length: data?.story?.length || 5 }, (_, i) => ({
+        id: `story-${i}`,
+        section: 'story',
+        itemIndex: i,
+      })),
+      { id: 'love-letter', section: 'letter' },
+      ...Array.from({ length: data?.gallery?.length || 6 }, (_, i) => ({
+        id: `gallery-${i}`,
+        section: 'gallery',
+        itemIndex: i,
+      })),
+      { id: 'why-you', section: 'words' },
+    ],
+    [isStudio, showOpening, data?.story?.length, data?.gallery?.length]
+  );
+
   // Check URL params on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const urlParams = new URLSearchParams(window.location.search);
       // Skip opening only in Studio editor preview or explicit skipOpening flag (Live Demo plays opening animation!)
+      if (urlParams.get('studio') === '1') {
+        setIsStudio(true);
+      }
       if (urlParams.get('studio') === '1' || urlParams.get('skipOpening') === 'true') {
         setShowOpening(false);
       }
@@ -145,6 +170,7 @@ export default function ValentinePage() {
         return;
       }
       if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+        suppressStudioReverseSync(950);
         const payload = e.data.payload || {};
         setShowOpening(false);
         const sec = payload.section || 'hero';

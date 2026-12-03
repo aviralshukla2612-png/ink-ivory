@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
 const DEFAULT_IMAGES = {
   cover: '/template-03-mobile/cover.jpg',
@@ -538,9 +539,31 @@ export default function KeralaMobileStoryCard({
     };
   }, []);
 
+  const pendingUserSyncRef = useRef(false);
+
+  useEffect(() => {
+    if (!isStudio || !pendingUserSyncRef.current) return;
+    pendingUserSyncRef.current = false;
+    if (scene === 'cover') {
+      reportStudioActiveSection(true, { section: 'names' });
+    } else if (scene === 'intro') {
+      reportStudioActiveSection(true, { section: 'words' });
+    } else if (scene === 'cards') {
+      if (cardIdx === 0) {
+        reportStudioActiveSection(true, { section: 'when_where' });
+      } else if (cardIdx >= 1 && cardIdx <= events.length) {
+        reportStudioActiveSection(true, { section: 'event', eventIndex: cardIdx - 1 });
+      } else {
+        reportStudioActiveSection(true, { section: 'family' });
+      }
+    }
+  }, [isStudio, scene, cardIdx, events.length]);
+
   // Studio section auto-focus (event cards & family/details jump cleanly onto wooden boards)
   useEffect(() => {
     if (!focusRequest || !focusRequest.section) return;
+    suppressStudioReverseSync(950);
+    pendingUserSyncRef.current = false;
     const sec = focusRequest.section;
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
     if (cardTimerRef.current) clearTimeout(cardTimerRef.current);
@@ -575,6 +598,7 @@ export default function KeralaMobileStoryCard({
   const handleOpenInvitation = () => {
     if (coverOpening) return;
     onInteraction();
+    pendingUserSyncRef.current = true;
     setCoverOpening(true);
     setScene('intro');
     setIntroFading(false);
@@ -585,6 +609,7 @@ export default function KeralaMobileStoryCard({
   };
 
   const handleContinueFromIntro = () => {
+    pendingUserSyncRef.current = true;
     setIntroFading(true);
     setScene('cards');
     setCardIdx(0);
@@ -597,10 +622,11 @@ export default function KeralaMobileStoryCard({
     }, 780);
   };
 
-  const showCard = (nextIdx) => {
+  const showCard = (nextIdx, fromUser = false) => {
     if (busy || scene !== 'cards' || totalCards <= 0) return;
     const wrapped = ((nextIdx % totalCards) + totalCards) % totalCards;
     if (wrapped === cardIdx && totalCards === 1) return;
+    if (fromUser) pendingUserSyncRef.current = true;
     if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
     setBusy(true);
     setLeavingCardIdx(cardIdx);
@@ -631,17 +657,17 @@ export default function KeralaMobileStoryCard({
       if (e.data.action === 'nextSlide') {
         if (scene === 'cover') handleOpenInvitation();
         else if (scene === 'intro' && introVisible) handleContinueFromIntro();
-        else if (scene === 'cards') showCard(cardIdx + 1);
+        else if (scene === 'cards') showCard(cardIdx + 1, true);
       } else if (e.data.action === 'prevSlide') {
         if (scene === 'cards') {
-          showCard(cardIdx - 1);
+          showCard(cardIdx - 1, true);
         }
       }
     };
     const onKey = (e) => {
       if (scene === 'cards') {
-        if (e.key === 'ArrowRight') showCard(cardIdx + 1);
-        else if (e.key === 'ArrowLeft') showCard(cardIdx - 1);
+        if (e.key === 'ArrowRight') showCard(cardIdx + 1, true);
+        else if (e.key === 'ArrowLeft') showCard(cardIdx - 1, true);
       }
     };
     window.addEventListener('message', onMsg);
@@ -657,6 +683,7 @@ export default function KeralaMobileStoryCard({
     if (introTimerRef.current) clearTimeout(introTimerRef.current);
     if (cardTimerRef.current) clearTimeout(cardTimerRef.current);
     if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
+    pendingUserSyncRef.current = true;
     setCoverOpening(false);
     setIntroVisible(false);
     setIntroFading(false);
@@ -772,14 +799,14 @@ export default function KeralaMobileStoryCard({
           const dy = t.clientY - touchStartRef.current.y;
           touchStartRef.current = null;
           if (Math.abs(dx) > 40 || Math.abs(dy) > 45) {
-            if (Math.abs(dx) >= Math.abs(dy)) showCard(dx < 0 ? cardIdx + 1 : cardIdx - 1);
-            else showCard(dy < 0 ? cardIdx + 1 : cardIdx - 1);
+            if (Math.abs(dx) >= Math.abs(dy)) showCard(dx < 0 ? cardIdx + 1 : cardIdx - 1, true);
+            else showCard(dy < 0 ? cardIdx + 1 : cardIdx - 1, true);
           }
         }}
         onClick={(e) => {
           if (scene !== 'cards' || busy || e.target.closest('button,a')) return;
           const r = e.currentTarget.getBoundingClientRect();
-          showCard(e.clientX - r.left < r.width / 3 ? cardIdx - 1 : cardIdx + 1);
+          showCard(e.clientX - r.left < r.width / 3 ? cardIdx - 1 : cardIdx + 1, true);
         }}
       >
         {/* Kerala Backwater Sunset Ghat Layer */}
@@ -890,7 +917,7 @@ export default function KeralaMobileStoryCard({
           aria-label="Previous card"
           onClick={(e) => {
             e.stopPropagation();
-            showCard(cardIdx - 1);
+            showCard(cardIdx - 1, true);
           }}
         >
           ◀
@@ -901,7 +928,7 @@ export default function KeralaMobileStoryCard({
           aria-label="Next card"
           onClick={(e) => {
             e.stopPropagation();
-            showCard(cardIdx + 1);
+            showCard(cardIdx + 1, true);
           }}
         >
           ▶
@@ -975,6 +1002,7 @@ export default function KeralaMobileStoryCard({
                     setIntroVisible(false);
                     setLeavingCardIdx(null);
                     setBusy(false);
+                    pendingUserSyncRef.current = true;
                     setScene('cards');
                     setCardIdx(events.length > 0 ? 1 : 0);
                   }}

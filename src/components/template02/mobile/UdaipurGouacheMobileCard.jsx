@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
 const MONTH_INDEX = {
   january: 0, jan: 0, february: 1, feb: 1, march: 2, mar: 2,
@@ -956,12 +957,12 @@ export default function UdaipurGouacheMobileCard({
     const raw = Array.isArray(customState?.events) && customState.events.length > 0
       ? customState.events
       : [
-          { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family home, Jaipur' },
-          { name: 'Mehendi', icon: 'mehendi', date: 'Friday, 12 February 2027', time: '4:00 PM', venue: 'The courtyard, Jaipur' },
-          { name: 'Sangeet', icon: 'sangeet', date: 'Friday, 12 February 2027', time: '8:00 PM', venue: 'Rooftop lawns, Jaipur' },
-          { name: 'Wedding', icon: 'wedding', date: 'Saturday, 13 February 2027', time: '7:30 PM', venue: 'Rambagh Palace, Jaipur' },
-          { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'Rambagh Palace, Jaipur' },
-        ];
+        { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family home, Jaipur' },
+        { name: 'Mehendi', icon: 'mehendi', date: 'Friday, 12 February 2027', time: '4:00 PM', venue: 'The courtyard, Jaipur' },
+        { name: 'Sangeet', icon: 'sangeet', date: 'Friday, 12 February 2027', time: '8:00 PM', venue: 'Rooftop lawns, Jaipur' },
+        { name: 'Wedding', icon: 'wedding', date: 'Saturday, 13 February 2027', time: '7:30 PM', venue: 'Rambagh Palace, Jaipur' },
+        { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'Rambagh Palace, Jaipur' },
+      ];
     return raw.map((ev, idx) => {
       const iconKey = String(ev.icon || '').toLowerCase();
       const dObj = parseDateSafe(ev.date || customState?.date, ev.time, null);
@@ -1105,9 +1106,12 @@ export default function UdaipurGouacheMobileCard({
     []
   );
 
+  const pendingUserSyncRef = useRef(false);
+
   const openGateAction = useCallback(() => {
     if (gateOpen) return;
     if (onInteraction) onInteraction();
+    pendingUserSyncRef.current = true;
     setGateOpen(true);
     setScreen('cover');
     const burst = Array.from({ length: 30 }, (_, i) => ({
@@ -1125,7 +1129,8 @@ export default function UdaipurGouacheMobileCard({
     setTimeout(() => setBurstPetals([]), 4500);
   }, [gateOpen, onInteraction]);
 
-  const showInvite = useCallback(() => {
+  const showInvite = useCallback((fromUser = false) => {
+    if (fromUser) pendingUserSyncRef.current = true;
     setGateOpen(true);
     setGateHidden(true);
     setScreen('inv');
@@ -1133,12 +1138,13 @@ export default function UdaipurGouacheMobileCard({
   }, []);
 
   const goStoryStep = useCallback(
-    (targetIdx) => {
+    (targetIdx, fromUser = false) => {
       if (targetIdx < 0) targetIdx = 0;
       if (targetIdx >= storySteps.length) {
-        showInvite();
+        showInvite(fromUser);
         return;
       }
+      if (fromUser) pendingUserSyncRef.current = true;
       setGateOpen(true);
       setGateHidden(true);
       setScreen('story');
@@ -1150,6 +1156,7 @@ export default function UdaipurGouacheMobileCard({
   );
 
   const replayInvitation = useCallback(() => {
+    pendingUserSyncRef.current = true;
     setPaused(false);
     setGateOpen(false);
     setGateHidden(false);
@@ -1159,6 +1166,32 @@ export default function UdaipurGouacheMobileCard({
     setProgressPct(0);
     setScreen('gate');
   }, []);
+
+  useEffect(() => {
+    if (!isStudio || !pendingUserSyncRef.current) return;
+    pendingUserSyncRef.current = false;
+    if (screen === 'gate' || screen === 'cover') {
+      reportStudioActiveSection(true, { section: 'names' });
+      return;
+    }
+    if (screen === 'inv') {
+      reportStudioActiveSection(true, { section: 'when_where' });
+      return;
+    }
+    const cur = storySteps[step];
+    if (!cur) return;
+    if (cur.type === 'blessing' || cur.type === 'names') {
+      reportStudioActiveSection(true, { section: 'names' });
+    } else if (cur.type === 'families' || cur.type === 'parents') {
+      reportStudioActiveSection(true, { section: 'family' });
+    } else if (cur.type === 'note' || cur.type === 'closing') {
+      reportStudioActiveSection(true, { section: 'words' });
+    } else if (cur.type === 'save-date') {
+      reportStudioActiveSection(true, { section: 'when_where' });
+    } else if (cur.type === 'event') {
+      reportStudioActiveSection(true, { section: 'event', eventIndex: cur.ev?.idx ?? 0 });
+    }
+  }, [isStudio, screen, step, storySteps]);
 
   // Story auto-advance RAF timer
   useEffect(() => {
@@ -1175,7 +1208,7 @@ export default function UdaipurGouacheMobileCard({
       setProgressPct(pct);
       if (elapsedRef.current >= dur) {
         if (step + 1 >= storySteps.length) {
-          showInvite();
+          showInvite(false);
           return;
         }
         elapsedRef.current = 0;
@@ -1191,14 +1224,16 @@ export default function UdaipurGouacheMobileCard({
   // Studio section focus handling
   useEffect(() => {
     if (!focusRequest || !focusRequest.section) return;
+    suppressStudioReverseSync(950);
+    pendingUserSyncRef.current = false;
     const sec = focusRequest.section;
     setPaused(false);
     if (sec === 'details') {
-      showInvite();
+      showInvite(false);
       return;
     }
     if (sec === 'family') {
-      goStoryStep(3);
+      goStoryStep(3, false);
       return;
     }
     if (sec === 'event') {
@@ -1207,11 +1242,11 @@ export default function UdaipurGouacheMobileCard({
         const q = String(focusRequest.eventName).toLowerCase();
         idx = eventsList.findIndex((ev) => String(ev.n || '').toLowerCase().includes(q));
       }
-      goStoryStep(6 + Math.max(0, idx));
+      goStoryStep(6 + Math.max(0, idx), false);
       return;
     }
     if (sec === 'photo') {
-      showInvite();
+      showInvite(false);
       return;
     }
     // hero / names / date / venue -> reveal Cover immediately so changes read clearly
@@ -1228,16 +1263,17 @@ export default function UdaipurGouacheMobileCard({
       if (!gateOpen) {
         openGateAction();
       } else if (screen === 'cover') {
-        goStoryStep(0);
+        goStoryStep(0, true);
       } else if (screen === 'story') {
-        goStoryStep(step + 1);
+        goStoryStep(step + 1, true);
       }
     } else if (navRequest.dir === 'prev') {
       if (screen === 'inv') {
-        goStoryStep(storySteps.length - 1);
+        goStoryStep(storySteps.length - 1, true);
       } else if (screen === 'story') {
-        if (step > 0) goStoryStep(step - 1);
+        if (step > 0) goStoryStep(step - 1, true);
         else {
+          pendingUserSyncRef.current = true;
           setGateOpen(true);
           setGateHidden(true);
           setCoverTextGo(true);
@@ -1299,7 +1335,7 @@ export default function UdaipurGouacheMobileCard({
             className="ugs-cont-btn"
             onClick={() => {
               if (onInteraction) onInteraction();
-              goStoryStep(0);
+              goStoryStep(0, true);
             }}
           >
             CONTINUE
@@ -1373,7 +1409,7 @@ export default function UdaipurGouacheMobileCard({
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onInteraction) onInteraction();
-                    showInvite();
+                    showInvite(true);
                   }}
                 >
                   Reply to the invitation
@@ -1383,7 +1419,7 @@ export default function UdaipurGouacheMobileCard({
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onInteraction) onInteraction();
-                    showInvite();
+                    showInvite(true);
                   }}
                 >
                   See the details
@@ -1414,7 +1450,7 @@ export default function UdaipurGouacheMobileCard({
             }
             const rect = e.currentTarget.getBoundingClientRect();
             const isLeft = e.clientX - rect.left < rect.width * 0.3;
-            goStoryStep(isLeft ? step - 1 : step + 1);
+            goStoryStep(isLeft ? step - 1 : step + 1, true);
           }}
         >
           {/* Scene backgrounds cross-faded cleanly */}
@@ -1455,7 +1491,7 @@ export default function UdaipurGouacheMobileCard({
                 className={`ugs-b ${idx < step ? 'done' : ''}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  goStoryStep(idx);
+                  goStoryStep(idx, true);
                 }}
               >
                 <i
@@ -1499,7 +1535,7 @@ export default function UdaipurGouacheMobileCard({
               aria-label="See full invitation"
               onClick={(e) => {
                 e.stopPropagation();
-                showInvite();
+                showInvite(true);
               }}
             >
               ✕
@@ -1597,7 +1633,7 @@ export default function UdaipurGouacheMobileCard({
                   className="ugs-gold-btn"
                   onClick={(e) => {
                     e.stopPropagation();
-                    showInvite();
+                    showInvite(true);
                   }}
                 >
                   See the details ⌄
@@ -1721,7 +1757,7 @@ export default function UdaipurGouacheMobileCard({
         id="ugs-pv"
         className={`ugs-nav ${screen === 'story' ? 'show' : ''}`}
         aria-label="Previous story slide"
-        onClick={() => goStoryStep(step - 1)}
+        onClick={() => goStoryStep(step - 1, true)}
       >
         ‹
       </button>
@@ -1730,7 +1766,7 @@ export default function UdaipurGouacheMobileCard({
         id="ugs-nx"
         className={`ugs-nav ${screen === 'story' ? 'show' : ''}`}
         aria-label="Next story slide"
-        onClick={() => goStoryStep(step + 1)}
+        onClick={() => goStoryStep(step + 1, true)}
       >
         ›
       </button>

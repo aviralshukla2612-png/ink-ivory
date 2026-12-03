@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
 const SCENE_IMAGES = {
   cover: '/template-01-mobile/cover.jpg',
@@ -676,9 +677,12 @@ export const RoyalMobileStoryCard = ({
     return () => clearInterval(id);
   }, [targetTs]);
 
-  const navigateToScene = (targetIdx) => {
+  const pendingUserSyncRef = useRef(false);
+
+  const navigateToScene = (targetIdx, fromUser = false) => {
     clearTimeout(timerRef.current);
     setEditing(false);
+    if (fromUser) pendingUserSyncRef.current = true;
     if (targetIdx >= scenes.length) {
       targetIdx = -1;
     }
@@ -688,6 +692,26 @@ export const RoyalMobileStoryCard = ({
     setSceneIdx(targetIdx);
     setFlipKey((k) => k + 1);
   };
+
+  useEffect(() => {
+    if (!isStudio || !pendingUserSyncRef.current) return;
+    pendingUserSyncRef.current = false;
+    if (sceneIdx <= 1) {
+      reportStudioActiveSection(true, { section: 'names' });
+    } else if (sceneIdx === 2) {
+      reportStudioActiveSection(true, { section: 'family' });
+    } else if (sceneIdx === 3 || sceneIdx === 4) {
+      reportStudioActiveSection(true, { section: 'when_where' });
+    } else {
+      const sc = scenes[sceneIdx];
+      if (sc?.type === 'event') {
+        const evIdx = scenes.slice(0, sceneIdx).filter((s) => s.type === 'event').length;
+        reportStudioActiveSection(true, { section: 'event', eventIndex: evIdx });
+      } else {
+        reportStudioActiveSection(true, { section: 'words' });
+      }
+    }
+  }, [isStudio, sceneIdx, scenes]);
 
   // Auto-advance stories (except Cover -1 and Closing scene end: true, or while editing)
   useEffect(() => {
@@ -713,22 +737,24 @@ export const RoyalMobileStoryCard = ({
   useEffect(() => {
     const handleKey = (e) => {
       if (editing || sceneIdx < 0) return;
-      if (e.key === 'ArrowRight') navigateToScene(sceneIdx + 1);
-      if (e.key === 'ArrowLeft') navigateToScene(sceneIdx <= 0 ? -1 : sceneIdx - 1);
+      if (e.key === 'ArrowRight') navigateToScene(sceneIdx + 1, true);
+      if (e.key === 'ArrowLeft') navigateToScene(sceneIdx <= 0 ? -1 : sceneIdx - 1, true);
     };
     const handleMsg = (e) => {
       if (!e.data) return;
       if (e.data.action === 'nextSlide') {
         if (sceneIdx < 0) {
           onInteraction?.();
-          navigateToScene(0);
+          navigateToScene(0, true);
         } else {
-          navigateToScene(sceneIdx + 1 >= scenes.length ? 0 : sceneIdx + 1);
+          navigateToScene(sceneIdx + 1 >= scenes.length ? 0 : sceneIdx + 1, true);
         }
       } else if (e.data.action === 'prevSlide') {
-        if (sceneIdx <= 0) navigateToScene(-1);
-        else navigateToScene(sceneIdx - 1);
+        if (sceneIdx <= 0) navigateToScene(-1, true);
+        else navigateToScene(sceneIdx - 1, true);
       } else if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+        suppressStudioReverseSync(950);
+        pendingUserSyncRef.current = false;
         const p = e.data.payload;
         const sec = typeof p === 'string' ? p.toLowerCase() : String(p?.section || '').toLowerCase();
         const evName = typeof p === 'object' ? String(p?.eventName || '').toLowerCase() : '';
@@ -788,9 +814,8 @@ export const RoyalMobileStoryCard = ({
       return (
         <div
           key={`cover-${isOutgoing ? 'out' : flipKey}`}
-          className={`rms-scene rms-night ${
-            isOutgoing ? (transitionDir > 0 ? 'rms-pg-out' : '') : transitionDir < 0 && prevScene !== null ? 'rms-pg-in' : ''
-          }`}
+          className={`rms-scene rms-night ${isOutgoing ? (transitionDir > 0 ? 'rms-pg-out' : '') : transitionDir < 0 && prevScene !== null ? 'rms-pg-in' : ''
+            }`}
         >
           {customCoverSway ? (
             <div className="rms-kbw">
@@ -810,8 +835,8 @@ export const RoyalMobileStoryCard = ({
                   groom.length + bride.length > 22
                     ? '8.8cqw'
                     : groom.length + bride.length > 14
-                    ? '10cqw'
-                    : '11.6cqw',
+                      ? '10cqw'
+                      : '11.6cqw',
                 whiteSpace: groom.length + bride.length > 22 ? 'normal' : 'nowrap',
               }}
             >
@@ -842,7 +867,7 @@ export const RoyalMobileStoryCard = ({
             onClick={(e) => {
               e.stopPropagation();
               onInteraction?.();
-              navigateToScene(0);
+              navigateToScene(0, true);
             }}
           >
             Open the invitation
@@ -854,7 +879,7 @@ export const RoyalMobileStoryCard = ({
               onClick={(e) => {
                 e.stopPropagation();
                 onInteraction?.();
-                navigateToScene(scenes.length - 1);
+                navigateToScene(scenes.length - 1, true);
               }}
             >
               Reply to the invitation
@@ -864,7 +889,7 @@ export const RoyalMobileStoryCard = ({
               onClick={(e) => {
                 e.stopPropagation();
                 onInteraction?.();
-                navigateToScene(scenes.findIndex((s) => s.type === 'event'));
+                navigateToScene(scenes.findIndex((s) => s.type === 'event'), true);
               }}
             >
               See the details ⌄
@@ -882,9 +907,8 @@ export const RoyalMobileStoryCard = ({
     return (
       <div
         key={`scene-${idx}-${isOutgoing ? 'out' : flipKey}`}
-        className={`rms-scene ${isNight ? 'rms-night' : ''} ${
-          isOutgoing ? (transitionDir > 0 ? 'rms-pg-out' : '') : transitionDir > 0 && prevScene !== null ? '' : transitionDir < 0 && prevScene !== null ? 'rms-pg-in' : ''
-        }`}
+        className={`rms-scene ${isNight ? 'rms-night' : ''} ${isOutgoing ? (transitionDir > 0 ? 'rms-pg-out' : '') : transitionDir > 0 && prevScene !== null ? '' : transitionDir < 0 && prevScene !== null ? 'rms-pg-in' : ''
+          }`}
       >
         {sc.type === 'frame' ? (
           <>
@@ -935,10 +959,10 @@ export const RoyalMobileStoryCard = ({
             sc.type === 'event'
               ? undefined
               : {
-                  top: sc.type === 'frame' ? sc.y || '18%' : sc.y || '12%',
-                  ...(sc.xLeft ? { left: sc.xLeft } : {}),
-                  ...(sc.xRight ? { right: sc.xRight } : {}),
-                }
+                top: sc.type === 'frame' ? sc.y || '18%' : sc.y || '12%',
+                ...(sc.xLeft ? { left: sc.xLeft } : {}),
+                ...(sc.xRight ? { right: sc.xRight } : {}),
+              }
           }
         >
           {sc.lines.map((lineItem, lineIdx) => {
@@ -993,7 +1017,7 @@ export const RoyalMobileStoryCard = ({
             style={{ bottom: sc.end ? '8.5%' : '12%' }}
             onClick={(e) => {
               e.stopPropagation();
-              navigateToScene(sc.end ? 0 : idx + 1);
+              navigateToScene(sc.end ? 0 : idx + 1, true);
             }}
           >
             {sc.btn}
@@ -1011,9 +1035,9 @@ export const RoyalMobileStoryCard = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const tapX = e.clientX - rect.left;
     if (tapX < rect.width / 3) {
-      navigateToScene(sceneIdx <= 0 ? -1 : sceneIdx - 1);
+      navigateToScene(sceneIdx <= 0 ? -1 : sceneIdx - 1, true);
     } else {
-      navigateToScene(sceneIdx + 1);
+      navigateToScene(sceneIdx + 1, true);
     }
   };
 
@@ -1036,7 +1060,7 @@ export const RoyalMobileStoryCard = ({
                 style={{ '--d': `${scenes[sceneIdx]?.dur || 6000}ms` }}
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigateToScene(k);
+                  navigateToScene(k, true);
                 }}
               >
                 <i />
@@ -1079,7 +1103,7 @@ export const RoyalMobileStoryCard = ({
             <button
               type="button"
               title="Back to cover"
-              onClick={() => navigateToScene(-1)}
+              onClick={() => navigateToScene(-1, true)}
             >
               ✕
             </button>

@@ -14,20 +14,41 @@ import { BirthdaySurprise } from '@/components/birthday/BirthdaySurprise';
 import { FinalCelebration } from '@/components/birthday/FinalCelebration';
 import { FloatingBalloons } from '@/components/common/FloatingBalloons';
 import { GoldenParticles } from '@/components/common/GoldenParticles';
+import { suppressStudioReverseSync, useStudioScrollSync } from '@/lib/studio/studioSync';
 
 export default function BirthdayPage() {
   const [data, setData] = useState(() => JSON.parse(JSON.stringify(birthdayData)));
   const [showOpening, setShowOpening] = useState(true);
+  const [isStudio, setIsStudio] = useState(false);
   const [musicPlaying, setMusicPlaying] = useState(false);
   const [activeSection, setActiveSection] = useState('hero');
 
   const audioRef = useRef(null);
+
+  useStudioScrollSync(
+    isStudio && !showOpening,
+    [
+      { id: 'hero', section: 'photo' },
+      { id: 'wish', section: 'wish' },
+      ...Array.from({ length: data?.memories?.length || 4 }, (_, i) => ({
+        id: `memory-${i}`,
+        section: 'memory',
+        itemIndex: i,
+      })),
+      { id: 'note', section: 'letter' },
+      { id: 'surprise', section: 'words' },
+    ],
+    [isStudio, showOpening, data?.memories?.length]
+  );
 
   // Sync initial query params & demo mode
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const params = new URLSearchParams(window.location.search);
+    if (params.get('studio') === '1') {
+      setIsStudio(true);
+    }
     if (params.get('studio') === '1' || params.get('skipOpening') === 'true') {
       setShowOpening(false);
     }
@@ -206,6 +227,7 @@ export default function BirthdayPage() {
         return;
       }
       if (e.data.type === 'INK_IVORY_FOCUS_SECTION') {
+        suppressStudioReverseSync(950);
         const payload = e.data.payload || {};
         setShowOpening(false);
         const sec = payload.section || 'hero';

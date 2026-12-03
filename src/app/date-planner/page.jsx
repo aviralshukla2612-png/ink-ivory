@@ -12,15 +12,26 @@ import DatePlannerHero from "@/components/date-planner/DatePlannerHero";
 import RomanticDateBook from "@/components/date-planner/RomanticDateBook";
 import DatePlanSummary from "@/components/date-planner/DatePlanSummary";
 import FinalDateInvitation from "@/components/date-planner/FinalDateInvitation";
+import { suppressStudioReverseSync, useStudioScrollSync } from "@/lib/studio/studioSync";
 
 export default function DatePlannerPage() {
   const [data, setData] = useState(() => JSON.parse(JSON.stringify(defaultData)));
   const [showOpening, setShowOpening] = useState(true);
+  const [isStudio, setIsStudio] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showInvitationModal, setShowInvitationModal] = useState(false);
 
   // Audio ref
   const audioRef = useRef(null);
+
+  useStudioScrollSync(
+    isStudio && !showOpening,
+    [
+      { id: "hero", section: "names" },
+      { id: "datePlannerHeroPhoto", section: "photo" },
+    ],
+    [isStudio, showOpening]
+  );
 
   // User planner choices state
   const [plannerState, setPlannerState] = useState({
@@ -43,6 +54,9 @@ export default function DatePlannerPage() {
 
     const params = new URLSearchParams(window.location.search);
 
+    if (params.get("studio") === "1") {
+      setIsStudio(true);
+    }
     // Skip opening only in Studio editor preview or explicit skipOpening flag (Live Demo plays opening animation!)
     if (params.get("studio") === "1" || params.get("skipOpening") === "true") {
       setShowOpening(false);
@@ -135,6 +149,7 @@ export default function DatePlannerPage() {
         return;
       }
       if (event.data?.type === "INK_IVORY_FOCUS_SECTION" && event.data?.payload) {
+        suppressStudioReverseSync(950);
         setShowOpening(false);
         const sec = event.data.payload.section || "hero";
         setTimeout(() => {

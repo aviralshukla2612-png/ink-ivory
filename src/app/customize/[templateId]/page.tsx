@@ -321,6 +321,7 @@ export default function CustomizePage() {
 
   const [activeTab, setActiveTab] = useState<'text' | 'music'>('text');
   const [openStep, setOpenStep] = useState<AccordionStepId | null>('names');
+  const [activeHighlightSlot, setActiveHighlightSlot] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'preview' | 'edit'>('edit');
   const [isSavedToCart, setIsSavedToCart] = useState(false);
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
@@ -465,6 +466,148 @@ export default function CustomizePage() {
     eventName?: string;
     itemIndex?: number;
   } | null>(null);
+  const suppressReverseSyncUntilRef = useRef<number>(0);
+  const lastReverseSyncKeyRef = useRef<string>('');
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollSlotTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
+  const photoConfigRef = useRef(photoConfig);
+  photoConfigRef.current = photoConfig;
+
+  // Left -> Right Sync: scrolling or browsing inside the left phone preview automatically
+  // opens the matching accordion step on the right panel and highlights the active upload/edit slot.
+  useEffect(() => {
+    const handlePreviewSync = (e: MessageEvent) => {
+      if (!e.data || e.data.type !== 'INK_IVORY_PREVIEW_ACTIVE_SECTION') return;
+      if (Date.now() < suppressReverseSyncUntilRef.current) return;
+      if (activeTabRef.current !== 'text') return;
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
+
+      const payload = e.data.payload || {};
+      const sec = String(payload.section || '').trim();
+      if (!sec) return;
+
+      const pc = photoConfigRef.current;
+      let targetStep: AccordionStepId = 'names';
+      let domScrollId = 'studio-slot-names';
+      let highlightKey = 'studio-slot-names';
+
+      if (sec === 'photo') {
+        if (pc.hasHeroPhoto) {
+          targetStep = 'photos';
+          domScrollId = 'photo-framing-studio';
+          highlightKey = 'studio-slot-photo';
+        } else if (pc.totalSlots > 0) {
+          targetStep = 'photos';
+          domScrollId = 'studio-slot-photos';
+          highlightKey = 'studio-slot-photos';
+        }
+      } else if (sec === 'ringsPhoto' || sec === 'venuePhoto' || sec === 'endPhoto') {
+        if (pc.hasFeaturePhotos) {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-feature-${sec}`;
+          highlightKey = domScrollId;
+        } else {
+          targetStep = sec === 'endPhoto' ? 'words' : 'when_where';
+          domScrollId = `studio-slot-${targetStep}`;
+          highlightKey = domScrollId;
+        }
+      } else if (sec === 'memory') {
+        const idx = typeof payload.itemIndex === 'number' ? Math.max(0, payload.itemIndex) : 0;
+        if (pc.memoryCount > 0) {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-memory-${idx}`;
+          highlightKey = domScrollId;
+        } else {
+          targetStep = 'words';
+          domScrollId = 'studio-slot-words';
+          highlightKey = domScrollId;
+        }
+      } else if (sec === 'story') {
+        const idx = typeof payload.itemIndex === 'number' ? Math.max(0, payload.itemIndex) : 0;
+        if (pc.storyCount > 0) {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-story-${idx}`;
+          highlightKey = domScrollId;
+        } else {
+          targetStep = 'when_where';
+          domScrollId = 'studio-slot-when_where';
+          highlightKey = domScrollId;
+        }
+      } else if (sec === 'gallery') {
+        const idx = typeof payload.itemIndex === 'number' ? Math.max(0, payload.itemIndex) : 0;
+        if (pc.galleryCount > 0) {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-gallery-${idx}`;
+          highlightKey = domScrollId;
+        } else {
+          targetStep = 'photos';
+          domScrollId = 'studio-slot-photos';
+          highlightKey = domScrollId;
+        }
+      } else if (sec === 'event') {
+        const evIdx = typeof payload.eventIndex === 'number' ? Math.max(0, payload.eventIndex) : 0;
+        if (payload.preferPhoto && pc.eventPhotoMode !== 'none') {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-event-${evIdx}`;
+          highlightKey = domScrollId;
+        } else {
+          targetStep = 'when_where';
+          domScrollId = `studio-slot-event-edit-${evIdx}`;
+          highlightKey = domScrollId;
+        }
+      } else if (sec === 'family') {
+        targetStep = templateKey === 'valentine' ? 'words' : 'family';
+        domScrollId = `studio-slot-${targetStep}`;
+        highlightKey = domScrollId;
+      } else if (sec === 'when_where' || sec === 'details') {
+        targetStep = 'when_where';
+        domScrollId = 'studio-slot-when_where';
+        highlightKey = domScrollId;
+      } else if (sec === 'words' || sec === 'letter' || sec === 'wish') {
+        targetStep = 'words';
+        domScrollId = 'studio-slot-words';
+        highlightKey = domScrollId;
+      } else if (sec === 'rsvp') {
+        targetStep = 'music';
+        domScrollId = 'studio-slot-music';
+        highlightKey = domScrollId;
+      } else {
+        targetStep = 'names';
+        domScrollId = 'studio-slot-names';
+        highlightKey = domScrollId;
+      }
+
+      const syncKey = `${targetStep}:${domScrollId}`;
+      if (lastReverseSyncKeyRef.current === syncKey) return;
+      lastReverseSyncKeyRef.current = syncKey;
+
+      setOpenStep(targetStep);
+      setActiveHighlightSlot(highlightKey);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = setTimeout(() => {
+        setActiveHighlightSlot((cur) => (cur === highlightKey ? null : cur));
+      }, 2200);
+
+      if (scrollSlotTimerRef.current) clearTimeout(scrollSlotTimerRef.current);
+      scrollSlotTimerRef.current = setTimeout(() => {
+        const el =
+          document.getElementById(domScrollId) ||
+          document.getElementById(`studio-slot-${targetStep}`);
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 140);
+    };
+
+    window.addEventListener('message', handlePreviewSync);
+    return () => {
+      window.removeEventListener('message', handlePreviewSync);
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+      if (scrollSlotTimerRef.current) clearTimeout(scrollSlotTimerRef.current);
+    };
+  }, [templateKey]);
 
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [photoUploadError, setPhotoUploadError] = useState<string | null>(null);
@@ -542,6 +685,10 @@ export default function CustomizePage() {
   ) => {
     const payload = { section, ...meta };
     lastFocusRef.current = payload;
+    suppressReverseSyncUntilRef.current = Date.now() + 950;
+    lastReverseSyncKeyRef.current = '';
+    setActiveHighlightSlot(null);
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
     try {
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'INK_IVORY_FOCUS_SECTION', payload },
@@ -1768,6 +1915,7 @@ export default function CustomizePage() {
                 focusPreviewSection={focusPreviewSection}
                 photoInputRef={photoInputRef}
                 handlePhotoUpload={handlePhotoUpload}
+                activeHighlightSlot={activeHighlightSlot}
                 isUploadingPhoto={isUploadingPhoto}
                 photoUploadSuccess={photoUploadSuccess}
                 photoUploadError={photoUploadError}

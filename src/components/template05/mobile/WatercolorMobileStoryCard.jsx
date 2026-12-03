@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
 const SCENES = [
   { id: 'save-the-date', label: 'Save the Date', bg: '/template-05-mobile/scene1.png' },
@@ -529,9 +530,29 @@ export default function WatercolorMobileStoryCard({
     };
   }, []);
 
+  const pendingUserSyncRef = useRef(false);
+
+  useEffect(() => {
+    if (!isStudio || !pendingUserSyncRef.current) return;
+    pendingUserSyncRef.current = false;
+    if (sceneIdx === 0) {
+      reportStudioActiveSection(true, { section: 'names' });
+    } else if (sceneIdx === 1) {
+      reportStudioActiveSection(true, { section: 'family' });
+    } else if (sceneIdx === 2) {
+      reportStudioActiveSection(true, { section: 'event', eventIndex: safeEventIdx });
+    } else if (sceneIdx === 3) {
+      reportStudioActiveSection(true, { section: 'when_where' });
+    } else if (sceneIdx === 4) {
+      reportStudioActiveSection(true, { section: 'words' });
+    }
+  }, [isStudio, sceneIdx, safeEventIdx]);
+
   // Studio section navigation sync
   useEffect(() => {
     if (!focusRequest || !focusRequest.section) return;
+    suppressStudioReverseSync(950);
+    pendingUserSyncRef.current = false;
     const sec = focusRequest.section;
     if (sec === 'hero' || sec === 'photo' || sec === 'top') {
       setSceneIdx(0);
@@ -560,8 +581,9 @@ export default function WatercolorMobileStoryCard({
     }
   }, [focusRequest, events]);
 
-  const goScene = (next) => {
+  const goScene = (next, fromUser = false) => {
     if (autoTimerRef.current) clearTimeout(autoTimerRef.current);
+    if (fromUser) pendingUserSyncRef.current = true;
     const wrapped = (next + SCENES.length) % SCENES.length;
     setSceneIdx(wrapped);
   };
@@ -584,16 +606,16 @@ export default function WatercolorMobileStoryCard({
       if (!e.data) return;
       if (e.data.action === 'nextSlide') {
         if (sceneIdx === 0) onInteraction();
-        goScene(sceneIdx + 1);
+        goScene(sceneIdx + 1, true);
       } else if (e.data.action === 'prevSlide') {
-        goScene(sceneIdx - 1);
+        goScene(sceneIdx - 1, true);
       } else if (e.data.action === 'showerAtchathai') {
         triggerAtchathai();
       }
     };
     const onKey = (e) => {
-      if (e.key === 'ArrowRight') goScene(sceneIdx + 1);
-      else if (e.key === 'ArrowLeft') goScene(sceneIdx - 1);
+      if (e.key === 'ArrowRight') goScene(sceneIdx + 1, true);
+      else if (e.key === 'ArrowLeft') goScene(sceneIdx - 1, true);
     };
     window.addEventListener('message', onMsg);
     document.addEventListener('keydown', onKey);
@@ -636,7 +658,7 @@ export default function WatercolorMobileStoryCard({
           touchStartRef.current = null;
           if (Math.abs(dx) > 40 && Math.abs(dx) >= Math.abs(dy)) {
             if (sceneIdx === 0) onInteraction();
-            goScene(dx < 0 ? sceneIdx + 1 : sceneIdx - 1);
+            goScene(dx < 0 ? sceneIdx + 1 : sceneIdx - 1, true);
           }
         }}
       >
@@ -669,7 +691,7 @@ export default function WatercolorMobileStoryCard({
                     onClick={(e) => {
                       e.stopPropagation();
                       onInteraction();
-                      goScene(1);
+                      goScene(1, true);
                     }}
                   >
                     Open the invitation
@@ -720,6 +742,7 @@ export default function WatercolorMobileStoryCard({
                         className={`wms-ev-tab ${idx === safeEventIdx ? 'active' : ''}`}
                         onClick={(e) => {
                           e.stopPropagation();
+                          pendingUserSyncRef.current = true;
                           setActiveEventIdx(idx);
                         }}
                       >
@@ -799,7 +822,7 @@ export default function WatercolorMobileStoryCard({
                     className="wms-replay-link"
                     onClick={(e) => {
                       e.stopPropagation();
-                      goScene(0);
+                      goScene(0, true);
                     }}
                   >
                     Replay from Start
@@ -846,7 +869,7 @@ export default function WatercolorMobileStoryCard({
               onClick={(e) => {
                 e.stopPropagation();
                 if (i > 0) onInteraction();
-                goScene(i);
+                goScene(i, true);
               }}
             >
               <div
@@ -877,7 +900,7 @@ export default function WatercolorMobileStoryCard({
               aria-label="Back to Save the Date"
               onClick={(e) => {
                 e.stopPropagation();
-                goScene(0);
+                goScene(0, true);
               }}
             >
               ✕
@@ -893,7 +916,7 @@ export default function WatercolorMobileStoryCard({
             aria-label="Previous scene"
             onClick={(e) => {
               e.stopPropagation();
-              goScene(sceneIdx - 1);
+              goScene(sceneIdx - 1, true);
             }}
           >
             ◀
@@ -907,7 +930,7 @@ export default function WatercolorMobileStoryCard({
             onClick={(e) => {
               e.stopPropagation();
               if (sceneIdx === 0) onInteraction();
-              goScene(sceneIdx + 1);
+              goScene(sceneIdx + 1, true);
             }}
           >
             ▶
