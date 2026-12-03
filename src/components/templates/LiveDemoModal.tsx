@@ -18,6 +18,8 @@ import { OpeningExperience } from '@/components/valentine/OpeningExperience';
 import { BirthdayOpening } from '@/components/birthday/BirthdayOpening';
 import DatePlannerOpening from '@/components/date-planner/DatePlannerOpening';
 import HtmlTemplateIntroOverlay, { HtmlIntroVariant } from './HtmlTemplateIntroOverlay';
+import { resolveStageBackdrop } from '@/lib/studio/stageBackdrop';
+import { StageBackdropLayer } from '@/components/studio/StageBackdropLayer';
 
 interface LiveDemoModalProps {
   isOpen: boolean;
@@ -310,59 +312,76 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     activeIframe?.contentWindow?.postMessage({ action: 'nextSlide' }, '*');
   };
 
+  const stageTheme = resolveStageBackdrop(`${template.id || ''} ${template.slug || ''} ${rawBaseUrl}`);
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[99999] bg-[#070B12]/95 backdrop-blur-xl flex flex-col text-[#F8F4EC] select-none animate-in fade-in duration-300"
+      className="fixed inset-0 z-[99999] flex flex-col select-none animate-in fade-in duration-300"
+      style={stageTheme.modalBackdropStyle}
       role="dialog"
       aria-modal="true"
     >
       {/* 0. FULL-SCREEN OPENING SIGNATURE ANIMATION (plays edge-to-edge on load before Stage 1) */}
       {renderFullScreenIntro()}
 
-      {/* 1. TOP CONTROL BAR (Matching User's Reference Screenshot) */}
-      <header className="h-16 px-4 sm:px-8 border-b border-[#232F46] bg-[#0E1524]/90 flex items-center justify-between gap-4 z-20 shrink-0">
+      {/* 1. TOP CONTROL BAR (Adaptive contrast for dark & light luxury stages) */}
+      <header
+        className="h-16 px-4 sm:px-8 border-b flex items-center justify-between gap-4 z-20 shrink-0 backdrop-blur-md"
+        style={stageTheme.modalHeaderStyle}
+      >
 
         {/* Left: Back + Navigation Arrows */}
         <div className="flex items-center gap-2 sm:gap-4">
           <button
             onClick={onClose}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#CBD5E1] hover:text-white bg-[#192236] hover:bg-[#222E48] border border-[#2B3A59] transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer hover:brightness-110"
+            style={stageTheme.modalControlStyle}
           >
             <ArrowLeft className="w-4 h-4" />
             <span className="hidden sm:inline">Back</span>
           </button>
 
-          <div className="flex items-center gap-1 bg-[#151D2E] p-1 rounded-lg border border-[#24314A]">
+          <div
+            className="flex items-center gap-1 p-1 rounded-lg border"
+            style={stageTheme.modalControlStyle}
+          >
             <button
               onClick={handlePrev}
               title="Previous Slide"
-              className="p-1.5 rounded text-[#94A3B8] hover:text-white hover:bg-[#202B40] transition-colors cursor-pointer"
+              className="p-1.5 rounded transition-colors cursor-pointer hover:bg-black/15"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-[11px] text-[#64748B] px-1 font-mono">|</span>
+            <span className="text-[11px] px-1 font-mono" style={stageTheme.modalNavDividerStyle}>|</span>
             <button
               onClick={handleNext}
               title="Next Slide"
-              className="p-1.5 rounded text-[#94A3B8] hover:text-white hover:bg-[#202B40] transition-colors cursor-pointer"
+              className="p-1.5 rounded transition-colors cursor-pointer hover:bg-black/15"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
-          <span className="hidden md:inline-block font-serif text-sm text-[#E2D5BE] truncate max-w-[200px]">
+          <span
+            className="hidden md:inline-block font-serif text-sm truncate max-w-[220px]"
+            style={stageTheme.modalTitleStyle}
+          >
             {template.title}
           </span>
         </div>
 
         {/* Center: Device View Switcher (clicks scroll smoothly; also auto-syncs on scroll) */}
-        <div className="flex items-center bg-[#131B2C] p-1 rounded-full border border-[#263450] shadow-inner">
+        <div
+          className="flex items-center p-1 rounded-full border shadow-inner"
+          style={stageTheme.modalSwitchBoxStyle}
+        >
           <button
             onClick={() => scrollToSection('phone')}
             className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'phone'
               ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
-              : 'text-[#94A3B8] hover:text-[#E2D5BE]'
+              : ''
               }`}
+            style={device === 'phone' ? undefined : stageTheme.modalSwitchInactiveStyle}
           >
             <Smartphone className="w-3.5 h-3.5" />
             <span>Phone</span>
@@ -372,8 +391,9 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             onClick={() => scrollToSection('laptop')}
             className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${device === 'laptop'
               ? 'bg-[#E5A842] text-[#0E1524] font-semibold shadow-md'
-              : 'text-[#94A3B8] hover:text-[#E2D5BE]'
+              : ''
               }`}
+            style={device === 'laptop' ? undefined : stageTheme.modalSwitchInactiveStyle}
           >
             <Laptop className="w-3.5 h-3.5" />
             <span>Laptop</span>
@@ -396,23 +416,26 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       {/* 2. SCROLLABLE DEMO SHOWCASE: FIRST MOBILE VIEW -> SCROLL DOWN FOR LAPTOP VIEW */}
       <main
         ref={scrollContainerRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative bg-[radial-gradient(ellipse_at_top,rgba(229,168,66,0.12)_0%,rgba(14,21,36,0.92)_45%,#060A11_100%)]"
+        className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative"
+        style={{ backgroundColor: stageTheme.baseColor }}
       >
         {/* =========================================================================
-            STAGE 1: MOBILE VIEW FIRST (Centered Portrait Preview on Desktop / Full-Screen on Mobile)
+            STAGE 1: MOBILE VIEW FIRST (Centered Portrait Preview over Bespoke Theme Stage)
             ========================================================================= */}
         <section
           ref={phoneSectionRef}
-          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center p-0 sm:px-4 sm:py-5"
+          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center p-0 sm:px-4 sm:py-5 overflow-hidden"
+          style={{ backgroundColor: stageTheme.baseColor }}
         >
-          {/* Ambient radial glow behind phone frame on desktop */}
-          <div className="pointer-events-none hidden sm:flex absolute inset-0 items-center justify-center overflow-hidden">
-            <div className="w-[min(560px,95vw)] h-[min(560px,70vh)] bg-[#E5A842]/12 rounded-full blur-[130px]" />
-          </div>
+          {/* Custom Theme-Matched Non-Blur Architectural / Flat-Lay Backdrop */}
+          <StageBackdropLayer theme={stageTheme} variant="modal" />
 
           <div className="relative z-10 flex flex-col items-center w-full sm:max-w-md">
             {/* Responsive Smartphone Frame (full-screen on mobile, framed portrait on desktop) */}
-            <div className="relative w-full sm:w-[min(410px,92vw)] h-[calc(100dvh-64px)] sm:h-[min(780px,calc(100dvh-124px))] sm:min-h-[480px] rounded-none sm:rounded-[38px] border-0 sm:border-[8px] sm:border-[#181F2C] sm:shadow-[0_25px_70px_rgba(0,0,0,0.88),0_0_40px_rgba(229,168,66,0.16)] bg-[#091321] overflow-hidden flex flex-col">
+            <div
+              className="relative w-full sm:w-[min(410px,92vw)] h-[calc(100dvh-64px)] sm:h-[min(780px,calc(100dvh-124px))] sm:min-h-[480px] rounded-none sm:rounded-[38px] border-0 sm:border-[8px] bg-[#091321] overflow-hidden flex flex-col"
+              style={stageTheme.phoneFrameStyle}
+            >
               {/* Live Mobile Invitation Iframe */}
               <iframe
                 ref={phoneIframeRef}
@@ -427,7 +450,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             <button
               type="button"
               onClick={() => scrollToSection('laptop')}
-              className="hidden sm:inline-flex mt-3.5 items-center gap-2 px-4 py-1.5 rounded-full bg-[#131B2C]/90 hover:bg-[#1C2740] border border-[#E5A842]/35 text-xs font-medium text-[#F3DFB8] shadow-lg transition-all cursor-pointer group"
+              className="hidden sm:inline-flex mt-3.5 items-center gap-2 px-4 py-1.5 rounded-full border text-xs font-medium transition-all cursor-pointer group backdrop-blur-md hover:brightness-105"
+              style={stageTheme.modalCueStyle}
             >
               <Laptop className="w-3.5 h-3.5 text-[#E5A842]" />
               <span>Scroll down for Fullscreen Laptop View</span>

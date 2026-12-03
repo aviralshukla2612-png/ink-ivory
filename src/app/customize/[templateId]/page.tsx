@@ -41,6 +41,8 @@ import {
   Sliders,
 } from 'lucide-react';
 import PublishModal from '@/components/editor/PublishModal';
+import { resolveStageBackdrop } from '@/lib/studio/stageBackdrop';
+import { StageBackdropLayer } from '@/components/studio/StageBackdropLayer';
 import {
   AccordionStepId,
   StudioDetailsSteps,
@@ -1618,6 +1620,8 @@ export default function CustomizePage() {
     );
   };
 
+  const studioStageTheme = resolveStageBackdrop(templateKey);
+
   return (
     <div className="w-full h-screen max-h-screen bg-[#F4EFE6] flex flex-col select-none overflow-hidden">
       {/* Top Studio Bar */}
@@ -1765,20 +1769,32 @@ export default function CustomizePage() {
       {/* Main Studio Work Area */}
       <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 h-full overflow-hidden">
         {/* LEFT / CENTER: Interactive Live Mockup Viewport (Col 7) */}
-        <div className={`md:col-span-6 lg:col-span-7 bg-[#0B1220] p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto relative md:sticky md:top-0 ${
-          mobileView === 'preview' ? 'flex' : 'hidden md:flex'
-        }`}>
+        <div
+          className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${
+            mobileView === 'preview' ? 'flex' : 'hidden md:flex'
+          }`}
+          style={{ backgroundColor: studioStageTheme.baseColor }}
+        >
+          {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
+          <StageBackdropLayer theme={studioStageTheme} variant="studio" />
+
           {/* Header Status Badge */}
-          <div className="flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#152136] border border-[#2B3A59] shadow-lg mb-3 z-10 text-xs font-semibold text-[#E7CEA0]">
-            <Smartphone className="w-3.5 h-3.5 text-[#E5A842]" />
+          <div
+            className="relative z-10 flex items-center gap-2 px-4 py-1.5 rounded-full border mb-3 text-xs font-semibold backdrop-blur-md"
+            style={studioStageTheme.studioBadgeStyle}
+          >
+            <Smartphone className="w-3.5 h-3.5" style={{ color: studioStageTheme.studioBadgeIconColor }} />
             <span>
               📱 Live Mobile Invitation • {templateKey.toUpperCase()} Real-Time Preview
             </span>
           </div>
 
           {/* SMARTPHONE MOCKUP */}
-          <div className="flex flex-col items-center my-auto w-full">
-            <div className="relative w-[320px] sm:w-[360px] h-[640px] sm:h-[680px] max-h-[70vh] rounded-[44px] border-[10px] border-[#181F2C] shadow-[0_25px_60px_rgba(0,0,0,0.95),0_0_35px_rgba(229,168,66,0.18)] bg-black overflow-hidden flex flex-col">
+          <div className="relative z-10 flex flex-col items-center my-auto w-full">
+            <div
+              className="relative w-[320px] sm:w-[360px] h-[640px] sm:h-[680px] max-h-[70vh] rounded-[44px] border-[10px] bg-black overflow-hidden flex flex-col"
+              style={studioStageTheme.phoneFrameStyle}
+            >
               {/* Dynamic Island */}
               <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-24 h-4 bg-[#181F2C] rounded-full flex items-center justify-end px-3">
                 <div className="w-2 h-2 rounded-full bg-[#0E1524]" />
@@ -1801,7 +1817,8 @@ export default function CustomizePage() {
               href={fullInvitationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 px-4 py-1.5 rounded-full bg-[#1A263E] hover:bg-[#253552] border border-[#D6B477]/50 text-[#E7CEA0] hover:text-[#FFFDF7] text-xs font-manrope font-semibold flex items-center gap-1.5 shadow-md transition-all"
+              className="mt-3 px-4 py-1.5 rounded-full border text-xs font-manrope font-semibold flex items-center gap-1.5 transition-all backdrop-blur-md hover:brightness-105"
+              style={studioStageTheme.studioLinkStyle}
             >
               <span>Open Fullscreen Invitation ({fields.songTitle || 'Selected Song'})</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -1809,9 +1826,12 @@ export default function CustomizePage() {
           </div>
 
           {/* Bottom status note */}
-          <div className="mt-3 text-center">
-            <p className="text-[11px] text-[#A7B5CC] flex items-center justify-center gap-1.5">
-              <Sparkles className="w-3 h-3 text-[#E5A842]" />
+          <div className="relative z-10 mt-3 text-center">
+            <p
+              className="text-[11px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1 rounded-full border backdrop-blur-md"
+              style={studioStageTheme.studioNoteStyle}
+            >
+              <Sparkles className="w-3 h-3" style={{ color: studioStageTheme.studioBadgeIconColor }} />
               <span>Real-time instant synchronization • All edits update your live page immediately</span>
             </p>
           </div>
