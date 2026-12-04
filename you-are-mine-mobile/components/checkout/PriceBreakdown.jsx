@@ -5,10 +5,27 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../../constants/colors';
 
+function formatRupees(explicitFormatted, rupees, paise) {
+  if (explicitFormatted) return explicitFormatted;
+  if (rupees !== undefined && rupees !== null) return `₹${rupees}`;
+  if (paise !== undefined && paise !== null) return `₹${Math.round(Number(paise) / 100)}`;
+  return '₹—';
+}
+
 export default function PriceBreakdown({ quote }) {
-  const basePriceFormatted = quote?.formattedBase || '₹—';
-  const discountFormatted = quote?.formattedDiscount || null;
-  const finalPriceFormatted = quote?.formattedFinal || '₹—';
+  const basePriceFormatted = formatRupees(
+    quote?.formattedBase,
+    quote?.baseAmountRupees,
+    quote?.baseAmountPaise
+  );
+  const discountFormatted =
+    quote?.formattedDiscount ||
+    (quote?.discountPaise > 0 ? `₹${Math.round(Number(quote.discountPaise) / 100)}` : null);
+  const finalPriceFormatted = formatRupees(
+    quote?.formattedFinal,
+    quote?.finalAmountRupees,
+    quote?.finalAmountPaise
+  );
   const hasDiscount = !!quote?.discountPaise && quote?.discountPaise > 0;
 
   return (

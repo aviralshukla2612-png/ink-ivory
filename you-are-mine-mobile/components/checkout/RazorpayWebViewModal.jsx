@@ -1,0 +1,139 @@
+import React, { useMemo } from 'react';
+import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { WebView } from 'react-native-webview';
+import { X, Lock } from 'lucide-react-native';
+import { Colors } from '../../constants/colors';
+
+export default function RazorpayWebViewModal({ visible, options, onSuccess, onCancel, onError }) {
+  const html = useMemo(() => {
+    if (!options) return '';
+    const rzpConfig = {
+      key: options.key,
+      amount: options.amount,
+      currency: options.currency || 'INR',
+      name: 'YOU ARE MINE',
+      description: `Publication of ${options.draftTitle || 'Bespoke Invitation'}`,
+      ...(options.useLiveOrderId && options.orderId ? { order_id: options.orderId } : {}),
+      prefill: options.prefill || {},
+      theme: { color: '#741E32' },
+    };
+
+    const serialized = JSON.stringify(rzpConfig);
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #FAF7F2; color: #2C1810; display: flex; align-items: center; justify-content: center; height: 100vh; }
+    .status { text-align: center; padding: 24px; }
+  </style>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="status" id="msg">Opening secure Razorpay checkout...</div>
+  <script>
+    (function() {
+      function send(type, payload) {
+        if (window.ReactNativeWebView) {
+          window.ReactNativeWebView.postMessage(JSON.stringify({ type: type, payload: payload || {} }));
+        }
+      }
+      function startCheckout() {
+        if (!window.Razorpay) {
+          document.getElementById('msg').innerText = 'Unable to load Razorpay Checkout.';
+          send('ERROR', { message: 'Failed to load Razorpay payment script.' });
+          return;
+        }
+        var cfg = ${serialized};
+        cfg.handler = function(res) {
+          send('SUCCESS', {
+            orderId: res.razorpay_order_id || ${JSON.stringify(options.orderId || '')},
+            paymentId: res.razorpay_payment_id,
+            signature: res.razorpay_signature || ''
+          });
+        };
+        cfg.modal = {
+          ondismiss: function() {
+            send('CANCELLED', {});
+          }
+        };
+        try {
+          var rzp = new window.Razorpay(cfg);
+          rzp.on('payment.failed', function(err) {
+            send('ERROR', { message: (err && err.error && err.error.description) || 'Payment failed.' });
+          });
+          rzp.open();
+        } catch (e) {
+          send('ERROR', { message: e && e.message ? e.message : 'Checkout launch failed.' });
+        }
+      }
+      if (document.readyState === 'complete') {
+        startCheckout();
+      } else {
+        window.addEventListener('load', startCheckout);
+      }
+    })();
+  </script>
+</body>
+</html>`;
+  }, [options]);
+
+  if (!visible || !options) return null;
+
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.header}>
+          <View style={styles.titleRow}>
+            <Lock size={14} color={Colors.primary} />
+            <Text style={styles.title}>Secure Razorpay Checkout</Text>
+          </View>
+          <TouchableOpacity onPress={onCancel} style={styles.closeBtn} activeOpacity={0.7}>
+            <X size={20} color={Colors.textPrimary} />
+          </TouchableOpacity>
+        </View>
+        <WebView
+          source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
+          javaScriptEnabled={true}
+          domStorageEnabled={true}
+          originWhitelist={['*']}
+          onMessage={(event) => {
+            try {
+              const parsed = JSON.parse(event.nativeEvent.data);
+              if (parsed.type === 'SUCCESS' && onSuccess) {
+                onSuccess({
+                  provider: 'razorpay',
+                  orderId: parsed.payload?.orderId,
+                  paymentId: parsed.payload?.paymentId,
+                  signature: parsed.payload?.signature || '',
+                });
+              } else if (parsed.type === 'CANCELLED' && onCancel) {
+                onCancel();
+              } else if (parsed.type === 'ERROR' && onError) {
+                onError(new Error(parsed.payload?.message || 'Razorpay payment failed'));
+              }
+            } catch {}
+          }}
+        />
+      </SafeAreaView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: { flex: 1, backgroundColor: '#FAF7F2' },
+  header: {
+    height: 52,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.divider,
+    backgroundColor: '#FFFFFF',
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontSize: 15, fontWeight: '700', color: Colors.textPrimary, fontFamily: 'serif' },
+  closeBtn: { padding: 6, borderRadius: 16, backgroundColor: Colors.cream },
+});

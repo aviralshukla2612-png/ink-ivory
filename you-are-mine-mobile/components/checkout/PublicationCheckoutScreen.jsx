@@ -1,11 +1,10 @@
 // YOU ARE MINE — PublicationCheckoutScreen Component
 // Master Checkout Screen with server quotes, coupon application, and platform-compliant payment launch.
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
-  TextInput,
   ScrollView,
   SafeAreaView,
   TouchableOpacity,
@@ -14,7 +13,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Shield, Phone, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, Shield } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { PaymentService } from '../../services/payments/payment.service';
 import { PaymentProviderFactory } from '../../services/payments/payment-provider.factory';
@@ -22,15 +21,17 @@ import { DraftsService } from '../../services/drafts.service';
 import { TemplatesService } from '../../services/templates.service';
 import { useAuthStore } from '../../store/auth.store';
 
+import { DltPhoneOtpCard } from '../auth/DltPhoneOtpCard';
 import OrderSummaryCard from './OrderSummaryCard';
 import PriceBreakdown from './PriceBreakdown';
 import CouponInput from './CouponInput';
 import PaymentMethodSelector from './PaymentMethodSelector';
 import CheckoutFooter from './CheckoutFooter';
+import RazorpayWebViewModal from './RazorpayWebViewModal';
 
 export default function PublicationCheckoutScreen({ draftId }) {
   const router = useRouter();
-  const customer = useAuthStore((state) => state.customer);
+  const { customer, isAuthenticated, confirmOtp } = useAuthStore();
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -41,17 +42,30 @@ export default function PublicationCheckoutScreen({ draftId }) {
   const [quote, setQuote] = useState(null);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
 
-  // Phone number state for order delivery & live link (just like the website)
-  const [customerPhone, setCustomerPhone] = useState(
-    customer?.phone ? customer.phone.replace(/\D/g, '').slice(-10) : ''
+  // DLT SMS OTP verification + mobile number state
+  const storedDigits = customer?.phone ? customer.phone.replace(/\D/g, '').slice(-10) : '';
+  const [customerPhone, setCustomerPhone] = useState(storedDigits);
+  const [verifiedPhone, setVerifiedPhone] = useState(
+    isAuthenticated && storedDigits.length === 10 ? storedDigits : ''
   );
+  const [otpCode, setOtpCode] = useState('');
   const [phoneError, setPhoneError] = useState('');
+
+  // Native WebView fallback modal bridge for Razorpay Checkout
+  const [rzpModalOptions, setRzpModalOptions] = useState(null);
+  const rzpPromiseRef = useRef(null);
+
+  const openWebViewCheckout = (options) =>
+    new Promise((resolve, reject) => {
+      rzpPromiseRef.current = { resolve, reject };
+      setRzpModalOptions(options);
+    });
 
   const providers = PaymentProviderFactory.getAvailableProviders();
   const primaryProvider = PaymentProviderFactory.getPrimaryProvider();
   const [selectedProviderId, setSelectedProviderId] = useState(primaryProvider.providerId);
 
-  // Initialize checkout by loading draft, template, and authoritative quote
+  // Initialize checkout by loading or creating draft, loading template, and authoritative quote
   useEffect(() => {
     let isMounted = true;
 
@@ -65,23 +79,36 @@ export default function PublicationCheckoutScreen({ draftId }) {
       try {
         setLoading(true);
 
-        // 1. Fetch Draft
-        const draftData = await DraftsService.getDraft(draftId);
-        if (!draftData) {
-          throw new Error('Draft not found or unauthorized.');
-        }
-
-        // 2. Fetch Template Metadata
+        // 1. Fetch or auto-create Draft when invoked with a template ID
+        let draftData = await DraftsService.getDraft(draftId);
         let templateData = null;
+
         try {
           const templates = await TemplatesService.getTemplates();
-          templateData = templates.find((t) => t.id === draftData.templateId);
+          const lookupId = draftData?.templateId || draftId;
+          templateData = templates.find((t) => t.id === lookupId || t.slug === lookupId) || null;
         } catch (tErr) {
           console.warn('Template fetch warning:', tErr);
         }
 
-        // 3. Fetch Server Quote
-        const quoteRes = await PaymentService.getQuote(draftId);
+        if (!draftData && String(draftId).startsWith('tpl-')) {
+          const fallbackTpl = templateData || (await TemplatesService.getTemplateById(draftId));
+          templateData = fallbackTpl;
+          draftData = await DraftsService.createDraft({
+            templateId: fallbackTpl.id,
+            title: fallbackTpl.title || 'My Celebration Invitation',
+            fields: fallbackTpl.defaultFields || {},
+            design: fallbackTpl.designConfig || {},
+          });
+        }
+
+        if (!draftData) {
+          throw new Error('Draft not found or unauthorized.');
+        }
+
+        // 2. Fetch authoritative Server Quote using templateId
+        const quoteTargetId = draftData.templateId || templateData?.id || draftId;
+        const quoteRes = await PaymentService.getQuote(quoteTargetId);
 
         if (isMounted) {
           setDraft(draftData);
@@ -115,7 +142,8 @@ export default function PublicationCheckoutScreen({ draftId }) {
   const handleApplyCoupon = async (couponCode) => {
     try {
       setCouponLoading(true);
-      const res = await PaymentService.getQuote(draftId, couponCode);
+      const quoteTargetId = draft?.templateId || template?.id || draftId;
+      const res = await PaymentService.getQuote(quoteTargetId, couponCode);
       if (res?.quote) {
         setQuote(res.quote);
         setAppliedCoupon(couponCode);
@@ -131,7 +159,8 @@ export default function PublicationCheckoutScreen({ draftId }) {
   const handleRemoveCoupon = async () => {
     try {
       setCouponLoading(true);
-      const res = await PaymentService.getQuote(draftId, null);
+      const quoteTargetId = draft?.templateId || template?.id || draftId;
+      const res = await PaymentService.getQuote(quoteTargetId, null);
       if (res?.quote) {
         setQuote(res.quote);
         setAppliedCoupon(null);
@@ -143,55 +172,86 @@ export default function PublicationCheckoutScreen({ draftId }) {
     }
   };
 
-  // Handle Publish & Pay Execution
+  // Handle DLT OTP verification + Razorpay / Platform Payment Execution
   const handlePublishAndPay = async () => {
     if (submitting) return; // Prevent double taps
 
-    // Mobile Number validation (just like website checkout)
+    const activeDraftId = draft?.id || draftId;
     const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10);
     if (cleanPhone.length < 10) {
-      setPhoneError('Please enter a valid 10-digit mobile number for order delivery.');
+      setPhoneError('Please enter a valid 10-digit mobile number for DLT OTP & order delivery.');
       return;
     }
-    setPhoneError('');
 
     const providerObj = PaymentProviderFactory.getProviderById(selectedProviderId);
     if (!providerObj || !providerObj.isAvailable()) {
       Alert.alert(
         'Platform Provider Notice',
-        `The ${providerObj?.displayName || 'selected payment provider'} is currently not active in this development runtime. You can complete publication using the web checkout at youaremine.online or contact concierge support.`
+        `The ${providerObj?.displayName || 'selected payment provider'} is currently not active in this runtime. Please select Razorpay Gateway.`
       );
       return;
     }
 
     try {
       setSubmitting(true);
+      setPhoneError('');
 
+      // 0. Ensure DLT SMS OTP verification matches website checkout
+      if (verifiedPhone !== cleanPhone) {
+        const cleanOtp = otpCode.replace(/\D/g, '').slice(0, 4);
+        if (cleanOtp.length < 4) {
+          setPhoneError('Please send and verify the 4-digit DLT OTP sent to your mobile number.');
+          setSubmitting(false);
+          return;
+        }
+        const otpRes = await confirmOtp(cleanPhone, cleanOtp);
+        if (!otpRes?.success) {
+          setPhoneError(otpRes?.error || 'Incorrect DLT OTP code. Please check your SMS.');
+          setSubmitting(false);
+          return;
+        }
+        setVerifiedPhone(cleanPhone);
+      }
+
+      const customerName = draft?.fields?.names || customer?.name || 'Valued Customer';
+      const customerEmail = customer?.email || `${cleanPhone}@customer.youaremine.online`;
       const customerPayload = {
-        ...(customer || {}),
-        phone: '+91 ' + cleanPhone,
+        name: customerName,
+        email: customerEmail,
+        phone: `+91${cleanPhone}`,
       };
 
-      // 1. Create or retrieve active payment order
-      const orderRes = await PaymentService.createOrder(draftId, appliedCoupon, selectedProviderId);
+      // 1. Create or retrieve authoritative server payment order
+      const orderRes = await PaymentService.createOrder(
+        activeDraftId,
+        appliedCoupon,
+        selectedProviderId,
+        {
+          customerPhone: `+91 ${cleanPhone}`,
+          customerName,
+        }
+      );
 
-      // 2. Launch Native Payment SDK
+      // 2. Launch Razorpay Checkout (Web SDK, Native SDK, or In-App WebView Modal)
       const paymentResult = await providerObj.launchPayment(
         {
           orderId: orderRes.orderId,
           amount: orderRes.amount,
-          key: orderRes.key,
+          keyId: orderRes.keyId || orderRes.key,
+          isLiveRazorpayOrder: Boolean(orderRes.isLiveRazorpayOrder),
           currency: orderRes.currency || 'INR',
           draftTitle: draft?.title || 'Celebration Invitation',
         },
-        customerPayload
+        customerPayload,
+        openWebViewCheckout
       );
 
-      // 3. Server Verification & Atomic Publication Activation
+      // 3. Server Signature Verification & Atomic Publication Activation
       const verifyRes = await PaymentService.verifyPayment({
         orderId: orderRes.orderId,
         paymentId: paymentResult.paymentId || `pay_${Date.now()}`,
         signature: paymentResult.signature || '',
+        draftId: activeDraftId,
         provider: selectedProviderId,
       });
 
@@ -256,42 +316,23 @@ export default function PublicationCheckoutScreen({ draftId }) {
         {/* Order Summary Card */}
         <OrderSummaryCard draft={draft} template={template} quote={quote} />
 
-        {/* Customer Delivery Phone Card (Like Website Checkout) */}
-        <View style={styles.phoneCard}>
-          <View style={styles.phoneHeaderRow}>
-            <Phone size={16} color={Colors.primary} />
-            <Text style={styles.phoneCardTitle}>Delivery & Invitation Access</Text>
-          </View>
-          <Text style={styles.phoneCardSubtitle}>
-            Enter your mobile number to receive your live invitation link and order invoice via SMS.
-          </Text>
-
-          <View style={[styles.phoneInputRow, phoneError ? styles.phoneInputRowError : null]}>
-            <View style={styles.countryBadge}>
-              <Text style={styles.countryBadgeText}>🇮🇳 +91</Text>
-            </View>
-            <TextInput
-              style={styles.phoneTextInput}
-              placeholder="Enter 10-digit mobile number"
-              placeholderTextColor="#A89B92"
-              keyboardType="phone-pad"
-              maxLength={10}
-              value={customerPhone}
-              onChangeText={(val) => {
-                setCustomerPhone(val.replace(/\D/g, ''));
-                if (phoneError) setPhoneError('');
-              }}
-            />
-          </View>
-          {phoneError ? <Text style={styles.phoneErrorText}>{phoneError}</Text> : null}
-
-          <View style={styles.deliveryNoticeRow}>
-            <ShieldCheck size={14} color="#2E6B3F" />
-            <Text style={styles.deliveryNoticeText}>
-              Your live invitation link is sent to this number upon payment.
-            </Text>
-          </View>
-        </View>
+        {/* Customer Mobile Verification via TRAI DLT SMS OTP (Matches Website Checkout) */}
+        <DltPhoneOtpCard
+          customerName={draft?.fields?.names || customer?.name || 'Customer'}
+          phone={customerPhone}
+          onPhoneChange={(val) => {
+            setCustomerPhone(val);
+            if (phoneError) setPhoneError('');
+          }}
+          verifiedPhone={verifiedPhone}
+          onVerified={(verified) => setVerifiedPhone(verified)}
+          otpValue={otpCode}
+          onOtpChange={(val) => {
+            setOtpCode(val);
+            if (phoneError) setPhoneError('');
+          }}
+          externalError={phoneError}
+        />
 
         {/* Coupon Input */}
         <CouponInput
@@ -320,9 +361,37 @@ export default function PublicationCheckoutScreen({ draftId }) {
 
       {/* Sticky Bottom Footer */}
       <CheckoutFooter
-        finalAmount={quote?.formattedFinal}
+        finalAmount={
+          quote?.formattedFinal ||
+          (quote?.finalAmountRupees !== undefined && quote?.finalAmountRupees !== null
+            ? `₹${quote.finalAmountRupees}`
+            : quote?.finalAmountPaise !== undefined && quote?.finalAmountPaise !== null
+              ? `₹${Math.round(Number(quote.finalAmountPaise) / 100)}`
+              : undefined)
+        }
         onPublishAndPay={handlePublishAndPay}
         loading={submitting}
+      />
+
+      {/* In-App Razorpay WebView Checkout Modal for Mobile Native Runtimes */}
+      <RazorpayWebViewModal
+        visible={Boolean(rzpModalOptions)}
+        options={rzpModalOptions}
+        onSuccess={(paymentRes) => {
+          setRzpModalOptions(null);
+          rzpPromiseRef.current?.resolve(paymentRes);
+          rzpPromiseRef.current = null;
+        }}
+        onCancel={() => {
+          setRzpModalOptions(null);
+          rzpPromiseRef.current?.reject(new Error('PAYMENT_CANCELLED_BY_USER'));
+          rzpPromiseRef.current = null;
+        }}
+        onError={(err) => {
+          setRzpModalOptions(null);
+          rzpPromiseRef.current?.reject(err);
+          rzpPromiseRef.current = null;
+        }}
       />
     </SafeAreaView>
   );

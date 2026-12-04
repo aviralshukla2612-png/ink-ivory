@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Linking, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Header } from '../../components/common/Header';
+import { DltPhoneOtpCard } from '../../components/auth/DltPhoneOtpCard';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
+import { useAuthStore } from '../../store/auth.store';
 import { 
   User, 
   Mail, 
@@ -18,7 +20,12 @@ import {
 } from 'lucide-react-native';
 
 export default function ProfileScreen() {
-  const customer = Config.DEFAULT_CUSTOMER;
+  const { customer: authCustomer, isAuthenticated, logout } = useAuthStore();
+  const customer = authCustomer || Config.DEFAULT_CUSTOMER;
+  const initialDigits = customer.phone ? String(customer.phone).replace(/\D/g, '').slice(-10) : '';
+  const [phoneInput, setPhoneInput] = useState(initialDigits);
+  const [otpInput, setOtpInput] = useState('');
+  const [verifiedDigits, setVerifiedDigits] = useState(isAuthenticated ? initialDigits : '');
   const baseUrl = Config.API_BASE_URL.replace(/\/$/, '');
 
   const openUrl = async (path, title) => {
@@ -86,6 +93,27 @@ export default function ProfileScreen() {
             <Text style={styles.infoValue}>{customer.phone || 'Not linked'}</Text>
           </View>
         </View>
+
+        {/* DLT SMS OTP Verification Card */}
+        <DltPhoneOtpCard
+          style={{ marginHorizontal: 0 }}
+          title="Mobile Verification (DLT SMS OTP)"
+          subtitle="Verify your phone with DLT OTP to sync purchases and access your invitations across devices."
+          customerName={customer.name || 'Customer'}
+          phone={phoneInput}
+          onPhoneChange={setPhoneInput}
+          verifiedPhone={verifiedDigits}
+          onVerified={(verified) => setVerifiedDigits(verified)}
+          otpValue={otpInput}
+          onOtpChange={setOtpInput}
+          showSignOut={Boolean(isAuthenticated || verifiedDigits)}
+          onSignOut={async () => {
+            await logout();
+            setVerifiedDigits('');
+            setPhoneInput('');
+            setOtpInput('');
+          }}
+        />
 
         {/* Application Build & Channel Info */}
         <View style={styles.sectionHeader}>

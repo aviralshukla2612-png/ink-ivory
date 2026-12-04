@@ -16,15 +16,17 @@ export class PaymentProviderFactory {
 
     switch (channel) {
       case 'PLAY_STORE':
-        return GooglePlayPaymentProvider;
+        return GooglePlayPaymentProvider.isAvailable() ? GooglePlayPaymentProvider : RazorpayPaymentProvider;
       case 'DIRECT_APK':
         return RazorpayPaymentProvider;
       case 'APP_STORE':
-        return AppleIapPaymentProvider;
+        return AppleIapPaymentProvider.isAvailable() ? AppleIapPaymentProvider : RazorpayPaymentProvider;
       case 'WEB':
         return RazorpayPaymentProvider;
       default:
-        if (Platform.OS === 'ios') return AppleIapPaymentProvider;
+        if (Platform.OS === 'ios') {
+          return AppleIapPaymentProvider.isAvailable() ? AppleIapPaymentProvider : RazorpayPaymentProvider;
+        }
         if (Platform.OS === 'web') return RazorpayPaymentProvider;
         return GooglePlayPaymentProvider.isAvailable() ? GooglePlayPaymentProvider : RazorpayPaymentProvider;
     }
@@ -43,9 +45,9 @@ export class PaymentProviderFactory {
         subtitle: 'UPI, Credit/Debit Cards, Net Banking',
         badge: 'Recommended for India',
         icon: 'credit-card',
-        isAvailable: RazorpayPaymentProvider.isAvailable() || Platform.OS === 'web',
+        isAvailable: RazorpayPaymentProvider.isAvailable(),
         isPrimary: primary.providerId === 'razorpay',
-        policyNote: 'Approved for Web & Direct Android APK distribution',
+        policyNote: 'Official Razorpay Checkout (Web, Direct APK & In-App Mobile)',
       },
       {
         id: 'google_play',

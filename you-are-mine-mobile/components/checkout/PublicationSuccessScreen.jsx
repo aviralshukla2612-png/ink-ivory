@@ -71,7 +71,7 @@ export default function PublicationSuccessScreen({ params: propParams }) {
 
   // Navigate to My Invitations Tab
   const handleGoToMyInvitations = () => {
-    router.replace('/(tabs)/my-invitations');
+    router.replace('/(tabs)/invitations');
   };
 
   return (

@@ -10,11 +10,11 @@ const PENDING_ORDER_KEY = 'yam_active_checkout_pending';
 export class PaymentService {
   /**
    * Fetch authoritative server-side price quote with optional coupon
-   * Reuses POST /api/pricing/quote
+   * Reuses POST /api/pricing/quote (PriceQuoteSchema expects templateId)
    */
-  static async getQuote(draftId, couponCode = null) {
+  static async getQuote(templateId, couponCode = null) {
     try {
-      const payload = { draftId };
+      const payload = { templateId };
       if (couponCode && typeof couponCode === 'string' && couponCode.trim()) {
         payload.couponCode = couponCode.trim().toUpperCase();
       }
@@ -30,7 +30,7 @@ export class PaymentService {
    * Create or reuse an authoritative payment order
    * Reuses POST /api/payments/create-order
    */
-  static async createOrder(draftId, couponCode = null, provider = 'razorpay') {
+  static async createOrder(draftId, couponCode = null, provider = 'razorpay', customerInfo = {}) {
     try {
       const payload = {
         draftId,
@@ -38,6 +38,12 @@ export class PaymentService {
       };
       if (couponCode && typeof couponCode === 'string' && couponCode.trim()) {
         payload.couponCode = couponCode.trim().toUpperCase();
+      }
+      if (customerInfo.customerPhone) {
+        payload.customerPhone = String(customerInfo.customerPhone);
+      }
+      if (customerInfo.customerName) {
+        payload.customerName = String(customerInfo.customerName);
       }
 
       const response = await apiClient.post('/api/payments/create-order', payload);

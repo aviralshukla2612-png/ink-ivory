@@ -6,16 +6,18 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Sparkles, Globe, Music, Users, ShieldCheck } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
+import { getTemplateShowcaseImage } from '../templates/TemplateCard';
 
 export default function OrderSummaryCard({ draft, template, quote }) {
   const fields = draft?.fields || {};
-  const coupleNames = fields.names || draft?.title || 'Karthik & Meenakshi';
+  const coupleNames = fields.names || draft?.title || 'Wedding Celebration';
   const occasion = template?.occasion || 'Wedding';
   const templateTitle = template?.title || 'Royal Palace Celebration';
-  const coverImage =
-    template?.previewImage ||
-    fields.couple_photo ||
-    'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=600&q=80';
+  const coverSource = template
+    ? getTemplateShowcaseImage(template)
+    : fields.couple_photo
+      ? { uri: fields.couple_photo }
+      : getTemplateShowcaseImage({ id: draft?.templateId || 'navy' });
 
   return (
     <View style={styles.card}>
@@ -25,7 +27,7 @@ export default function OrderSummaryCard({ draft, template, quote }) {
 
       <View style={styles.topRow}>
         <View style={styles.thumbnailWrapper}>
-          <Image source={{ uri: coverImage }} style={styles.thumbnail} contentFit="cover" />
+          <Image source={coverSource} style={styles.thumbnail} contentFit="cover" />
           <View style={styles.thumbnailBorder} />
         </View>
 
