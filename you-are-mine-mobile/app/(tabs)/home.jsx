@@ -21,11 +21,13 @@ import { TemplateCard } from '../../components/templates/TemplateCard';
 import { Button } from '../../components/common/Button';
 import { TemplatesService } from '../../services/templates.service';
 import { useFavoritesStore } from '../../store/favorites.store';
+import { useCartStore } from '../../store/cart.store';
 import { RoyalLoadingScreen } from '../../components/common/RoyalLoadingScreen';
 
 export default function HomeScreen() {
   const router = useRouter();
   const loadFavorites = useFavoritesStore((state) => state.loadFavorites);
+  const syncLivePrices = useCartStore((state) => state.syncLivePrices);
 
   useEffect(() => {
     loadFavorites();
@@ -42,6 +44,12 @@ export default function HomeScreen() {
     queryKey: ['templates'],
     queryFn: TemplatesService.getTemplates,
   });
+
+  useEffect(() => {
+    if (templates.length > 0) {
+      syncLivePrices(templates);
+    }
+  }, [templates, syncLivePrices]);
 
   const handleSelectOccasion = (occasion) => {
     router.push({

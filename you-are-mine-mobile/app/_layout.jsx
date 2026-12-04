@@ -7,6 +7,7 @@ import { Platform, View, StyleSheet } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Colors } from '../constants/colors';
 import { useAuthStore } from '../store/auth.store';
+import { useCartStore } from '../store/cart.store';
 import { RoyalLoadingScreen } from '../components/common/RoyalLoadingScreen';
 
 const queryClient = new QueryClient({
@@ -19,9 +20,10 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const [appReady, setAppReady] = useState(false);
-  const [preloaderDone, setPreloaderDone] = useState(false);
+  const [appReady, setAppReady] = useState(Platform.OS === 'web');
+  const [preloaderDone, setPreloaderDone] = useState(Platform.OS === 'web');
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
+  const loadCart = useCartStore((state) => state.loadCart);
 
   // Bundle and register all approved fonts locally
   const [fontsLoaded] = useFonts({
@@ -39,7 +41,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     initializeAuth();
-  }, [initializeAuth]);
+    loadCart();
+  }, [initializeAuth, loadCart]);
 
   useEffect(() => {
     if (preloaderDone && (fontsLoaded || Platform.OS === 'web')) {
@@ -64,6 +67,7 @@ export default function RootLayout() {
               <Stack.Screen name="onboarding" options={{ headerShown: false }} />
               <Stack.Screen name="login" options={{ headerShown: false, presentation: 'modal' }} />
               <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="cart" options={{ headerShown: false }} />
               <Stack.Screen name="template/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="editor/[id]" options={{ headerShown: false }} />
               <Stack.Screen name="preview/[id]" options={{ headerShown: false }} />
@@ -98,24 +102,12 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     height: Platform.OS === 'web' ? '100vh' : '100%',
-    backgroundColor: Platform.OS === 'web' ? '#1D0810' : Colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
+    backgroundColor: Colors.background,
   },
   mobileContainer: {
     flex: 1,
     width: '100%',
-    maxWidth: Platform.OS === 'web' ? 440 : '100%',
     height: '100%',
-    maxHeight: Platform.OS === 'web' ? '100vh' : undefined,
     backgroundColor: Colors.background,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    borderLeftWidth: Platform.OS === 'web' ? 1 : 0,
-    borderRightWidth: Platform.OS === 'web' ? 1 : 0,
-    borderColor: '#4A1725',
   },
 });

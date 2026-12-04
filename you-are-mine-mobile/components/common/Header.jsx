@@ -1,19 +1,22 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Bell } from 'lucide-react-native';
+import { ChevronLeft, Bell, ShoppingBag } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { BrandEmblem } from './BrandEmblem';
+import { useCartStore } from '../../store/cart.store';
 
 export function Header({
   title,
   showBack = false,
   showNotification = true,
+  showCart = true,
   showLogoWithTitle = false,
   rightAction = null,
   onBackPress = null,
 }) {
   const router = useRouter();
+  const cartCount = useCartStore((state) => state.items.length);
 
   return (
     <View style={styles.container}>
@@ -34,11 +37,11 @@ export function Header({
       <View style={styles.centerSlot}>
         {title ? (
           <View style={styles.titleRow}>
-            {showLogoWithTitle && (
-              <View style={styles.headerEmblemWrap}>
-                <BrandEmblem size={22} color={Colors.primary} secondaryColor={Colors.champagneGold} />
-              </View>
-            )}
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.headerInlineLogo}
+              resizeMode="contain"
+            />
             <Text style={styles.titleText} numberOfLines={1}>{title}</Text>
           </View>
         ) : (
@@ -52,20 +55,42 @@ export function Header({
         )}
       </View>
 
-      {/* Right Slot: Notification Bell or Custom Action */}
+      {/* Right Slot: Cart Badge, Notification Bell or Custom Action */}
       <View style={[styles.sideSlot, styles.rightSlot]}>
         {rightAction ? (
           rightAction
-        ) : showNotification ? (
-          <TouchableOpacity
-            style={styles.notificationButton}
-            activeOpacity={0.7}
-            onPress={() => router.push('/(tabs)/profile')}
-          >
-            <Bell size={20} color={Colors.textPrimary} />
-            <View style={styles.notificationDot} />
-          </TouchableOpacity>
-        ) : null}
+        ) : (
+          <View style={styles.rightActionsRow}>
+            {showCart ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Open Cart"
+                style={styles.notificationButton}
+                activeOpacity={0.7}
+                onPress={() => router.push('/cart')}
+              >
+                <ShoppingBag size={18} color={Colors.textPrimary} />
+                {cartCount > 0 ? (
+                  <View style={styles.cartBadge}>
+                    <Text style={styles.cartBadgeText}>{cartCount > 9 ? '9+' : cartCount}</Text>
+                  </View>
+                ) : null}
+              </TouchableOpacity>
+            ) : null}
+            {showNotification ? (
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Open Profile"
+                style={styles.notificationButton}
+                activeOpacity={0.7}
+                onPress={() => router.push('/(tabs)/profile')}
+              >
+                <Bell size={19} color={Colors.textPrimary} />
+                <View style={styles.notificationDot} />
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -83,12 +108,36 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.divider,
   },
   sideSlot: {
-    width: 44,
+    minWidth: 44,
     justifyContent: 'center',
     alignItems: 'flex-start',
   },
   rightSlot: {
     alignItems: 'flex-end',
+  },
+  rightActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: Colors.deepBurgundy,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  cartBadgeText: {
+    color: Colors.champagneGold,
+    fontSize: 9.5,
+    fontWeight: '800',
   },
   centerSlot: {
     flex: 1,
@@ -103,6 +152,10 @@ const styles = StyleSheet.create({
   brandLogoImage: {
     width: 145,
     height: 42,
+  },
+  headerInlineLogo: {
+    width: 28,
+    height: 28,
   },
   titleRow: {
     flexDirection: 'row',

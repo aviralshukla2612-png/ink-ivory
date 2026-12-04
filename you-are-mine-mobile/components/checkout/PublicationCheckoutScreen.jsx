@@ -20,6 +20,7 @@ import { PaymentProviderFactory } from '../../services/payments/payment-provider
 import { DraftsService } from '../../services/drafts.service';
 import { TemplatesService } from '../../services/templates.service';
 import { useAuthStore } from '../../store/auth.store';
+import { useCartStore } from '../../store/cart.store';
 
 import { DltPhoneOtpCard } from '../auth/DltPhoneOtpCard';
 import OrderSummaryCard from './OrderSummaryCard';
@@ -256,6 +257,7 @@ export default function PublicationCheckoutScreen({ draftId }) {
       });
 
       if (verifyRes?.success) {
+        await useCartStore.getState().removeFromCart(template?.id || draft?.templateId || draftId);
         // Navigate to Success Screen
         router.replace({
           pathname: '/checkout/success',

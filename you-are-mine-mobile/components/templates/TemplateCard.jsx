@@ -2,10 +2,11 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { Heart, Play } from 'lucide-react-native';
+import { Heart, Play, ShoppingBag, Check } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
 import { useFavoritesStore } from '../../store/favorites.store';
+import { useCartStore } from '../../store/cart.store';
 
 export function getTemplateShowcaseImage(template) {
   const id = String(template?.id || '').toLowerCase();
@@ -25,6 +26,8 @@ export function getTemplateShowcaseImage(template) {
 export function TemplateCard({ template, isHorizontal = false, style }) {
   const router = useRouter();
   const { isFavorite, toggleFavorite } = useFavoritesStore();
+  const inCart = useCartStore((state) => state.items.some((i) => i.template?.id === template?.id));
+  const addToCart = useCartStore((state) => state.addToCart);
 
   if (!template || !template.id) return null;
 
@@ -38,6 +41,15 @@ export function TemplateCard({ template, isHorizontal = false, style }) {
   const handleOpenDemo = (e) => {
     if (e && e.stopPropagation) e.stopPropagation();
     router.push(`/preview/${template.id}?mode=demo`);
+  };
+
+  const handleCartPress = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    if (inCart) {
+      router.push('/cart');
+      return;
+    }
+    addToCart(template);
   };
 
   const cardWidth = isHorizontal ? 195 : '48%';
@@ -137,6 +149,22 @@ export function TemplateCard({ template, isHorizontal = false, style }) {
             </Text>
           </View>
         </View>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={[styles.cartActionBtn, inCart && styles.cartActionBtnActive]}
+        onPress={handleCartPress}
+        activeOpacity={0.8}
+      >
+        {inCart ? (
+          <Check size={12} color={Colors.champagneGold} />
+        ) : (
+          <ShoppingBag size={12} color={Colors.primary} />
+        )}
+        <Text style={[styles.cartActionText, inCart && styles.cartActionTextActive]}>
+          {inCart ? 'In Cart • View' : 'Add to Cart'}
+        </Text>
       </TouchableOpacity>
     </View>
   );
@@ -288,6 +316,30 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '600',
     color: Colors.primary,
+  },
+  cartActionBtn: {
+    marginTop: 8,
+    height: 31,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: Colors.champagneGold,
+    backgroundColor: Colors.cream,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+  },
+  cartActionBtnActive: {
+    backgroundColor: Colors.deepBurgundy,
+    borderColor: Colors.deepBurgundy,
+  },
+  cartActionText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  cartActionTextActive: {
+    color: Colors.champagneGold,
   },
 });
 

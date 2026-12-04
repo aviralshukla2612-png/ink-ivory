@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   StyleSheet,
@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { CheckCircle2, KeyRound, Phone, ShieldCheck } from 'lucide-react-native';
+import { CheckCircle2, Clock, Phone, RotateCw, ShieldCheck } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/auth.store';
 
 /**
- * Shared TRAI DLT SMS OTP verification card used in both Checkout and Profile.
+ * Shared TRAI DLT SMS OTP verification card with 4-box OTP input, live timer,
+ * and Resend OTP action (matching website checkout).
  */
 export function DltPhoneOtpCard({
   title = 'Delivery & DLT SMS Verification',
@@ -41,16 +42,27 @@ export function DltPhoneOtpCard({
   const [localError, setLocalError] = useState('');
   const [statusNote, setStatusNote] = useState('');
   const [localVerifiedPhone, setLocalVerifiedPhone] = useState(initialVerified);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+
+  const otpRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
 
   const effectiveVerifiedPhone = verifiedPhone || localVerifiedPhone;
   const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
   const isCurrentPhoneVerified = cleanPhone.length === 10 && effectiveVerifiedPhone === cleanPhone;
+
+  const paddedOtp = String(otpValue || '').replace(/\D/g, '').slice(0, 4);
+  const otpDigits = [0, 1, 2, 3].map((i) => paddedOtp[i] || '');
 
   useEffect(() => {
     if (resendTimer <= 0) return;
     const t = setTimeout(() => setResendTimer((prev) => prev - 1), 1000);
     return () => clearTimeout(t);
   }, [resendTimer]);
+
+  const setJoinedDigits = (digitsArr) => {
+    const joined = digitsArr.join('').slice(0, 4);
+    if (onOtpChange) onOtpChange(joined);
+  };
 
   const handleSendOtp = async () => {
     if (cleanPhone.length !== 10) {
@@ -68,6 +80,9 @@ export function DltPhoneOtpCard({
         setOtpSent(true);
         setResendTimer(30);
         setStatusNote(res.message || `OTP sent via DLT SMS to +91 ${cleanPhone}`);
+        setTimeout(() => {
+          otpRefs[0].current?.focus();
+        }, 120);
       } else {
         setLocalError(res?.error || 'Could not dispatch OTP. Please try again.');
       }
@@ -78,14 +93,66 @@ export function DltPhoneOtpCard({
     }
   };
 
+  const handleResendOtp = () => {
+    if (resendTimer > 0 || sendingOtp) return;
+    setJoinedDigits(['', '', '', '']);
+    setLocalError('');
+    handleSendOtp();
+  };
+
+  const handleBoxChange = (index, rawText) => {
+    const cleaned = String(rawText || '').replace(/\D/g, '');
+    if (localError) setLocalError('');
+
+    if (!cleaned) {
+      const next = [...otpDigits];
+      next[index] = '';
+      setJoinedDigits(next);
+      return;
+    }
+
+    if (cleaned.length > 1) {
+      const next = [...otpDigits];
+      cleaned
+        .slice(0, 4)
+        .split('')
+        .forEach((ch, offset) => {
+          if (offset < 4) next[offset] = ch;
+        });
+      setJoinedDigits(next);
+      const targetIdx = Math.min(cleaned.length - 1, 3);
+      otpRefs[targetIdx].current?.focus();
+      return;
+    }
+
+    const next = [...otpDigits];
+    next[index] = cleaned;
+    setJoinedDigits(next);
+
+    if (index < 3) {
+      otpRefs[index + 1].current?.focus();
+    }
+  };
+
+  const handleBoxKeyPress = (index, e) => {
+    if (e?.nativeEvent?.key === 'Backspace') {
+      if (!otpDigits[index] && index > 0) {
+        const next = [...otpDigits];
+        next[index - 1] = '';
+        setJoinedDigits(next);
+        otpRefs[index - 1].current?.focus();
+      }
+    }
+  };
+
   const handleVerifyOtp = async () => {
-    const cleanOtp = String(otpValue || '').replace(/\D/g, '').slice(0, 4);
+    const cleanOtp = paddedOtp;
     if (cleanPhone.length !== 10) {
-      setLocalError('Please enter a valid 10-digit mobile number.');
+      setLocalError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
     if (cleanOtp.length < 4) {
-      setLocalError('Enter the 4-digit OTP code received via SMS.');
+      setLocalError('Please enter all 4 digits of the OTP sent via SMS.');
       return;
     }
 
@@ -100,7 +167,7 @@ export function DltPhoneOtpCard({
           onVerified(cleanPhone);
         }
       } else {
-        setLocalError(res?.error || 'Invalid OTP code. Please try again.');
+        setLocalError(res?.error || 'Incorrect OTP code. Please try again.');
       }
     } catch (err) {
       setLocalError(err?.message || 'OTP verification failed.');
@@ -145,6 +212,7 @@ export function DltPhoneOtpCard({
             onPress={() => {
               setLocalVerifiedPhone('');
               setOtpSent(false);
+              setResendTimer(0);
               setStatusNote('');
               if (onOtpChange) onOtpChange('');
               if (onVerified) onVerified('');
@@ -176,30 +244,59 @@ export function DltPhoneOtpCard({
       </View>
 
       {!isCurrentPhoneVerified && otpSent ? (
-        <View style={styles.otpRow}>
-          <View style={styles.otpInputWrap}>
-            <KeyRound size={15} color={Colors.primary} />
-            <TextInput
-              style={styles.otpInput}
-              placeholder="4-digit OTP"
-              placeholderTextColor="#A89B92"
-              keyboardType="number-pad"
-              maxLength={4}
-              value={otpValue}
-              onChangeText={(val) => {
-                const digits = val.replace(/\D/g, '').slice(0, 4);
-                if (onOtpChange) onOtpChange(digits);
-                if (localError) setLocalError('');
+        <View style={styles.otpContainer}>
+          <View style={styles.otpLabelRow}>
+            <Text style={styles.otpLabel}>Verification Code (OTP)</Text>
+            <TouchableOpacity
+              onPress={() => {
+                setOtpSent(false);
+                setResendTimer(0);
+                setJoinedDigits(['', '', '', '']);
               }}
-            />
+              activeOpacity={0.7}
+            >
+              <Text style={styles.changeInlineText}>Edit Number</Text>
+            </TouchableOpacity>
           </View>
 
+          {/* 4-Box Individual Digit Input */}
+          <View style={styles.otpBoxesRow}>
+            {[0, 1, 2, 3].map((idx) => {
+              const filled = Boolean(otpDigits[idx]);
+              const isFocused = focusedIndex === idx;
+              return (
+                <TextInput
+                  key={idx}
+                  ref={otpRefs[idx]}
+                  style={[
+                    styles.otpBox,
+                    filled && styles.otpBoxFilled,
+                    isFocused && styles.otpBoxFocused,
+                  ]}
+                  value={otpDigits[idx]}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  selectTextOnFocus={true}
+                  onFocus={() => setFocusedIndex(idx)}
+                  onBlur={() => setFocusedIndex(-1)}
+                  onChangeText={(txt) => handleBoxChange(idx, txt)}
+                  onKeyPress={(e) => handleBoxKeyPress(idx, e)}
+                  accessibilityLabel={`OTP digit ${idx + 1}`}
+                />
+              );
+            })}
+          </View>
+
+          {/* Full-Width Verify OTP Button */}
           <TouchableOpacity
             accessibilityRole="button"
-            style={[styles.verifyBtn, verifyingOtp && styles.sendOtpBtnDisabled]}
+            style={[
+              styles.verifyBtnFull,
+              (verifyingOtp || paddedOtp.length < 4) && styles.verifyBtnDisabled,
+            ]}
             onPress={handleVerifyOtp}
-            disabled={verifyingOtp}
-            activeOpacity={0.8}
+            disabled={verifyingOtp || paddedOtp.length < 4}
+            activeOpacity={0.85}
           >
             {verifyingOtp ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
@@ -207,6 +304,28 @@ export function DltPhoneOtpCard({
               <Text style={styles.verifyBtnText}>Verify OTP</Text>
             )}
           </TouchableOpacity>
+
+          {/* Timer & Resend OTP Footer Row */}
+          <View style={styles.resendRow}>
+            <Text style={styles.resendPrompt}>Didn&apos;t receive code?</Text>
+            {resendTimer > 0 ? (
+              <View style={styles.timerBadge}>
+                <Clock size={12} color="#8A5D18" />
+                <Text style={styles.timerText}>Resend OTP in {resendTimer}s</Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.resendBtn}
+                onPress={handleResendOtp}
+                disabled={sendingOtp}
+                activeOpacity={0.75}
+              >
+                <RotateCw size={12} color={Colors.primary} />
+                <Text style={styles.resendBtnText}>Resend OTP</Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
       ) : null}
 
@@ -311,7 +430,7 @@ const styles = StyleSheet.create({
     minWidth: 88,
   },
   sendOtpBtnDisabled: {
-    opacity: 0.6,
+    opacity: 0.55,
   },
   sendOtpBtnText: {
     color: Colors.champagneGold,
@@ -327,56 +446,124 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: Colors.primary,
   },
-  otpRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginTop: 10,
-  },
-  otpInputWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: Colors.border,
+  otpContainer: {
+    marginTop: 14,
+    padding: 14,
+    borderRadius: 14,
     backgroundColor: '#FAF7F2',
+    borderWidth: 1,
+    borderColor: '#EADEC8',
   },
-  otpInput: {
-    flex: 1,
-    fontSize: 15,
+  otpLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 10,
+  },
+  otpLabel: {
+    fontSize: 12,
     fontWeight: '700',
-    letterSpacing: 4,
     color: Colors.textPrimary,
   },
-  verifyBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    borderRadius: 12,
+  changeInlineText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#8A5D18',
+    textDecorationLine: 'underline',
+  },
+  otpBoxesRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    minWidth: 100,
+    gap: 12,
+    marginBottom: 12,
+  },
+  otpBox: {
+    width: 54,
+    height: 58,
+    borderRadius: 14,
+    borderWidth: 1.8,
+    borderColor: '#DFCEAF',
+    backgroundColor: '#FFFFFF',
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: '800',
+    color: Colors.textPrimary,
+  },
+  otpBoxFilled: {
+    borderColor: '#8F6E3B',
+    backgroundColor: '#FFFDF9',
+  },
+  otpBoxFocused: {
+    borderColor: Colors.deepBurgundy,
+    backgroundColor: '#FFFFFF',
+  },
+  verifyBtnFull: {
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verifyBtnDisabled: {
+    opacity: 0.5,
   },
   verifyBtnText: {
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 13.5,
     fontWeight: '700',
+  },
+  resendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+  },
+  resendPrompt: {
+    fontSize: 11.5,
+    color: Colors.textSecondary,
+  },
+  timerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#F3E8D2',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+  },
+  timerText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#8A5D18',
+  },
+  resendBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 10,
+    backgroundColor: '#F6ECEF',
+    borderWidth: 1,
+    borderColor: '#E6CDD5',
+  },
+  resendBtnText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   errorText: {
     fontSize: 11,
     color: '#C92A2A',
     fontWeight: '600',
-    marginTop: 7,
+    marginTop: 8,
   },
   statusText: {
     fontSize: 11,
     color: '#2E6B3F',
     fontWeight: '600',
-    marginTop: 7,
+    marginTop: 8,
   },
   footerRow: {
     flexDirection: 'row',

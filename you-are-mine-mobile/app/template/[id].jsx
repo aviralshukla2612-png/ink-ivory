@@ -24,12 +24,15 @@ import {
   Play,
   Maximize2,
   ChevronRight,
+  ShoppingBag,
+  Check,
 } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
 import { Button } from '../../components/common/Button';
 import { TemplatesService } from '../../services/templates.service';
 import { useFavoritesStore } from '../../store/favorites.store';
+import { useCartStore } from '../../store/cart.store';
 import { RoyalLoadingScreen } from '../../components/common/RoyalLoadingScreen';
 import { getTemplateShowcaseImage } from '../../components/templates/TemplateCard';
 import { getStageBackdropSource } from '../../constants/stageBackdrop';
@@ -49,6 +52,8 @@ export default function TemplateDetailsScreen() {
 
   const { isFavorite, toggleFavorite } = useFavoritesStore();
   const favorited = isFavorite(String(id));
+  const cartItems = useCartStore((state) => state.items);
+  const addToCart = useCartStore((state) => state.addToCart);
 
   const {
     data: template,
@@ -61,6 +66,8 @@ export default function TemplateDetailsScreen() {
     queryFn: () => TemplatesService.getTemplateById(String(id)),
   });
 
+  const inCart = cartItems.some((item) => item.template?.id === (template?.id || String(id)));
+
   const handleCustomize = () => {
     const targetId = template?.id || id;
     router.push(`/editor/${targetId}`);
@@ -68,6 +75,15 @@ export default function TemplateDetailsScreen() {
 
   const handleOpenDemo = () => {
     router.push(`/preview/${template?.id || id}?mode=demo`);
+  };
+
+  const handleAddToCart = () => {
+    if (!template) return;
+    if (inCart) {
+      router.push('/cart');
+      return;
+    }
+    addToCart(template);
   };
 
   if (isLoading) {
@@ -114,17 +130,34 @@ export default function TemplateDetailsScreen() {
           </View>
         )}
 
-        <TouchableOpacity
-          style={styles.navButton}
-          onPress={() => toggleFavorite(template.id)}
-          activeOpacity={0.7}
-        >
-          <Heart
-            size={20}
-            color={favorited ? Colors.primary : Colors.textPrimary}
-            fill={favorited ? Colors.primary : 'none'}
-          />
-        </TouchableOpacity>
+        <View style={styles.topRightGroup}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Open Cart"
+            style={styles.navButton}
+            onPress={() => router.push('/cart')}
+            activeOpacity={0.7}
+          >
+            <ShoppingBag size={18} color={Colors.textPrimary} />
+            {cartItems.length > 0 ? (
+              <View style={styles.topCartBadge}>
+                <Text style={styles.topCartBadgeText}>{cartItems.length > 9 ? '9+' : cartItems.length}</Text>
+              </View>
+            ) : null}
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.navButton}
+            onPress={() => toggleFavorite(template.id)}
+            activeOpacity={0.7}
+          >
+            <Heart
+              size={20}
+              color={favorited ? Colors.primary : Colors.textPrimary}
+              fill={favorited ? Colors.primary : 'none'}
+            />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView
@@ -339,8 +372,34 @@ export default function TemplateDetailsScreen() {
           onPress={handleOpenDemo}
           activeOpacity={0.8}
         >
-          <Play size={16} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 8 }} />
+          <Play size={16} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 6 }} />
           <Text style={[styles.demoButtonText, isTablet && styles.demoButtonTextTablet]}>Live Demo</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[
+            styles.cartDetailBtn,
+            isTablet && styles.demoButtonTablet,
+            inCart && styles.cartDetailBtnActive,
+          ]}
+          onPress={handleAddToCart}
+          activeOpacity={0.8}
+        >
+          {inCart ? (
+            <Check size={16} color={Colors.champagneGold} style={{ marginRight: 6 }} />
+          ) : (
+            <ShoppingBag size={16} color={Colors.primary} style={{ marginRight: 6 }} />
+          )}
+          <Text
+            style={[
+              styles.demoButtonText,
+              isTablet && styles.demoButtonTextTablet,
+              inCart && styles.cartDetailTextActive,
+            ]}
+          >
+            {inCart ? 'In Cart' : 'Add to Cart'}
+          </Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -348,7 +407,7 @@ export default function TemplateDetailsScreen() {
           onPress={handleCustomize}
           activeOpacity={0.85}
         >
-          <ArrowRight size={17} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <ArrowRight size={17} color="#FFFFFF" style={{ marginRight: 6 }} />
           <Text style={styles.customizePillText}>Customize</Text>
         </TouchableOpacity>
       </View>
@@ -390,11 +449,36 @@ const styles = StyleSheet.create({
     borderColor: '#EFE7DA',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
     elevation: 2,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 3,
+  },
+  topRightGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  topCartBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: Colors.deepBurgundy,
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  topCartBadgeText: {
+    color: Colors.champagneGold,
+    fontSize: 9.5,
+    fontWeight: '800',
   },
   scrollContent: {
     paddingBottom: 100,
@@ -831,6 +915,24 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: '#5C1D24',
+  },
+  cartDetailBtn: {
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: Colors.champagneGold,
+    backgroundColor: '#FAF5ED',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartDetailBtnActive: {
+    backgroundColor: Colors.deepBurgundy,
+    borderColor: Colors.deepBurgundy,
+  },
+  cartDetailTextActive: {
+    color: Colors.champagneGold,
   },
   customizePillBtn: {
     flex: 1.3,
