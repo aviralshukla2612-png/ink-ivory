@@ -78,7 +78,7 @@ export function DltPhoneOtpCard({
       const res = await requestOtp(cleanPhone, customerName || 'Customer');
       if (res?.success) {
         setOtpSent(true);
-        setResendTimer(30);
+        setResendTimer(60);
         setStatusNote(res.message || `OTP sent via DLT SMS to +91 ${cleanPhone}`);
         setTimeout(() => {
           otpRefs[0].current?.focus();

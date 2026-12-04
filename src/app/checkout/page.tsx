@@ -69,7 +69,7 @@ export default function CheckoutPage() {
       const data = await res.json();
       if (data.success) {
         setOtpSent(true);
-        setResendTimer(30);
+        setResendTimer(60);
       } else {
         setOtpError(data.error || 'Failed to dispatch OTP. Please try again.');
       }
@@ -77,7 +77,7 @@ export default function CheckoutPage() {
       console.warn('Send OTP network error:', err);
       // Fallback to active view if offline
       setOtpSent(true);
-      setResendTimer(30);
+      setResendTimer(60);
     } finally {
       setIsSendingOtp(false);
     }
