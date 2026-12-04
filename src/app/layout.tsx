@@ -5,6 +5,7 @@ import { Footer } from '@/components/layout/Footer';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { NativeAppProvider } from '@/components/native/NativeAppProvider';
+import MainContentShell from '@/components/layout/MainContentShell';
 
 export const metadata: Metadata = {
   title: 'You Are Mine — Bespoke Digital Invitation Web Pages for Life’s Special Moments',
@@ -63,12 +64,12 @@ export default function RootLayout({
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
         <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
       </head>
-      <body className="min-h-screen flex flex-col bg-[#F8F4EC] text-[#49341F] selection:bg-[#EDE2CF] selection:text-[#49341F]">
+      <body className="min-h-dvh flex flex-col bg-[#F8F4EC] text-[#49341F] selection:bg-[#EDE2CF] selection:text-[#49341F]">
         <CartProvider>
           <WishlistProvider>
             <NativeAppProvider>
               <Navbar />
-              <main className="flex-1 pb-16 lg:pb-0">{children}</main>
+              <MainContentShell>{children}</MainContentShell>
               <Footer />
             </NativeAppProvider>
           </WishlistProvider>

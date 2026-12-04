@@ -167,7 +167,7 @@ export default async function PublicInvitationPage({ params }: Props) {
   }
 
   return (
-    <div className="w-full h-screen relative bg-black overflow-hidden">
+    <div className="fixed inset-0 w-full h-dvh bg-black overflow-hidden">
       {/* Full-bleed responsive iframe presenting the published invitation */}
       <iframe
         src={targetUrl}
