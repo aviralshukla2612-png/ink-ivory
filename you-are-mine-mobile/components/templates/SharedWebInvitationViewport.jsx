@@ -12,7 +12,8 @@ import {
 import { WebView } from 'react-native-webview';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
-import { resolveWebsiteTemplateRoute } from '../../constants/stageBackdrop';
+import { resolveStageBackdropKey, resolveWebsiteTemplateRoute } from '../../constants/stageBackdrop';
+import { MobileIntroOverlay } from '../preview/MobileIntroOverlay';
 
 import { TEMPLATE_01_BUNDLED_HTML } from './bundledTemplate01Html';
 import { TEMPLATE_02_BUNDLED_HTML } from './bundledTemplate02Html';
@@ -53,8 +54,10 @@ export function SharedWebInvitationViewport({
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const [useFallbackHtml, setUseFallbackHtml] = useState(false);
+  const [offlineIntroDone, setOfflineIntroDone] = useState(Boolean(isEditable));
 
   const rawId = String(template?.id || draftData?.templateId || draftData?.id || '').toLowerCase();
+  const templateKey = useMemo(() => resolveStageBackdropKey(rawId), [rawId]);
   const websiteRoute = useMemo(() => resolveWebsiteTemplateRoute(rawId), [rawId]);
 
   // Resolve template-specific bundled HTML
@@ -179,12 +182,16 @@ export function SharedWebInvitationViewport({
     }
 
     const qs = params.toString();
-    return `${base}${websiteRoute}${qs ? `?${qs}` : ''}`;
-  }, [websiteRoute, isEditable, draftData]);
+    return `${base}/embed/${encodeURIComponent(templateKey)}${qs ? `?${qs}` : ''}`;
+  }, [templateKey, websiteRoute, isEditable, draftData]);
 
   useEffect(() => {
     setUseFallbackHtml(!liveTemplateUrl);
   }, [liveTemplateUrl]);
+
+  useEffect(() => {
+    setOfflineIntroDone(Boolean(isEditable));
+  }, [rawId, isEditable]);
 
   // Synchronize draft fields into WebView / Web iframe via window.postMessage
   const syncDraftToWeb = useCallback(() => {
@@ -351,12 +358,15 @@ export function SharedWebInvitationViewport({
     return false;
   }, []);
 
-  // On Web browsers, render live website template in iframe (with automatic srcDoc fallback)
+  // On Web browsers, render live website /embed route (animations + new mobile themes + stage backdrop)
   if (Platform.OS === 'web') {
     const shouldUseLiveSrc = Boolean(liveTemplateUrl && !useFallbackHtml);
     const webHtml = bundledHtml ? bundledHtml.replace('id="gate"', 'id="gate" style="display:none"') : '';
     return (
       <View style={[styles.container, { backgroundColor: defaultPaletteBg }]}>
+        {!shouldUseLiveSrc && !offlineIntroDone ? (
+          <MobileIntroOverlay themeKey={templateKey} onComplete={() => setOfflineIntroDone(true)} />
+        ) : null}
         <iframe
           ref={iframeRef}
           src={shouldUseLiveSrc ? liveTemplateUrl : undefined}
@@ -392,6 +402,9 @@ export function SharedWebInvitationViewport({
 
   return (
     <View style={[styles.container, { backgroundColor: defaultPaletteBg }]}>
+      {useFallbackHtml && !offlineIntroDone ? (
+        <MobileIntroOverlay themeKey={templateKey} onComplete={() => setOfflineIntroDone(true)} />
+      ) : null}
       <WebView
         ref={webViewRef}
         source={nativeSource}

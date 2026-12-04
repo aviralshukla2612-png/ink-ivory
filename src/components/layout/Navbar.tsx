@@ -23,6 +23,7 @@ import {
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
 import { occasionsList } from '@/data/templates';
+import { isFullscreenChromeHidden } from '@/components/layout/MainContentShell';
 
 type NavSection = 'home' | 'templates' | 'occasions' | 'create' | 'pricing';
 
@@ -113,18 +114,8 @@ export const Navbar: React.FC = () => {
     return null;
   }
 
-  // Hide global e-commerce navbar on admin portal, public invitations, template previews, and customize studio
-  if (
-    pathname &&
-    (pathname.startsWith('/admin') ||
-      pathname.startsWith('/invite') ||
-      pathname.startsWith('/template-') ||
-      pathname.startsWith('/valentine') ||
-      pathname.startsWith('/birthday') ||
-      pathname.startsWith('/date-planner') ||
-      pathname.startsWith('/preview') ||
-      pathname.startsWith('/customize'))
-  ) {
+  // Hide global e-commerce navbar on admin portal, public invitations, embeds, previews, and studio
+  if (isFullscreenChromeHidden(pathname)) {
     return null;
   }
 

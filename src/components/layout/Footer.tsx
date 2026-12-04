@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { Sparkles, ArrowUpRight } from 'lucide-react';
+import { isFullscreenChromeHidden } from '@/components/layout/MainContentShell';
 
 export const Footer: React.FC = () => {
   const pathname = usePathname();
@@ -14,18 +15,8 @@ export const Footer: React.FC = () => {
     return null;
   }
 
-  // Hide global e-commerce footer on admin portal, public invitations, template previews, and customize studio
-  if (
-    pathname &&
-    (pathname.startsWith('/admin') ||
-      pathname.startsWith('/invite') ||
-      pathname.startsWith('/template-') ||
-      pathname.startsWith('/valentine') ||
-      pathname.startsWith('/birthday') ||
-      pathname.startsWith('/date-planner') ||
-      pathname.startsWith('/preview') ||
-      pathname.startsWith('/customize'))
-  ) {
+  // Hide global e-commerce footer on admin portal, public invitations, embeds, previews, and studio
+  if (isFullscreenChromeHidden(pathname)) {
     return null;
   }
 

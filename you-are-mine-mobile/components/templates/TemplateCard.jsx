@@ -9,12 +9,13 @@ import { useFavoritesStore } from '../../store/favorites.store';
 
 export function getTemplateShowcaseImage(template) {
   const id = String(template?.id || '').toLowerCase();
-  if (id.includes('navy')) return require('../../assets/showcase/navy-wedding.jpg');
-  if (id.includes('anniversary') || id.includes('arjun') || id.includes('lake')) return require('../../assets/showcase/arjun-sia.jpg');
-  if (id.includes('thirumanam') || id.includes('south-indian') || id.includes('temple') || id.includes('garden-03') || id.includes('indian-05')) return require('../../assets/showcase/thirumanam.jpg');
-  if (id.includes('udaipur') || id.includes('paper-palace') || id.includes('palace-04')) return require('../../assets/showcase/udaipur-palace.jpg');
-  if (id.includes('birthday')) return require('../../assets/showcase/birthday.jpg');
   if (id.includes('valentine') || id.includes('date-planner')) return require('../../assets/showcase/valentine.jpg');
+  if (id.includes('birthday')) return require('../../assets/showcase/birthday.jpg');
+  if (id.includes('navy') || id.includes('wedding-01') || id.includes('01')) return require('../../assets/showcase/navy-wedding.jpg');
+  if (id.includes('anniversary') || id.includes('arjun') || id.includes('lake') || id.includes('02')) return require('../../assets/showcase/arjun-sia.jpg');
+  if (id.includes('thirumanam') || id.includes('temple') || id.includes('garden-03') || id.includes('03')) return require('../../assets/showcase/thirumanam.jpg');
+  if (id.includes('udaipur') || id.includes('paper-palace') || id.includes('palace-04') || id.includes('04')) return require('../../assets/showcase/udaipur-palace.jpg');
+  if (id.includes('south-indian-05') || id.includes('indian-05') || id.includes('tanjore') || id.includes('watercolor') || id.includes('05')) return require('../../assets/showcase/south-indian-05.jpg');
 
   if (template?.previewImageUrl && typeof template.previewImageUrl === 'string' && template.previewImageUrl.startsWith('http')) {
     return { uri: template.previewImageUrl };

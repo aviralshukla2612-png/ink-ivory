@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const FULLSCREEN_PREFIXES = [
   '/admin',
   '/invite',
+  '/embed',
   '/template-',
   '/valentine',
   '/birthday',

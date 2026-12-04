@@ -51,7 +51,7 @@ export function middleware(request: NextRequest) {
   // 1. YOU ARE MINE — PRODUCTION SECURITY HEADERS
   // ==========================================
 
-  const isEmbeddableTemplate = /^\/(?:template-0[1-5](?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
+  const isEmbeddableTemplate = /^\/(?:embed\/[^/]+|template-0[1-5](?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
     request.nextUrl.pathname
   );
 
