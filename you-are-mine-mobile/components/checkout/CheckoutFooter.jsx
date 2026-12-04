@@ -17,7 +17,7 @@ export default function CheckoutFooter({ finalAmount, onPublishAndPay, loading }
       <View style={styles.actionRow}>
         <View style={styles.amountCol}>
           <Text style={styles.totalDueText}>TOTAL DUE</Text>
-          <Text style={styles.finalAmountText}>{finalAmount || '₹299'}</Text>
+          <Text style={styles.finalAmountText}>{finalAmount || '₹—'}</Text>
         </View>
 
         <TouchableOpacity

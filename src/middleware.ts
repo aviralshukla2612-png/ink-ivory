@@ -51,6 +51,10 @@ export function middleware(request: NextRequest) {
   // 1. YOU ARE MINE — PRODUCTION SECURITY HEADERS
   // ==========================================
 
+  const isEmbeddableTemplate = /^\/(?:template-0[1-5](?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
+    request.nextUrl.pathname
+  );
+
   // Content Security Policy (Strict with Razorpay, Google Fonts & Local Media)
   const cspHeader = [
     "default-src 'self'",
@@ -61,14 +65,20 @@ export function middleware(request: NextRequest) {
     "media-src 'self' data: blob: https:",
     "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https:",
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
-    "frame-ancestors 'self'",
+    isEmbeddableTemplate
+      ? "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
+      : "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",
   ].join("; ");
 
   response.headers.set("Content-Security-Policy", cspHeader);
   response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  if (isEmbeddableTemplate) {
+    response.headers.delete("X-Frame-Options");
+  } else {
+    response.headers.set("X-Frame-Options", "SAMEORIGIN");
+  }
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set("X-DNS-Prefetch-Control", "on");

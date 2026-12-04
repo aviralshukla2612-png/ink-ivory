@@ -125,9 +125,9 @@ export function TemplateCard({ template, isHorizontal = false, style }) {
 
         <View style={styles.priceRow}>
           <View style={styles.priceCol}>
-            <Text style={styles.price}>{template.priceDisplay || `₹${template.price || 299}`}</Text>
-            {template.originalPriceINR || template.originalPrice ? (
-              <Text style={styles.originalPrice}>₹{template.originalPriceINR || template.originalPrice || 999}</Text>
+            <Text style={styles.price}>{template.priceDisplay || `₹${template.price ?? 299}`}</Text>
+            {(template.originalPriceINR || template.originalPrice || 0) > (template.price ?? 0) ? (
+              <Text style={styles.originalPrice}>₹{template.originalPriceINR || template.originalPrice}</Text>
             ) : null}
           </View>
 

@@ -25,7 +25,6 @@ import {
   ChevronRight,
 } from 'lucide-react-native';
 import { Header } from '../../components/common/Header';
-import { BrandEmblem } from '../../components/common/BrandEmblem';
 import { Colors } from '../../constants/colors';
 import { MusicService } from '../../services/music.service';
 
@@ -234,7 +233,11 @@ export default function MusicScreen() {
           </Text>
         </View>
         <View style={styles.heroLogoIcon}>
-          <BrandEmblem size={44} color={Colors.champagneGold} secondaryColor="#F3E5AB" />
+          <Image
+            source={require('../../assets/logo-dark-bg.png')}
+            style={styles.heroLogoImage}
+            resizeMode="contain"
+          />
         </View>
       </View>
 
@@ -399,8 +402,14 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   heroLogoIcon: {
-    width: 76,
-    height: 34,
+    width: 96,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroLogoImage: {
+    width: 94,
+    height: 36,
   },
   searchContainer: {
     paddingHorizontal: 16,

@@ -52,9 +52,9 @@ export class RazorpayPaymentProvider {
           description: `Publication of ${draftTitle}`,
           order_id: orderId,
           prefill: {
-            name: customer.name || 'Valued Customer',
-            email: customer.email || 'customer@youaremine.online',
-            contact: customer.phone || '+919876543210',
+            ...(customer.name ? { name: customer.name } : {}),
+            ...(customer.email ? { email: customer.email } : {}),
+            ...(customer.phone ? { contact: customer.phone } : {}),
           },
           theme: {
             color: '#741E32', // Brand Burgundy
@@ -104,9 +104,9 @@ export class RazorpayPaymentProvider {
         name: 'YOU ARE MINE',
         order_id: orderId,
         prefill: {
-          email: customer.email || 'customer@youaremine.online',
-          contact: customer.phone || '+919876543210',
-          name: customer.name || 'Valued Customer',
+          ...(customer.email ? { email: customer.email } : {}),
+          ...(customer.phone ? { contact: customer.phone } : {}),
+          ...(customer.name ? { name: customer.name } : {}),
         },
         theme: { color: '#741E32' },
       };

@@ -12,6 +12,7 @@ import {
 import { WebView } from 'react-native-webview';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
+import { resolveWebsiteTemplateRoute } from '../../constants/stageBackdrop';
 
 import { TEMPLATE_01_BUNDLED_HTML } from './bundledTemplate01Html';
 import { TEMPLATE_02_BUNDLED_HTML } from './bundledTemplate02Html';
@@ -47,11 +48,14 @@ export function SharedWebInvitationViewport({
   onRenderReady,
 }) {
   const webViewRef = useRef(null);
+  const iframeRef = useRef(null);
   const [isReady, setIsReady] = useState(false);
   const [hasError, setHasError] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [useFallbackHtml, setUseFallbackHtml] = useState(false);
 
   const rawId = String(template?.id || draftData?.templateId || draftData?.id || '').toLowerCase();
+  const websiteRoute = useMemo(() => resolveWebsiteTemplateRoute(rawId), [rawId]);
 
   // Resolve template-specific bundled HTML
   const { bundledHtml, defaultTitle, defaultNames, defaultPaletteBg } = useMemo(() => {
@@ -145,8 +149,57 @@ export function SharedWebInvitationViewport({
     };
   }, [draftData, template, defaultNames]);
 
-  // Synchronize draft fields into WebView via window.postMessage
+  // Build live website URL so app reflects exact website template updates when online
+  const liveTemplateUrl = useMemo(() => {
+    const base = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (!base) return null;
+
+    const params = new URLSearchParams();
+    if (isEditable) {
+      params.set('studio', '1');
+    } else {
+      params.set('published', 'true');
+    }
+
+    const fields = draftData?.fields;
+    if (fields) {
+      if (fields.names) params.set('names', String(fields.names));
+      if (fields.groom) params.set('groom', String(fields.groom));
+      if (fields.bride) params.set('bride', String(fields.bride));
+      if (fields.date || fields.weddingDate) params.set('date', String(fields.date || fields.weddingDate));
+      if (fields.time) params.set('time', String(fields.time));
+      if (fields.venue || fields.venueName) params.set('venue', String(fields.venue || fields.venueName));
+      if (fields.city) params.set('city', String(fields.city));
+      if (fields.brideParents) params.set('brideParents', String(fields.brideParents));
+      if (fields.groomParents) params.set('groomParents', String(fields.groomParents));
+      if (fields.host || fields.family) params.set('family', String(fields.host || fields.family));
+      if (fields.message) params.set('message', String(fields.message));
+      if (fields.audioSource) params.set('audioSource', String(fields.audioSource));
+      if (fields.audioStartTime) params.set('audioStartTime', String(fields.audioStartTime));
+    }
+
+    const qs = params.toString();
+    return `${base}${websiteRoute}${qs ? `?${qs}` : ''}`;
+  }, [websiteRoute, isEditable, draftData]);
+
+  useEffect(() => {
+    setUseFallbackHtml(!liveTemplateUrl);
+  }, [liveTemplateUrl]);
+
+  // Synchronize draft fields into WebView / Web iframe via window.postMessage
   const syncDraftToWeb = useCallback(() => {
+    if (Platform.OS === 'web') {
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          { type: 'INK_IVORY_CUSTOM_UPDATE', payload: customPayload },
+          '*'
+        );
+      } catch (err) {
+        console.warn('[SharedWebInvitationViewport] Web iframe sync error:', err);
+      }
+      return;
+    }
+
     if (!webViewRef.current) return;
     try {
       const serialized = JSON.stringify(customPayload);
@@ -236,17 +289,47 @@ export function SharedWebInvitationViewport({
     }
   }, [syncDraftToWeb, onCustomize, onClose, onPlaybackRequest, onRenderReady]);
 
+  // Listen for child frame postMessage events on Web platform
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onWebMessage = (event) => {
+      const data = event?.data;
+      if (!data || typeof data !== 'object') return;
+      const { type, payload } = data;
+      if (type === 'TEMPLATE_READY' || type === 'INK_IVORY_CHILD_FRAME_READY') {
+        setIsReady(true);
+        setHasError(false);
+        syncDraftToWeb();
+        if (typeof onRenderReady === 'function') {
+          onRenderReady(payload);
+        }
+      } else if (type === 'REQUEST_CUSTOMIZATION' && typeof onCustomize === 'function') {
+        onCustomize();
+      } else if (type === 'REQUEST_CLOSE' && typeof onClose === 'function') {
+        onClose();
+      } else if (type === 'DATE_PLANNER_CHOICE_CHANGED' && payload && typeof onCustomize === 'function') {
+        onCustomize(payload);
+      } else if (type === 'PLAYBACK_REQUEST' && typeof onPlaybackRequest === 'function') {
+        onPlaybackRequest(payload);
+      }
+    };
+    window.addEventListener('message', onWebMessage);
+    return () => window.removeEventListener('message', onWebMessage);
+  }, [syncDraftToWeb, onCustomize, onClose, onPlaybackRequest, onRenderReady]);
+
   // Navigation request safety interceptor
   const handleShouldStartLoadWithRequest = useCallback((request) => {
     const url = request.url || '';
+    const apiBase = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-    // Allow initial load and local bundle schemes
+    // Allow initial load, local bundle schemes, and configured website server origin
     if (
       url.startsWith('about:blank') ||
       url.startsWith('data:') ||
       url.startsWith('file:') ||
       url.includes('localhost') ||
-      url.includes('127.0.0.1')
+      url.includes('127.0.0.1') ||
+      (apiBase && url.startsWith(apiBase))
     ) {
       return true;
     }
@@ -268,30 +351,50 @@ export function SharedWebInvitationViewport({
     return false;
   }, []);
 
-  // On Web browsers, react-native-webview renders an empty/mock view.
-  // We render an iframe with srcDoc on web to achieve 100% web parity.
+  // On Web browsers, render live website template in iframe (with automatic srcDoc fallback)
   if (Platform.OS === 'web') {
+    const shouldUseLiveSrc = Boolean(liveTemplateUrl && !useFallbackHtml);
+    const webHtml = bundledHtml ? bundledHtml.replace('id="gate"', 'id="gate" style="display:none"') : '';
     return (
       <View style={[styles.container, { backgroundColor: defaultPaletteBg }]}>
         <iframe
-          srcDoc={bundledHtml}
+          ref={iframeRef}
+          src={shouldUseLiveSrc ? liveTemplateUrl : undefined}
+          srcDoc={shouldUseLiveSrc ? undefined : webHtml}
+          onLoad={() => {
+            setIsReady(true);
+            setHasError(false);
+            syncDraftToWeb();
+            setTimeout(syncDraftToWeb, 250);
+          }}
+          onError={() => {
+            if (!useFallbackHtml) {
+              setUseFallbackHtml(true);
+            }
+          }}
           style={{
             width: '100%',
             height: '100%',
             border: 'none',
             backgroundColor: defaultPaletteBg,
           }}
+          allow="autoplay; encrypted-media; clipboard-write"
           title={defaultTitle}
         />
       </View>
     );
   }
 
+  const nativeSource =
+    liveTemplateUrl && !useFallbackHtml
+      ? { uri: liveTemplateUrl }
+      : { html: bundledHtml, baseUrl: Config.API_BASE_URL || 'http://localhost:3000' };
+
   return (
     <View style={[styles.container, { backgroundColor: defaultPaletteBg }]}>
       <WebView
         ref={webViewRef}
-        source={{ html: bundledHtml, baseUrl: Config.API_BASE_URL || 'http://localhost:3000' }}
+        source={nativeSource}
         originWhitelist={['*']}
         javaScriptEnabled={true}
         domStorageEnabled={true}
@@ -307,8 +410,19 @@ export function SharedWebInvitationViewport({
           setIsReady(true);
           syncDraftToWeb();
         }}
+        onHttpError={() => {
+          if (!useFallbackHtml) {
+            setUseFallbackHtml(true);
+          }
+        }}
         onError={(syntheticEvent) => {
           const { nativeEvent } = syntheticEvent;
+          if (!useFallbackHtml) {
+            console.warn('[SharedWebInvitationViewport] Falling back to bundled template:', nativeEvent?.description);
+            setUseFallbackHtml(true);
+            setHasError(false);
+            return;
+          }
           console.warn('[SharedWebInvitationViewport] WebView load error:', nativeEvent);
           setHasError(true);
           setErrorMessage(nativeEvent.description || 'Failed to render invitation template');

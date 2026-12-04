@@ -9,7 +9,7 @@ function normalizeTemplate(tpl) {
     previewImageUrl: tpl.previewImage?.startsWith('http')
       ? tpl.previewImage
       : `${Config.API_BASE_URL}${tpl.previewImage || ''}`,
-    priceDisplay: `₹${tpl.price || 299}`,
+    priceDisplay: `₹${tpl.price ?? 299}`,
     occasionBadge: (tpl.occasion || 'Wedding').replace(/\\/g, ''),
     tierBadge: tpl.tier || 'PREMIUM',
   };

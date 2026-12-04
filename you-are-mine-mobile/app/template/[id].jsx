@@ -5,7 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  Dimensions,
+  useWindowDimensions,
   ActivityIndicator,
   Linking,
 } from 'react-native';
@@ -22,6 +22,8 @@ import {
   Share2,
   ArrowRight,
   Play,
+  Maximize2,
+  ChevronRight,
 } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
@@ -30,8 +32,7 @@ import { TemplatesService } from '../../services/templates.service';
 import { useFavoritesStore } from '../../store/favorites.store';
 import { RoyalLoadingScreen } from '../../components/common/RoyalLoadingScreen';
 import { getTemplateShowcaseImage } from '../../components/templates/TemplateCard';
-
-const { width } = Dimensions.get('window');
+import { getStageBackdropSource } from '../../constants/stageBackdrop';
 
 const FEATURES = [
   { id: 'sections', label: 'Multiple\nSections', icon: LayoutGrid },
@@ -43,6 +44,9 @@ const FEATURES = [
 export default function TemplateDetailsScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
+  const { width: windowWidth } = useWindowDimensions();
+  const isTablet = windowWidth >= 768;
+
   const { isFavorite, toggleFavorite } = useFavoritesStore();
   const favorited = isFavorite(String(id));
 
@@ -58,13 +62,11 @@ export default function TemplateDetailsScreen() {
   });
 
   const handleCustomize = () => {
-    // Navigate directly to native editor for this exact template
     const targetId = template?.id || id;
     router.push(`/editor/${targetId}`);
   };
 
   const handleOpenDemo = () => {
-    // Navigate directly to the in-app interactive live demo preview
     router.push(`/preview/${template?.id || id}?mode=demo`);
   };
 
@@ -93,7 +95,7 @@ export default function TemplateDetailsScreen() {
   return (
     <SafeAreaView style={styles.safeArea}>
       {/* Top Header Navigation */}
-      <View style={styles.topNav}>
+      <View style={[styles.topNav, isTablet && styles.topNavTablet]}>
         <TouchableOpacity
           style={styles.navButton}
           onPress={() => router.back()}
@@ -101,6 +103,16 @@ export default function TemplateDetailsScreen() {
         >
           <ChevronLeft size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
+
+        {isTablet && (
+          <View style={styles.tabletHeaderCenter}>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.tabletHeaderLogo}
+              contentFit="contain"
+            />
+          </View>
+        )}
 
         <TouchableOpacity
           style={styles.navButton}
@@ -115,99 +127,230 @@ export default function TemplateDetailsScreen() {
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        {/* Screen 5: Arched Large Artwork */}
-        <View style={styles.artworkContainer}>
-          <View style={styles.archOuter}>
-            <Image
-              source={getTemplateShowcaseImage(template)}
-              style={styles.artworkImage}
-              contentFit={template.contentFit || "cover"}
-              contentPosition={template.focalPoint || "top center"}
-              transition={300}
-            />
-            <View style={styles.artworkOverlay} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, isTablet && styles.scrollContentTablet]}
+      >
+        {isTablet ? (
+          /* ========================================================
+             TABLET 2-COLUMN RESPONSIVE LAYOUT (1080 - 7680 px Range)
+             ======================================================== */
+          <View style={styles.tabletRow}>
+            {/* Left Column: Stage Backdrop + Arched Stationery Artwork Card */}
+            <View style={styles.tabletLeftCol}>
+              <View style={styles.tabletCardWrapper}>
+                <View style={styles.tabletStageFrame}>
+                  <Image
+                    source={getStageBackdropSource(template)}
+                    style={StyleSheet.absoluteFillObject}
+                    contentFit="cover"
+                  />
+                  <View style={styles.stageScrim} />
+                  <View style={styles.tabletArchOuter}>
+                    <Image
+                      source={getTemplateShowcaseImage(template)}
+                      style={styles.artworkImage}
+                      contentFit={template.contentFit || "cover"}
+                      contentPosition={template.focalPoint || "top center"}
+                      transition={300}
+                    />
+                    <View style={styles.artworkOverlay} />
 
-            {/* Centered Floating [▶ Watch Live Demo] Pill Button */}
-            <TouchableOpacity
-              style={styles.floatingDemoPill}
-              onPress={handleOpenDemo}
-              activeOpacity={0.8}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <View style={styles.floatingDemoCircle}>
-                <Play size={10} color="#0F172A" fill="#0F172A" style={{ marginLeft: 1 }} />
-              </View>
-              <Text style={styles.floatingDemoText}>Watch Live Demo</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Details Block */}
-        <View style={styles.infoBlock}>
-          {/* Title */}
-          <Text style={styles.title}>{template.title}</Text>
-
-          {/* Price */}
-          <View style={styles.priceRow}>
-            <Text style={styles.price}>{template.priceDisplay || `₹${template.price || 299}`}</Text>
-            {template.originalPriceINR || template.originalPrice ? (
-              <Text style={styles.originalPrice}>₹{template.originalPriceINR || template.originalPrice}</Text>
-            ) : null}
-          </View>
-
-          {/* Badges */}
-          <View style={styles.badgesRow}>
-            <View style={styles.occasionBadge}>
-              <Text style={styles.occasionBadgeText}>{template.occasionBadge || 'Wedding'}</Text>
-            </View>
-            <View style={styles.tierBadge}>
-              <Text style={styles.tierBadgeText}>{template.tierBadge || 'Premium'}</Text>
-            </View>
-          </View>
-
-          {/* Description */}
-          <Text style={styles.description}>
-            {template.description ||
-              'A traditional celebration invitation with elegant animations, regal typography and soundtrack music.'}
-          </Text>
-
-          {/* Screen 5: 4 Feature Icon Tiles */}
-          <View style={styles.featuresGrid}>
-            {FEATURES.map((item) => {
-              const Icon = item.icon;
-              return (
-                <View key={item.id} style={styles.featureBox}>
-                  <View style={styles.featureIconCircle}>
-                    <Icon size={18} color={Colors.primary} strokeWidth={1.8} />
+                    {/* Corner Fullscreen Icon */}
+                    <TouchableOpacity
+                      style={styles.fullscreenIconBadge}
+                      onPress={handleOpenDemo}
+                      activeOpacity={0.8}
+                    >
+                      <Maximize2 size={14} color="#0F172A" />
+                    </TouchableOpacity>
                   </View>
-                  <Text style={styles.featureLabel}>{item.label}</Text>
                 </View>
-              );
-            })}
+
+                {/* Left/Right Carousel Nav Arrows */}
+                <TouchableOpacity
+                  style={[styles.carouselArrowBtn, styles.carouselArrowLeft]}
+                  activeOpacity={0.7}
+                >
+                  <ChevronLeft size={18} color="#2C1810" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.carouselArrowBtn, styles.carouselArrowRight]}
+                  activeOpacity={0.7}
+                >
+                  <ChevronRight size={18} color="#2C1810" />
+                </TouchableOpacity>
+              </View>
+
+              {/* Dot Indicators */}
+              <View style={styles.carouselDots}>
+                <View style={[styles.dot, styles.activeDot]} />
+                <View style={styles.dot} />
+                <View style={styles.dot} />
+                <View style={styles.dot} />
+              </View>
+            </View>
+
+            {/* Right Column: Title, Pricing, Tags, Description, Feature Tiles */}
+            <View style={styles.tabletRightCol}>
+              {/* Royal Bespoke Edition Badge */}
+              <View style={styles.royalEditionBadge}>
+                <Text style={styles.royalEditionText}>👑 ROYAL BESPOKE EDITION</Text>
+              </View>
+
+              {/* Title */}
+              <Text style={styles.tabletTitle}>{template.title}</Text>
+
+              {/* Price Row */}
+              <View style={styles.priceRow}>
+                <Text style={styles.tabletPrice}>{template.priceDisplay || `₹${template.price ?? 299}`}</Text>
+                {(template.originalPriceINR || template.originalPrice || 0) > (template.price ?? 0) ? (
+                  <Text style={styles.originalPrice}>₹{template.originalPriceINR || template.originalPrice}</Text>
+                ) : null}
+              </View>
+
+              {/* Badges Row */}
+              <View style={styles.badgesRow}>
+                <View style={styles.occasionBadge}>
+                  <Text style={styles.occasionBadgeText}>{template.occasionBadge || 'Wedding'}</Text>
+                </View>
+                <View style={styles.tierBadge}>
+                  <Text style={styles.tierBadgeText}>{template.tierBadge || 'Premium'}</Text>
+                </View>
+              </View>
+
+              {/* Description */}
+              <Text style={styles.tabletDescription}>
+                {template.description ||
+                  'A breathtaking imperial navy invitation page designed with hand-drawn gold foil botanicals and bespoke typography.'}
+              </Text>
+
+              {/* Ornament Divider ─── ✧ ─── */}
+              <View style={styles.ornamentDivider}>
+                <View style={styles.ornamentLine} />
+                <Text style={styles.ornamentSymbol}>✧</Text>
+                <View style={styles.ornamentLine} />
+              </View>
+
+              {/* 4 Feature Icon Tiles in a Row */}
+              <View style={styles.tabletFeaturesRow}>
+                {FEATURES.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <View key={item.id} style={styles.tabletFeatureBox}>
+                      <View style={styles.tabletFeatureIconCircle}>
+                        <Icon size={20} color={Colors.primary} strokeWidth={1.8} />
+                      </View>
+                      <Text style={styles.tabletFeatureLabel}>{item.label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
           </View>
-        </View>
+        ) : (
+          /* ========================================================
+             PHONE SINGLE-COLUMN LAYOUT
+             ======================================================== */
+          <View>
+            {/* Stage Backdrop + Arched Large Artwork */}
+            <View style={styles.artworkContainer}>
+              <View style={styles.phoneStageFrame}>
+                <Image
+                  source={getStageBackdropSource(template)}
+                  style={StyleSheet.absoluteFillObject}
+                  contentFit="cover"
+                />
+                <View style={styles.stageScrim} />
+                <View style={styles.archOuter}>
+                  <Image
+                    source={getTemplateShowcaseImage(template)}
+                    style={styles.artworkImage}
+                    contentFit={template.contentFit || "cover"}
+                    contentPosition={template.focalPoint || "top center"}
+                    transition={300}
+                  />
+                  <View style={styles.artworkOverlay} />
+
+                  {/* Centered Floating [▶ Watch Live Demo] Pill Button */}
+                  <TouchableOpacity
+                    style={styles.floatingDemoPill}
+                    onPress={handleOpenDemo}
+                    activeOpacity={0.8}
+                    hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  >
+                    <View style={styles.floatingDemoCircle}>
+                      <Play size={10} color="#0F172A" fill="#0F172A" style={{ marginLeft: 1 }} />
+                    </View>
+                    <Text style={styles.floatingDemoText}>Watch Live Demo</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+
+            {/* Details Block */}
+            <View style={styles.infoBlock}>
+              <Text style={styles.title}>{template.title}</Text>
+
+              <View style={styles.priceRow}>
+                <Text style={styles.price}>{template.priceDisplay || `₹${template.price ?? 299}`}</Text>
+                {(template.originalPriceINR || template.originalPrice || 0) > (template.price ?? 0) ? (
+                  <Text style={styles.originalPrice}>₹{template.originalPriceINR || template.originalPrice}</Text>
+                ) : null}
+              </View>
+
+              <View style={styles.badgesRow}>
+                <View style={styles.occasionBadge}>
+                  <Text style={styles.occasionBadgeText}>{template.occasionBadge || 'Wedding'}</Text>
+                </View>
+                <View style={styles.tierBadge}>
+                  <Text style={styles.tierBadgeText}>{template.tierBadge || 'Premium'}</Text>
+                </View>
+              </View>
+
+              <Text style={styles.description}>
+                {template.description ||
+                  'A traditional celebration invitation with elegant animations, regal typography and soundtrack music.'}
+              </Text>
+
+              <View style={styles.featuresGrid}>
+                {FEATURES.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <View key={item.id} style={styles.featureBox}>
+                      <View style={styles.featureIconCircle}>
+                        <Icon size={18} color={Colors.primary} strokeWidth={1.8} />
+                      </View>
+                      <Text style={styles.featureLabel}>{item.label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+        )}
       </ScrollView>
 
-      {/* Screen 5: Sticky Bottom CTA Actions (Live Demo + Customize) */}
-      <View style={styles.bottomBar}>
+      {/* Bottom Sticky CTA Bar */}
+      <View style={[styles.bottomBar, isTablet && styles.bottomBarTablet]}>
         <TouchableOpacity
-          style={styles.demoButton}
+          style={[styles.demoButton, isTablet && styles.demoButtonTablet]}
           onPress={handleOpenDemo}
           activeOpacity={0.8}
         >
-          <Play size={15} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 6 }} />
-          <Text style={styles.demoButtonText}>Live Demo</Text>
+          <Play size={16} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 8 }} />
+          <Text style={[styles.demoButtonText, isTablet && styles.demoButtonTextTablet]}>Live Demo</Text>
         </TouchableOpacity>
 
-        <Button
-          title="Customize"
+        <TouchableOpacity
+          style={[styles.customizePillBtn, isTablet && styles.customizePillBtnTablet]}
           onPress={handleCustomize}
-          variant="primary"
-          size="large"
-          style={styles.customizeButton}
-          icon={<ArrowRight size={17} color={Colors.textLight} />}
-        />
+          activeOpacity={0.85}
+        >
+          <ArrowRight size={17} color="#FFFFFF" style={{ marginRight: 8 }} />
+          <Text style={styles.customizePillText}>Customize</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );
@@ -216,27 +359,263 @@ export default function TemplateDetailsScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#FAF7F2',
   },
   topNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: 10,
+    backgroundColor: '#FAF7F2',
+  },
+  topNavTablet: {
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+  },
+  tabletHeaderCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  tabletHeaderLogo: {
+    width: 170,
+    height: 48,
   },
   navButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: Colors.surface,
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#EFE7DA',
     alignItems: 'center',
     justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
   },
   scrollContent: {
     paddingBottom: 100,
   },
+  scrollContentTablet: {
+    paddingBottom: 110,
+    paddingTop: 12,
+  },
+
+  /* Tablet 2-Column Layout */
+  tabletRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: 1540,
+    alignSelf: 'center',
+    paddingHorizontal: 36,
+    gap: 48,
+    marginTop: 10,
+  },
+  tabletLeftCol: {
+    width: '45%',
+    maxWidth: 620,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  tabletCardWrapper: {
+    position: 'relative',
+    width: '100%',
+    alignItems: 'center',
+  },
+  tabletStageFrame: {
+    width: '100%',
+    borderRadius: 30,
+    overflow: 'hidden',
+    padding: 18,
+    backgroundColor: '#161210',
+    borderWidth: 1,
+    borderColor: '#E8DCBA',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  phoneStageFrame: {
+    width: '100%',
+    maxWidth: 388,
+    borderRadius: 28,
+    overflow: 'hidden',
+    padding: 12,
+    backgroundColor: '#161210',
+    borderWidth: 1,
+    borderColor: '#E8DCBA',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stageScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(18, 12, 10, 0.24)',
+  },
+  tabletArchOuter: {
+    width: '100%',
+    aspectRatio: 0.96,
+    borderRadius: 28,
+    overflow: 'hidden',
+    backgroundColor: '#FAF5ED',
+    borderWidth: 1.5,
+    borderColor: '#E8DCBA',
+    elevation: 5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 14,
+  },
+  fullscreenIconBadge: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  carouselArrowBtn: {
+    position: 'absolute',
+    top: '46%',
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#EFE7DA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    zIndex: 10,
+  },
+  carouselArrowLeft: {
+    left: -14,
+  },
+  carouselArrowRight: {
+    right: -14,
+  },
+  carouselDots: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 14,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D8CBB8',
+  },
+  activeDot: {
+    backgroundColor: '#5C1D24',
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+
+  /* Tablet Right Column */
+  tabletRightCol: {
+    flex: 1,
+    paddingVertical: 8,
+  },
+  royalEditionBadge: {
+    backgroundColor: '#4A151B',
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    marginBottom: 10,
+  },
+  royalEditionText: {
+    color: '#E8D5B5',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+  },
+  tabletTitle: {
+    fontFamily: 'serif',
+    fontSize: 34,
+    fontWeight: '700',
+    color: '#2C1810',
+    lineHeight: 42,
+    letterSpacing: 0.3,
+  },
+  tabletPrice: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: '#2C1810',
+  },
+  tabletDescription: {
+    fontSize: 16,
+    lineHeight: 25,
+    color: '#5C4A3E',
+    marginTop: 14,
+  },
+  ornamentDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginVertical: 22,
+  },
+  ornamentLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E7DEC8',
+  },
+  ornamentSymbol: {
+    color: '#C5A059',
+    fontSize: 16,
+  },
+  tabletFeaturesRow: {
+    flexDirection: 'row',
+    gap: 14,
+    marginTop: 4,
+  },
+  tabletFeatureBox: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EFE7DA',
+    paddingVertical: 18,
+    paddingHorizontal: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
+  tabletFeatureIconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#FAF5ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  tabletFeatureLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#49341F',
+    textAlign: 'center',
+    lineHeight: 16,
+  },
+
+  /* Phone Single Column */
   artworkContainer: {
     alignItems: 'center',
     paddingHorizontal: 20,
@@ -246,7 +625,7 @@ const styles = StyleSheet.create({
   archOuter: {
     width: '100%',
     maxWidth: 360,
-    aspectRatio: 0.78, // Regal 3:4 portrait stationery proportion
+    aspectRatio: 0.78,
     borderTopLeftRadius: 36,
     borderTopRightRadius: 36,
     borderBottomLeftRadius: 20,
@@ -268,6 +647,38 @@ const styles = StyleSheet.create({
   artworkOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.03)',
+  },
+  floatingDemoPill: {
+    position: 'absolute',
+    bottom: 16,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  floatingDemoCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: Colors.champagneGold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  floatingDemoText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0F172A',
   },
   infoBlock: {
     paddingHorizontal: 22,
@@ -319,71 +730,79 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     paddingHorizontal: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(216, 183, 123, 0.2)',
+    backgroundColor: Colors.champagneGoldLight,
     borderWidth: 1,
     borderColor: Colors.champagneGold,
   },
   tierBadgeText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textPrimary,
+    fontWeight: '600',
+    color: Colors.deepBurgundy,
   },
   description: {
     fontSize: 13,
     color: Colors.textSecondary,
     lineHeight: 19,
-    marginTop: 14,
+    marginTop: 12,
   },
   featuresGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 22,
-    gap: 8,
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 18,
   },
   featureBox: {
-    flex: 1,
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 6,
+    width: '48%',
+    flexDirection: 'row',
     alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
+    gap: 10,
   },
   featureIconCircle: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: Colors.cream,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
   },
   featureLabel: {
     fontSize: 11,
     fontWeight: '600',
     color: Colors.textPrimary,
-    textAlign: 'center',
-    lineHeight: 14,
+    lineHeight: 15,
   },
+
+  /* Bottom Actions */
   bottomBar: {
     position: 'absolute',
     bottom: 0,
     left: 0,
     right: 0,
     backgroundColor: Colors.surface,
-    paddingHorizontal: 18,
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    paddingHorizontal: 16,
     paddingVertical: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: Colors.divider,
-    elevation: 8,
-    shadowColor: Colors.textPrimary,
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  bottomBarTablet: {
+    position: 'relative',
+    maxWidth: 1540,
+    alignSelf: 'center',
+    width: '100%',
+    paddingHorizontal: 36,
+    paddingVertical: 18,
+    backgroundColor: 'transparent',
+    borderTopWidth: 0,
+    gap: 20,
   },
   demoButton: {
     flex: 1,
@@ -396,24 +815,48 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  demoButtonTablet: {
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 2,
+    borderColor: '#5C1D24',
+    backgroundColor: '#FAF5ED',
+  },
   demoButtonText: {
     fontSize: 14,
     fontWeight: '700',
     color: Colors.primary,
   },
-  customizeButton: {
-    flex: 1.3,
+  demoButtonTextTablet: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#5C1D24',
   },
+  customizePillBtn: {
+    flex: 1.3,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  customizePillBtnTablet: {
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#5C1D24',
+  },
+  customizePillText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+
   centerContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-  },
-  loadingText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    marginTop: 8,
   },
   errorTitle: {
     fontSize: 16,

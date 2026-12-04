@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ArrowRight, Sparkles } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
-import { BrandEmblem } from '../common/BrandEmblem';
 
 export function HeroBanner({ onCtaPress }) {
   const router = useRouter();
@@ -37,9 +36,13 @@ export function HeroBanner({ onCtaPress }) {
           </TouchableOpacity>
         </View>
 
-        {/* Right Column: Decorative Pure Vector Gold Brand Emblem */}
+        {/* Right Column: Official Website Gold Logo */}
         <View style={styles.emblemWrapper}>
-          <BrandEmblem size={54} color={Colors.champagneGold} secondaryColor="#F3E5AB" />
+          <Image
+            source={require('../../assets/logo-dark-bg.png')}
+            style={styles.emblemImage}
+            resizeMode="contain"
+          />
         </View>
       </View>
     </View>
@@ -75,15 +78,15 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   emblemWrapper: {
-    width: 86,
-    height: 64,
+    width: 108,
+    height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    opacity: 0.95,
+    opacity: 0.98,
   },
   emblemImage: {
-    width: 82,
-    height: 36,
+    width: 104,
+    height: 44,
   },
   sparkleBadge: {
     flexDirection: 'row',

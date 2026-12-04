@@ -6,9 +6,9 @@ import { View, Text, StyleSheet } from 'react-native';
 import { Colors } from '../../constants/colors';
 
 export default function PriceBreakdown({ quote }) {
-  const basePriceFormatted = quote?.formattedBase || '₹299';
+  const basePriceFormatted = quote?.formattedBase || '₹—';
   const discountFormatted = quote?.formattedDiscount || null;
-  const finalPriceFormatted = quote?.formattedFinal || '₹299';
+  const finalPriceFormatted = quote?.formattedFinal || '₹—';
   const hasDiscount = !!quote?.discountPaise && quote?.discountPaise > 0;
 
   return (

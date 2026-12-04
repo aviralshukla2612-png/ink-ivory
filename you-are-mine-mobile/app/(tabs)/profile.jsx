@@ -65,8 +65,10 @@ export default function ProfileScreen() {
               <User size={32} color={Colors.surface} />
             </View>
             <View style={styles.identityDetails}>
-              <Text style={styles.customerName}>{customer.name}</Text>
-              <Text style={styles.customerStatus}>Verified Closed Beta Member</Text>
+              <Text style={styles.customerName}>{customer.name || 'Guest Creator'}</Text>
+              <Text style={styles.customerStatus}>
+                {customer.email ? 'Verified Creator Account' : 'Guest Session'}
+              </Text>
             </View>
           </View>
 
@@ -75,13 +77,13 @@ export default function ProfileScreen() {
           <View style={styles.infoRow}>
             <Mail size={16} color={Colors.primary} />
             <Text style={styles.infoLabel}>Email:</Text>
-            <Text style={styles.infoValue}>{customer.email}</Text>
+            <Text style={styles.infoValue}>{customer.email || 'Not linked'}</Text>
           </View>
 
           <View style={styles.infoRow}>
             <Phone size={16} color={Colors.primary} />
             <Text style={styles.infoLabel}>Phone:</Text>
-            <Text style={styles.infoValue}>{customer.phone}</Text>
+            <Text style={styles.infoValue}>{customer.phone || 'Not linked'}</Text>
           </View>
         </View>
 

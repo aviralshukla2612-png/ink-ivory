@@ -105,7 +105,7 @@ export function RoyalMultiSlidePresentation({
         : 'Request the honour of your graceful presence and pious blessings to celebrate this eternal union.'
     ),
     letterMessage: initialFields.letterMessage || 'Today is all about celebrating you. I hope your life is always filled with laughter, beautiful memories, exciting adventures, and people who make you feel as special as you truly are. Never stop dreaming and smiling!',
-    rsvpPhone: initialFields.rsvpPhone || initialFields.rsvp || '+91 98765 43210',
+    rsvpPhone: initialFields.rsvpPhone || initialFields.rsvp || '',
     host: initialFields.host || (category.isBirthday ? 'Planned with love by Kabir' : category.isValentine ? 'With all my love, Aarav' : 'Kapoor & Singhania Families'),
   });
 
@@ -373,14 +373,16 @@ export function RoyalMultiSlidePresentation({
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.editPillBtn}
-            onPress={() => setIsEditModalOpen(true)}
-            activeOpacity={0.8}
-          >
-            <Edit3 size={13} color="#0F1219" />
-            <Text style={styles.editPillText}>Edit Details</Text>
-          </TouchableOpacity>
+          {isEditable ? (
+            <TouchableOpacity
+              style={styles.editPillBtn}
+              onPress={() => setIsEditModalOpen(true)}
+              activeOpacity={0.8}
+            >
+              <Edit3 size={13} color="#0F1219" />
+              <Text style={styles.editPillText}>Edit Details</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 

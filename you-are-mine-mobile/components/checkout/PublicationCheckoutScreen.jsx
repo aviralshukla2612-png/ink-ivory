@@ -5,6 +5,7 @@ import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
+  TextInput,
   ScrollView,
   SafeAreaView,
   TouchableOpacity,
@@ -13,7 +14,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Shield } from 'lucide-react-native';
+import { ArrowLeft, Shield, Phone, ShieldCheck } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { PaymentService } from '../../services/payments/payment.service';
 import { PaymentProviderFactory } from '../../services/payments/payment-provider.factory';
@@ -39,6 +40,12 @@ export default function PublicationCheckoutScreen({ draftId }) {
   const [template, setTemplate] = useState(null);
   const [quote, setQuote] = useState(null);
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  // Phone number state for order delivery & live link (just like the website)
+  const [customerPhone, setCustomerPhone] = useState(
+    customer?.phone ? customer.phone.replace(/\D/g, '').slice(-10) : ''
+  );
+  const [phoneError, setPhoneError] = useState('');
 
   const providers = PaymentProviderFactory.getAvailableProviders();
   const primaryProvider = PaymentProviderFactory.getPrimaryProvider();
@@ -79,11 +86,13 @@ export default function PublicationCheckoutScreen({ draftId }) {
         if (isMounted) {
           setDraft(draftData);
           setTemplate(templateData);
+          const resolvedInr = Number.isFinite(Number(templateData?.price)) ? Number(templateData.price) : 299;
+          const resolvedPaise = Math.round(resolvedInr * 100);
           setQuote(quoteRes?.quote || {
-            basePricePaise: 29900,
-            finalPricePaise: 29900,
-            formattedBase: '₹299',
-            formattedFinal: '₹299',
+            basePricePaise: resolvedPaise,
+            finalPricePaise: resolvedPaise,
+            formattedBase: `₹${resolvedInr}`,
+            formattedFinal: `₹${resolvedInr}`,
           });
         }
       } catch (err) {
@@ -138,6 +147,14 @@ export default function PublicationCheckoutScreen({ draftId }) {
   const handlePublishAndPay = async () => {
     if (submitting) return; // Prevent double taps
 
+    // Mobile Number validation (just like website checkout)
+    const cleanPhone = customerPhone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length < 10) {
+      setPhoneError('Please enter a valid 10-digit mobile number for order delivery.');
+      return;
+    }
+    setPhoneError('');
+
     const providerObj = PaymentProviderFactory.getProviderById(selectedProviderId);
     if (!providerObj || !providerObj.isAvailable()) {
       Alert.alert(
@@ -149,6 +166,11 @@ export default function PublicationCheckoutScreen({ draftId }) {
 
     try {
       setSubmitting(true);
+
+      const customerPayload = {
+        ...(customer || {}),
+        phone: '+91 ' + cleanPhone,
+      };
 
       // 1. Create or retrieve active payment order
       const orderRes = await PaymentService.createOrder(draftId, appliedCoupon, selectedProviderId);
@@ -162,7 +184,7 @@ export default function PublicationCheckoutScreen({ draftId }) {
           currency: orderRes.currency || 'INR',
           draftTitle: draft?.title || 'Celebration Invitation',
         },
-        customer || {}
+        customerPayload
       );
 
       // 3. Server Verification & Atomic Publication Activation
@@ -233,6 +255,43 @@ export default function PublicationCheckoutScreen({ draftId }) {
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Order Summary Card */}
         <OrderSummaryCard draft={draft} template={template} quote={quote} />
+
+        {/* Customer Delivery Phone Card (Like Website Checkout) */}
+        <View style={styles.phoneCard}>
+          <View style={styles.phoneHeaderRow}>
+            <Phone size={16} color={Colors.primary} />
+            <Text style={styles.phoneCardTitle}>Delivery & Invitation Access</Text>
+          </View>
+          <Text style={styles.phoneCardSubtitle}>
+            Enter your mobile number to receive your live invitation link and order invoice via SMS.
+          </Text>
+
+          <View style={[styles.phoneInputRow, phoneError ? styles.phoneInputRowError : null]}>
+            <View style={styles.countryBadge}>
+              <Text style={styles.countryBadgeText}>🇮🇳 +91</Text>
+            </View>
+            <TextInput
+              style={styles.phoneTextInput}
+              placeholder="Enter 10-digit mobile number"
+              placeholderTextColor="#A89B92"
+              keyboardType="phone-pad"
+              maxLength={10}
+              value={customerPhone}
+              onChangeText={(val) => {
+                setCustomerPhone(val.replace(/\D/g, ''));
+                if (phoneError) setPhoneError('');
+              }}
+            />
+          </View>
+          {phoneError ? <Text style={styles.phoneErrorText}>{phoneError}</Text> : null}
+
+          <View style={styles.deliveryNoticeRow}>
+            <ShieldCheck size={14} color="#2E6B3F" />
+            <Text style={styles.deliveryNoticeText}>
+              Your live invitation link is sent to this number upon payment.
+            </Text>
+          </View>
+        </View>
 
         {/* Coupon Input */}
         <CouponInput
@@ -330,5 +389,90 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: Colors.textSecondary,
     fontWeight: '600',
+  },
+  phoneCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  phoneHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  phoneCardTitle: {
+    fontFamily: 'serif',
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  phoneCardSubtitle: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    lineHeight: 17,
+    marginBottom: 12,
+  },
+  phoneInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    backgroundColor: '#FAF7F2',
+    overflow: 'hidden',
+  },
+  phoneInputRowError: {
+    borderColor: '#C92A2A',
+  },
+  countryBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: '#F3ECE0',
+    borderRightWidth: 1,
+    borderRightColor: Colors.border,
+  },
+  countryBadgeText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.textPrimary,
+  },
+  phoneTextInput: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.textPrimary,
+  },
+  phoneErrorText: {
+    fontSize: 11,
+    color: '#C92A2A',
+    fontWeight: '500',
+    marginTop: 6,
+  },
+  deliveryNoticeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.divider,
+  },
+  deliveryNoticeText: {
+    fontSize: 11,
+    color: '#2E6B3F',
+    fontWeight: '500',
+    flex: 1,
   },
 });

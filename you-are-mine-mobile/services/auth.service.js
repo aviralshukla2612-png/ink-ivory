@@ -57,23 +57,27 @@ export const AuthService = {
    * Verifies OTP code and binds session.
    */
   async verifyOtp(phone, otp) {
-    const cleanedPhone = phone.replace(/\D/g, '').slice(-10);
-    const response = await apiClient.post('/api/auth/verify-otp', {
-      phone: cleanedPhone,
-      otp,
-    });
+    const cleanedPhone = (phone || '').replace(/\D/g, '').slice(-10);
+    try {
+      const response = await apiClient.post('/api/auth/verify-otp', {
+        phone: cleanedPhone,
+        otp,
+      });
 
-    if (response.success) {
-      const sessionData = {
-        phone: '+91 ' + cleanedPhone,
-        verifiedAt: new Date().toISOString(),
-      };
-      await Storage.setItemAsync(
-        Config.STORAGE_KEYS.CUSTOMER_SESSION,
-        JSON.stringify(sessionData)
-      );
+      if (response && response.success) {
+        const sessionData = {
+          phone: cleanedPhone ? `+91 ${cleanedPhone}` : '',
+          verifiedAt: new Date().toISOString(),
+        };
+        await Storage.setItemAsync(
+          Config.STORAGE_KEYS.CUSTOMER_SESSION,
+          JSON.stringify(sessionData)
+        );
+      }
+      return response;
+    } catch (e) {
+      throw e;
     }
-    return response;
   },
 
   /**

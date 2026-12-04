@@ -43,16 +43,17 @@ import { TemplateRendererRouter } from '../../components/templates/TemplateRende
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 export default function InvitationPreviewScreen() {
-  const { id, slide, gate } = useLocalSearchParams();
+  const { id, slide, gate, pure, fullscreen } = useLocalSearchParams();
   const router = useRouter();
 
+  const isPure = pure === 'true' || fullscreen === 'true';
   const store = useEditorStore();
   const [loading, setLoading] = useState(true);
-  const [envelopeOpened, setEnvelopeOpened] = useState(gate === 'open' || Boolean(slide));
+  const [envelopeOpened, setEnvelopeOpened] = useState(isPure || gate === 'open' || Boolean(slide));
   const [draftData, setDraftData] = useState(null);
   const [publicationData, setPublicationData] = useState(null);
 
-  const initialGateOpen = gate === 'open' || Boolean(slide);
+  const initialGateOpen = isPure || gate === 'open' || Boolean(slide);
   const initialSlide = slide ? parseInt(slide, 10) : 0;
 
   useEffect(() => {
@@ -269,38 +270,39 @@ export default function InvitationPreviewScreen() {
   const isPublished = Boolean(draftData?.isPublished || publicationData);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, isPure && { paddingBottom: 0 }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.iconBtn}
-          onPress={() => router.back()}
-          activeOpacity={0.7}
-          accessibilityLabel="Back"
-        >
-          <ChevronLeft size={22} color={Colors.textPrimary} />
-        </TouchableOpacity>
+      {!isPure && (
+        <View style={styles.header}>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={() => router.back()}
+            activeOpacity={0.7}
+            accessibilityLabel="Back"
+          >
+            <ChevronLeft size={22} color={Colors.textPrimary} />
+          </TouchableOpacity>
 
-        <Text style={styles.headerTitle}>{draftData?.isDemo ? 'Live Demo' : 'Preview'}</Text>
+          <Text style={styles.headerTitle}>{draftData?.isDemo ? 'Live Demo' : 'Preview'}</Text>
 
-        <TouchableOpacity
-          style={styles.iconBtn}
-          onPress={handleShare}
-          activeOpacity={0.7}
-          accessibilityLabel="Share invitation"
-        >
-          <Share2 size={19} color={Colors.primary} />
-        </TouchableOpacity>
-      </View>
+          <TouchableOpacity
+            style={styles.iconBtn}
+            onPress={handleShare}
+            activeOpacity={0.7}
+            accessibilityLabel="Share invitation"
+          >
+            <Share2 size={19} color={Colors.primary} />
+          </TouchableOpacity>
+        </View>
+      )}
 
-      {/* Bespoke Entrance Gate Experience (Dynamic for Each Template) */}
-      {String(draftData?.templateId || id || '').toLowerCase().includes('palace-04') ||
-       String(draftData?.templateId || id || '').toLowerCase().includes('udaipur') ||
-       String(draftData?.templateId || id || '').toLowerCase().includes('paper-palace') ? (
+      {/* Bespoke Entrance Gate Experience (Live Website Experience with Native Fallback) */}
+      {isPure || !draftData?.preferNative ? (
         <TemplateRendererRouter
           template={draftData}
           draftData={draftData}
           onCustomize={handleEdit}
+          isEditable={Boolean(draftData && !draftData.isDemo && !isPublished && !isPure)}
           initialGateOpen={initialGateOpen}
           initialSlide={initialSlide}
         />
@@ -330,11 +332,12 @@ export default function InvitationPreviewScreen() {
           template={draftData}
           draftData={draftData}
           onCustomize={handleEdit}
+          isEditable={Boolean(draftData && !draftData.isDemo && !isPublished && !isPure)}
         />
       )}
 
-      {/* Floating Audio Player */}
-      {musicUrl ? (
+      {/* Floating Audio Player (only for native fallback views; live website templates include built-in audio controls) */}
+      {!isPure && Boolean(draftData?.preferNative) && musicUrl ? (
         <FloatingAudioPlayer
           trackUrl={musicUrl}
           trackTitle={musicTitle}
@@ -344,38 +347,40 @@ export default function InvitationPreviewScreen() {
       ) : null}
 
       {/* Bottom Sticky Action Bar */}
-      <View style={styles.bottomBar}>
-        {draftData?.isDemo ? (
-          <TouchableOpacity
-            style={styles.customizeDemoBtn}
-            onPress={() => router.push(`/editor/${draftData.templateId || id}`)}
-            activeOpacity={0.85}
-          >
-            <Sparkles size={17} color={Colors.champagne} style={styles.btnIcon} />
-            <Text style={styles.customizeDemoBtnText}>Customize This Template</Text>
-          </TouchableOpacity>
-        ) : (
-          <>
+      {!isPure && (
+        <View style={styles.bottomBar}>
+          {draftData?.isDemo ? (
             <TouchableOpacity
-              style={styles.editBtn}
-              onPress={handleEdit}
-              activeOpacity={0.8}
-            >
-              <Edit3 size={17} color={Colors.textPrimary} style={styles.btnIcon} />
-              <Text style={styles.editBtnText}>Edit</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={styles.publishBtn}
-              onPress={handlePublish}
+              style={styles.customizeDemoBtn}
+              onPress={() => router.push(`/editor/${draftData.templateId || id}`)}
               activeOpacity={0.85}
             >
-              <Send size={16} color={Colors.champagne} style={styles.btnIcon} />
-              <Text style={styles.publishBtnText}>Publish</Text>
+              <Sparkles size={17} color={Colors.champagne} style={styles.btnIcon} />
+              <Text style={styles.customizeDemoBtnText}>Customize This Template</Text>
             </TouchableOpacity>
-          </>
-        )}
-      </View>
+          ) : (
+            <>
+              <TouchableOpacity
+                style={styles.editBtn}
+                onPress={handleEdit}
+                activeOpacity={0.8}
+              >
+                <Edit3 size={17} color={Colors.textPrimary} style={styles.btnIcon} />
+                <Text style={styles.editBtnText}>Edit</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.publishBtn}
+                onPress={handlePublish}
+                activeOpacity={0.85}
+              >
+                <Send size={16} color={Colors.champagne} style={styles.btnIcon} />
+                <Text style={styles.publishBtnText}>Publish</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
+      )}
     </SafeAreaView>
   );
 }

@@ -90,7 +90,7 @@ export const FALLBACK_TEMPLATES = [
       venue: 'Rambagh Palace, Jaipur',
       city: 'Jaipur, Rajasthan',
       message: 'Together with their families, invite you to celebrate their wedding and shower your gracious blessings.',
-      rsvp: 'RSVP on WhatsApp (+91 919876543210)',
+      rsvp: 'RSVP on WhatsApp',
       host: 'The Joshi and Vyas families',
       brideParents: 'Smt. Hema & Shri Kiran Vyas',
       groomParents: 'Smt. Madhuri & Shri Prakash Joshi',

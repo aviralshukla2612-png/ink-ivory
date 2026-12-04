@@ -3,6 +3,20 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 
 function getDevApiBaseUrl() {
+  if (Platform.OS === 'web') {
+    if (process.env.EXPO_PUBLIC_API_URL) {
+      return process.env.EXPO_PUBLIC_API_URL;
+    }
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      const { protocol, hostname, port, origin } = window.location;
+      if (['8081', '8082', '19006', '19000'].includes(port)) {
+        return `${protocol}//${hostname}:3000`;
+      }
+      return origin;
+    }
+    return 'http://localhost:3000';
+  }
+
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
@@ -21,7 +35,7 @@ function getDevApiBaseUrl() {
     }
   }
 
-  // Check linkingUri if present (e.g. exp://192.168.1.6:8081)
+  // Check linkingUri if present (e.g. exp://192.168.1.5:8081)
   if (Constants.linkingUri) {
     const match = Constants.linkingUri.match(/^[a-z]+:\/\/([^:/]+)/i);
     if (match && match[1] && match[1] !== 'localhost' && match[1] !== '127.0.0.1') {
@@ -31,7 +45,7 @@ function getDevApiBaseUrl() {
 
   // On physical mobile devices, localhost points to the phone itself, so use dev computer's LAN IP
   if (Platform.OS !== 'web') {
-    return 'http://192.168.1.6:3000';
+    return 'http://192.168.1.5:3000';
   }
 
   return 'http://localhost:3000';
@@ -54,9 +68,9 @@ export const Config = {
     ONBOARDING_COMPLETED: 'yam_onboarding_completed',
   },
   DEFAULT_CUSTOMER: {
-    name: 'Srajan Shukla',
-    phone: '+91 98765 43210',
-    email: 'customer@youaremine.online',
+    name: '',
+    phone: '',
+    email: '',
   },
 };
 

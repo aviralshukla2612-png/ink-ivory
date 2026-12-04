@@ -86,7 +86,7 @@ export function UdaipurPaperPalaceEngine({
     brideParents: initialFields.brideParents || 'Mrs. Sunita & Mr. Rajendra Sharma',
     groomParents: initialFields.groomParents || 'Mrs. Anita & Mr. Vikramaditya Singhania',
     message: initialFields.message || 'Request the honour of your graceful presence and pious blessings to celebrate this eternal union.',
-    rsvpPhone: initialFields.rsvpPhone || initialFields.rsvp || '+91 98765 43210',
+    rsvpPhone: initialFields.rsvpPhone || initialFields.rsvp || '',
     host: initialFields.host || 'Sharma & Singhania Families',
     songTitle: initialFields.songTitle || 'Mangal Rang (Ramayana)',
     audioSource: initialFields.audioSource || '/audio/mangal-rang.mp3',
@@ -249,22 +249,24 @@ export function UdaipurPaperPalaceEngine({
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.editPillBtn, { backgroundColor: colors.paper, borderColor: colors.goldBorder }]}
-            onPress={() => {
-              if (onCustomize) {
-                onCustomize(customFields);
-              } else {
-                setIsEditModalOpen(true);
-              }
-            }}
-            activeOpacity={0.8}
-          >
-            <Edit3 size={13} color={colors.plum} />
-            <Text style={[styles.editPillText, { color: colors.plum, fontFamily: fonts.heading }]}>
-              Edit Details
-            </Text>
-          </TouchableOpacity>
+          {isEditable ? (
+            <TouchableOpacity
+              style={[styles.editPillBtn, { backgroundColor: colors.paper, borderColor: colors.goldBorder }]}
+              onPress={() => {
+                if (onCustomize) {
+                  onCustomize(customFields);
+                } else {
+                  setIsEditModalOpen(true);
+                }
+              }}
+              activeOpacity={0.8}
+            >
+              <Edit3 size={13} color={colors.plum} />
+              <Text style={[styles.editPillText, { color: colors.plum, fontFamily: fonts.heading }]}>
+                Edit Details
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </View>
 

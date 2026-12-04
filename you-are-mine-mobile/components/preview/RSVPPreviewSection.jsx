@@ -10,7 +10,7 @@ import { Colors } from '../../constants/colors';
 export function RSVPPreviewSection({
   rsvpText = 'Kindly RSVP by 10th December 2026',
   hostText = 'Mr. & Mrs. Sharma & Family',
-  contactNumber = '+91 98765 43210',
+  contactNumber = '',
   isPublished = false,
   slug = '',
 }) {
