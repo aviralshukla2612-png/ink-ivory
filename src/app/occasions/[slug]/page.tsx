@@ -15,7 +15,7 @@ export default function OccasionPage() {
   const [allTemplates, setAllTemplates] = useState<Template[]>(templatesData);
 
   useEffect(() => {
-    fetch('/api/templates')
+    fetch('/api/templates', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.data)) {

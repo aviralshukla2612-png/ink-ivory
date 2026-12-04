@@ -13,7 +13,6 @@ import {
   Check,
   ExternalLink,
 } from 'lucide-react';
-import { templatesData } from '@/data/templates';
 
 export default function OrderSuccessPage() {
   const params = useParams();
@@ -43,39 +42,47 @@ export default function OrderSuccessPage() {
   };
 
   useEffect(() => {
-    // Load order from local storage
-    const savedOrders = JSON.parse(localStorage.getItem('cardly_orders') || '[]');
-    const current = savedOrders.find((o: any) => o.id === orderId);
-
-    if (current) {
-      setOrder(current);
-    } else {
-      // Fallback dummy order for direct view
-      setOrder({
-        id: orderId || 'ORD-CARDLY-DEMO',
-        date: new Date().toLocaleDateString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        }),
-        customerName: 'Valued Guest',
-        customerEmail: 'customer@example.com',
-        items: [
-          {
-            template: templatesData[0],
-            customization: templatesData[0].defaultFields,
-            designConfig: templatesData[0].designConfig,
-          },
-        ],
-        totalAmount: 349,
-        paymentStatus: 'completed',
-        paymentId: 'pay_demo_success',
-      });
+    // Load order from local storage (never fabricate a dummy demo order)
+    try {
+      const savedOrders = JSON.parse(localStorage.getItem('cardly_orders') || '[]');
+      const current = Array.isArray(savedOrders) ? savedOrders.find((o: any) => o.id === orderId) : null;
+      setOrder(current || null);
+    } catch {
+      setOrder(null);
     }
   }, [orderId]);
 
   const primaryItem = order?.items?.[0];
   const fields = { ...primaryItem?.template?.defaultFields, ...primaryItem?.customization };
+
+  if (!order) {
+    return (
+      <div className="w-full bg-[#F8F4EC] min-h-screen py-16 px-4 flex items-center justify-center">
+        <div className="max-w-md w-full bg-[#FCFAF6] rounded-3xl p-8 border border-[#DFCEAF] shadow-luxury text-center space-y-4">
+          <h1 className="font-serif text-2xl font-medium text-[#2C2114]">
+            Order Record Not Found
+          </h1>
+          <p className="text-xs text-[#6B533E] leading-relaxed">
+            No purchase record matching <span className="font-mono font-semibold">{orderId}</span> was found in this browser session. Check your saved invitations in My Account.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <Link
+              href="/account"
+              className="px-5 py-2.5 rounded-xl bg-[#8F6E3B] hover:bg-[#7D5F31] text-white text-xs font-semibold transition-colors"
+            >
+              Go to My Account
+            </Link>
+            <Link
+              href="/templates"
+              className="px-5 py-2.5 rounded-xl border border-[#DFCEAF] text-[#49341F] text-xs font-semibold hover:bg-[#FAF7F2] transition-colors"
+            >
+              Browse Templates
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full bg-[#F8F4EC] min-h-screen py-12 sm:py-20">

@@ -16,10 +16,17 @@ export async function GET(
         { status: 404 }
       );
     }
-    return NextResponse.json({
-      success: true,
-      data: template,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: template,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err: any) {
     console.error("GET /api/templates/[id] error:", err);
     return NextResponse.json(

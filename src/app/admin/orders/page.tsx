@@ -410,19 +410,23 @@ export default function AdminOrdersPage() {
                       {/* Customer (Phone) */}
                       <td className="py-3.5 px-4">
                         <div className="space-y-0.5">
-                          <a
-                            href={`https://wa.me/${(o.customerPhone || '9876543210').replace(/[^0-9]/g, '')}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 font-medium text-xs text-[#1F1916] hover:text-[#25D366] transition group"
-                          >
-                            <span className="w-4 h-4 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#25D366]">
-                              <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 24 24">
-                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.056-1.109-.074-.539-.17-1.229-.446-2.126-1.246-.994-.886-1.637-1.956-1.879-2.368-.243-.412-.026-.635.18-.84.185-.185.411-.479.617-.719.206-.24.275-.411.411-.686.137-.275.069-.514-.034-.72-.103-.205-.837-2.02-.974-2.355-.137-.336-.275-.29-.411-.29h-.357c-.123 0-.323.046-.492.23-.17.185-.648.634-.648 1.546s.664 1.792.756 1.916c.092.124 1.306 1.994 3.164 2.795.442.19.787.304 1.056.39.444.141.848.121 1.168.073.356-.053 1.096-.448 1.251-.88.154-.432.154-.803.108-.88-.046-.077-.17-.123-.356-.216z"/>
-                              </svg>
-                            </span>
-                            <span>{o.customerPhone || '+91 98765 43210'}</span>
-                          </a>
+                          {o.customerPhone && o.customerPhone !== '—' ? (
+                            <a
+                              href={`https://wa.me/${o.customerPhone.replace(/[^0-9]/g, '')}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 font-medium text-xs text-[#1F1916] hover:text-[#25D366] transition group"
+                            >
+                              <span className="w-4 h-4 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#25D366]">
+                                <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 24 24">
+                                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.056-1.109-.074-.539-.17-1.229-.446-2.126-1.246-.994-.886-1.637-1.956-1.879-2.368-.243-.412-.026-.635.18-.84.185-.185.411-.479.617-.719.206-.24.275-.411.411-.686.137-.275.069-.514-.034-.72-.103-.205-.837-2.02-.974-2.355-.137-.336-.275-.29-.411-.29h-.357c-.123 0-.323.046-.492.23-.17.185-.648.634-.648 1.546s.664 1.792.756 1.916c.092.124 1.306 1.994 3.164 2.795.442.19.787.304 1.056.39.444.141.848.121 1.168.073.356-.053 1.096-.448 1.251-.88.154-.432.154-.803.108-.88-.046-.077-.17-.123-.356-.216z"/>
+                                </svg>
+                              </span>
+                              <span>{o.customerPhone}</span>
+                            </a>
+                          ) : (
+                            <span className="font-medium text-xs text-[#705E55]">—</span>
+                          )}
                           <div className="flex items-center gap-1 text-[10px] text-[#705E55]">
                             {o.customerPlatform === 'Android App' ? (
                               <Smartphone className="w-3 h-3 text-[#8C6D3B]" />

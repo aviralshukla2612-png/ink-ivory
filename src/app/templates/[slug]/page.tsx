@@ -29,7 +29,7 @@ export default function TemplateDetailsPage() {
   const [template, setTemplate] = useState<Template>(baseTemplate);
 
   useEffect(() => {
-    fetch(`/api/templates/${encodeURIComponent(slug)}`)
+    fetch(`/api/templates/${encodeURIComponent(slug)}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {

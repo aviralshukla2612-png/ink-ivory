@@ -18,11 +18,11 @@ export async function GET(request: NextRequest) {
 
     const userProfile = {
       id: profile?.id || guestToken,
-      name: profile?.name || "Srajan Shukla",
-      phone: profile?.phone || "+91 98765 43210",
-      email: profile?.email || "customer@youaremine.online",
+      name: profile?.name || "Guest",
+      phone: profile?.phone || "",
+      email: profile?.email || "",
       avatarUrl: profile?.profileImageUrl || null,
-      type: profile?.type || "REGISTERED",
+      type: profile?.type || "GUEST",
       createdAt: profile?.firstSeenAt || new Date().toISOString(),
     };
 

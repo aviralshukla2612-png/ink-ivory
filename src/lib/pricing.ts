@@ -1,5 +1,6 @@
 import { store } from "@/lib/store";
 import { templatesData } from "@/data/templates";
+import { getPublicTemplateById } from "@/lib/templates/public-templates";
 
 export interface PricingQuote {
   templateId: string;
@@ -25,16 +26,29 @@ const PROMO_CODES: Record<string, { type: "percent" | "flat"; value: number; des
 };
 
 export async function calculateQuote(templateId: string, couponCode?: string): Promise<PricingQuote> {
+  const publicTpl = await getPublicTemplateById(templateId);
+  const storeTpl = await store.getTemplate(publicTpl?.id || templateId);
+  const resolvedId = storeTpl?.id || publicTpl?.id || templateId;
+  const priceRecord = await store.getTemplatePrice(resolvedId);
   const directTpl = templatesData.find(
-    (t) => t.id === templateId || t.slug === templateId
+    (t) => t.id === resolvedId || t.slug === resolvedId || t.id === templateId || t.slug === templateId
   );
-  const template = directTpl || (await store.getTemplate(templateId));
-  const priceRecord = await store.getTemplatePrice(template?.id || templateId);
+  const template = storeTpl || publicTpl || directTpl;
 
-  // Exact template price in paise (e.g. ₹299 -> 29900 paise)
-  const baseAmountPaise = directTpl?.price
-    ? directTpl.price * 100
-    : priceRecord?.amount || 29900;
+  // Authoritative template price from live store (falls back to static catalog only if unset)
+  const resolvedRupees =
+    typeof storeTpl?.priceINR === "number"
+      ? storeTpl.priceINR
+      : priceRecord && typeof priceRecord.amount === "number"
+      ? Math.round(priceRecord.amount / 100)
+      : typeof publicTpl?.price === "number"
+      ? publicTpl.price
+      : directTpl?.price ?? 299;
+
+  const baseAmountPaise =
+    priceRecord && typeof priceRecord.amount === "number"
+      ? priceRecord.amount
+      : Math.max(0, Math.round(resolvedRupees * 100));
   let discountPaise = 0;
   let couponApplied = false;
 

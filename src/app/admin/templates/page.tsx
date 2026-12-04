@@ -46,7 +46,7 @@ export default function AdminTemplatesPage() {
   const [templates, setTemplates] = useState<TemplateListItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [meta, setMeta] = useState({ page: 1, limit: 5, total: 0, totalPages: 1 });
+  const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
 
   // Filters state
   const [search, setSearch] = useState('');

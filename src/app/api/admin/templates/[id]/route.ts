@@ -33,7 +33,12 @@ export async function GET(
   }
 
   const priceRec = await store.getTemplatePrice(template.id);
-  const priceINR = priceRec ? Math.round(priceRec.amount / 100) : 299;
+  const priceINR =
+    typeof template.priceINR === "number"
+      ? template.priceINR
+      : priceRec && typeof priceRec.amount === "number"
+      ? Math.round(priceRec.amount / 100)
+      : 299;
 
   return NextResponse.json({
     success: true,
@@ -109,7 +114,12 @@ export async function PATCH(
       success: true,
       data: {
         ...updated,
-        priceINR: priceRec ? Math.round(priceRec.amount / 100) : 299,
+        priceINR:
+          typeof updated.priceINR === "number"
+            ? updated.priceINR
+            : priceRec && typeof priceRec.amount === "number"
+            ? Math.round(priceRec.amount / 100)
+            : 299,
       },
     });
   } catch (err: any) {

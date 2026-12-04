@@ -31,11 +31,11 @@ export async function getPublicTemplates(): Promise<Template[]> {
 
         const priceRec = await store.getTemplatePrice(storeTpl.id);
         const priceINR =
-          storeTpl.priceINR !== undefined
+          typeof storeTpl.priceINR === "number"
             ? storeTpl.priceINR
-            : priceRec && priceRec.amount !== undefined
+            : priceRec && typeof priceRec.amount === "number"
             ? Math.round(priceRec.amount / 100)
-            : base.price || 299;
+            : base.price ?? 299;
 
         result.push({
           ...base,
@@ -122,6 +122,7 @@ export async function getPublicTemplateById(idOrSlug: string): Promise<Template 
         (idOrSlug === "template-02" && (t.id === "tpl-anniversary-gold-02" || t.slug === "golden-botanical-anniversary")) ||
         (idOrSlug === "template-03" && (t.id === "tpl-engagement-garden-03" || t.slug === "thirumanam-south-indian-temple-wedding")) ||
         (idOrSlug === "template-04" && (t.id === "tpl-wedding-paper-palace-04" || t.slug === "paper-palace-wedding")) ||
+        (idOrSlug === "template-05" && (t.id === "tpl-wedding-south-indian-05" || t.slug === "traditional-south-indian-wedding")) ||
         (idOrSlug === "birthday" && (t.id === "tpl-birthday-botanical-04" || t.slug === "interactive-birthday-celebration")) ||
         (idOrSlug === "valentine" && (t.id === "tpl-valentine-interactive-05" || t.slug === "will-you-be-my-valentine")) ||
         (idOrSlug === "date-planner" && (t.id === "tpl-date-planner-07" || t.slug === "our-date-planner"))

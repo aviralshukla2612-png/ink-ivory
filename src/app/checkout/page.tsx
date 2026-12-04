@@ -336,7 +336,7 @@ export default function CheckoutPage() {
 
       // If Razorpay SDK is loaded, launch official Razorpay Checkout modal
       if ((window as any).Razorpay && rzpKey && !rzpKey.includes('test_inkivory')) {
-        const orderAmountPaise = Math.round(totalPrice * 100);
+        const orderAmountPaise = paymentOrderData?.amount ?? Math.round(totalPrice * 100);
         const options: any = {
           key: rzpKey,
           amount: orderAmountPaise,

@@ -101,11 +101,11 @@ interface ActivityEvent {
 export default function AdminExecutiveDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [lastSync, setLastSync] = useState('Nov 21, 2026, 03:39 PM');
+  const [lastSync, setLastSync] = useState('—');
 
   // Controls State
   const [platformScope, setPlatformScope] = useState<'ALL' | 'WEB' | 'ANDROID'>('ALL');
-  const [dateRange, setDateRange] = useState('Nov 1, 2026 – Nov 21, 2026');
+  const [dateRange, setDateRange] = useState('Last 30 Days');
   const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [activeNavTab, setActiveNavTab] = useState<
     'overview' | 'revenue' | 'funnel' | 'templates' | 'orders' | 'publications' | 'activity'
@@ -141,14 +141,14 @@ export default function AdminExecutiveDashboard() {
     daily: [],
     weekly: [],
     monthly: [],
-    summary: { grossCaptured: 2694, refunds: 300, netRevenue: 2394 },
+    summary: { grossCaptured: 0, refunds: 0, netRevenue: 0 },
   });
 
   const [conversionFunnel, setConversionFunnel] = useState<{
     draftToPaidRate: number;
     stages: FunnelStage[];
   }>({
-    draftToPaidRate: 19.4,
+    draftToPaidRate: 0,
     stages: [],
   });
 
@@ -169,7 +169,7 @@ export default function AdminExecutiveDashboard() {
     else setLoading(true);
 
     try {
-      const res = await fetch('/api/admin', { credentials: 'include' });
+      const res = await fetch('/api/admin', { credentials: 'include', cache: 'no-store' });
       const data = await res.json();
 
       if (data.success) {
@@ -222,16 +222,16 @@ export default function AdminExecutiveDashboard() {
       [''],
       ['PRIMARY METRICS'],
       ['Metric', 'Value', 'Change vs Previous Period'],
-      ['Net Revenue', `₹${kpis.netRevenue?.value || 2394}`, '+12.4%'],
-      ['Total Customers', `${kpis.totalCustomers?.value || 1248}`, '+8.7%'],
-      ['Active Drafts', `${kpis.activeDrafts?.value || 31}`, '-6.1%'],
-      ['Published Websites', `${kpis.publishedWebsites?.value || 6}`, '+50.0%'],
+      ['Net Revenue', `₹${kpis.netRevenue?.value ?? 0}`, `${kpis.netRevenue?.changePercent ?? 0}%`],
+      ['Total Customers', `${kpis.totalCustomers?.value ?? 0}`, `${kpis.totalCustomers?.changePercent ?? 0}%`],
+      ['Active Drafts', `${kpis.activeDrafts?.value ?? 0}`, `${kpis.activeDrafts?.changePercent ?? 0}%`],
+      ['Published Websites', `${kpis.publishedWebsites?.value ?? 0}`, `${kpis.publishedWebsites?.changePercent ?? 0}%`],
       [''],
       ['REVENUE SUMMARY'],
-      ['Gross Captured Revenue', `₹${revenueTrend.summary.grossCaptured || 2694}`],
-      ['Refunds Processed', `₹${revenueTrend.summary.refunds || 300}`],
-      ['Net Revenue', `₹${revenueTrend.summary.netRevenue || 2394}`],
-      ['Draft-to-Paid Conversion', `${conversionFunnel.draftToPaidRate || 19.4}%`],
+      ['Gross Captured Revenue', `₹${revenueTrend.summary.grossCaptured ?? 0}`],
+      ['Refunds Processed', `₹${revenueTrend.summary.refunds ?? 0}`],
+      ['Net Revenue', `₹${revenueTrend.summary.netRevenue ?? 0}`],
+      ['Draft-to-Paid Conversion', `${conversionFunnel.draftToPaidRate ?? 0}%`],
       [''],
       ['TEMPLATE PERFORMANCE LEADERBOARD'],
       ['Sr', 'Template Title', 'Slug', 'Category', 'Price', 'Drafts', 'Paid Orders', 'Published', 'Net Revenue', 'Conversion Rate'],
@@ -401,16 +401,16 @@ export default function AdminExecutiveDashboard() {
 
           <div className="mt-3">
             <div className="font-serif text-3xl font-bold text-[#171412] tracking-tight">
-              {kpis.netRevenue?.formatted || '₹2,394'}
+              {kpis.netRevenue?.formatted || '₹0'}
             </div>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
               <span className="text-xs">▲</span>
-              <span>+{kpis.netRevenue?.changePercent || 12.4}% vs previous period</span>
+              <span>{kpis.netRevenue?.changePercent ?? 0}% vs previous period</span>
             </div>
-            <div>{renderSparkline(kpis.netRevenue?.sparkline || [180, 240, 299, 449, 399, 570, 710, 570], true)}</div>
+            <div>{renderSparkline(kpis.netRevenue?.sparkline || [0, 0], true)}</div>
           </div>
         </div>
 
@@ -436,17 +436,17 @@ export default function AdminExecutiveDashboard() {
 
           <div className="mt-3">
             <div className="font-serif text-3xl font-bold text-[#171412] tracking-tight">
-              {kpis.totalCustomers?.formatted || '1,248'}
+              {kpis.totalCustomers?.formatted || '0'}
             </div>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
               <span className="text-xs">▲</span>
-              <span>+{kpis.totalCustomers?.changePercent || 8.7}% vs previous period</span>
+              <span>{kpis.totalCustomers?.changePercent ?? 0}% vs previous period</span>
             </div>
             <div>
-              {renderSparkline(kpis.totalCustomers?.sparkline || [980, 1020, 1080, 1140, 1180, 1210, 1248], true)}
+              {renderSparkline(kpis.totalCustomers?.sparkline || [0, 0], true)}
             </div>
           </div>
         </div>
@@ -473,16 +473,15 @@ export default function AdminExecutiveDashboard() {
 
           <div className="mt-3">
             <div className="font-serif text-3xl font-bold text-[#171412] tracking-tight">
-              {kpis.activeDrafts?.formatted || '31'}
+              {kpis.activeDrafts?.formatted || '0'}
             </div>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
-            <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-700">
-              <span className="text-xs">▼</span>
-              <span>{kpis.activeDrafts?.changePercent || -6.1}% vs previous period</span>
+            <div className="flex items-center gap-1 text-[11px] font-semibold text-[#705E55]">
+              <span>{kpis.activeDrafts?.changePercent ?? 0}% vs previous period</span>
             </div>
-            <div>{renderSparkline(kpis.activeDrafts?.sparkline || [26, 29, 34, 33, 28, 30, 31], false)}</div>
+            <div>{renderSparkline(kpis.activeDrafts?.sparkline || [0, 0], true)}</div>
           </div>
         </div>
 
@@ -508,16 +507,16 @@ export default function AdminExecutiveDashboard() {
 
           <div className="mt-3">
             <div className="font-serif text-3xl font-bold text-[#171412] tracking-tight">
-              {kpis.publishedWebsites?.formatted || '6'}
+              {kpis.publishedWebsites?.formatted || '0'}
             </div>
           </div>
 
           <div className="mt-3 flex items-center justify-between">
             <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
               <span className="text-xs">▲</span>
-              <span>+{kpis.publishedWebsites?.changePercent || 50.0}% vs previous period</span>
+              <span>{kpis.publishedWebsites?.changePercent ?? 0}% vs previous period</span>
             </div>
-            <div>{renderSparkline(kpis.publishedWebsites?.sparkline || [2, 2, 3, 3, 4, 5, 6], true)}</div>
+            <div>{renderSparkline(kpis.publishedWebsites?.sparkline || [0, 0], true)}</div>
           </div>
         </div>
       </div>
@@ -766,23 +765,23 @@ export default function AdminExecutiveDashboard() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Gross Captured Revenue</span>
-                <span className="font-bold text-[#171412]">₹2,694</span>
+                <span className="font-bold text-[#171412]">₹{(keyMetrics.revenueAndOrders?.grossCapturedRevenue ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Total Paid Orders</span>
-                <span className="font-bold text-[#171412]">57</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.revenueAndOrders?.totalPaidOrders ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Average Order Value</span>
-                <span className="font-bold text-[#171412]">₹399</span>
+                <span className="font-bold text-[#171412]">₹{(keyMetrics.revenueAndOrders?.averageOrderValue ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Refunded Amount</span>
-                <span className="font-bold text-rose-700">₹300</span>
+                <span className="font-bold text-rose-700">₹{(keyMetrics.revenueAndOrders?.refundedAmount ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Pending Payments</span>
-                <span className="font-bold text-[#171412]">8</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.revenueAndOrders?.pendingPayments ?? 0).toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
@@ -799,19 +798,19 @@ export default function AdminExecutiveDashboard() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Registered Customers</span>
-                <span className="font-bold text-[#171412]">842</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.customers?.registeredCustomers ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Guest Customers</span>
-                <span className="font-bold text-[#171412]">406</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.customers?.guestCustomers ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>New Customers</span>
-                <span className="font-bold text-[#171412]">73</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.customers?.newCustomers ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Active Customers</span>
-                <span className="font-bold text-[#171412]">1,248</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.customers?.activeCustomers ?? 0).toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
@@ -828,23 +827,23 @@ export default function AdminExecutiveDashboard() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Total Drafts</span>
-                <span className="font-bold text-[#171412]">128</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.invitations?.totalDrafts ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Active Drafts</span>
-                <span className="font-bold text-[#171412]">31</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.invitations?.activeDrafts ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Published Invitations</span>
-                <span className="font-bold text-[#171412]">57</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.invitations?.publishedInvitations ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Active Public Websites</span>
-                <span className="font-bold text-[#171412]">6</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.invitations?.activePublicWebsites ?? 0).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Suspended Publications</span>
-                <span className="font-bold text-[#171412]">0</span>
+                <span className="font-bold text-[#171412]">{(keyMetrics.invitations?.suspendedPublications ?? 0).toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
@@ -861,15 +860,15 @@ export default function AdminExecutiveDashboard() {
             <div className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Draft-to-Paid Conversion</span>
-                <span className="font-bold text-[#171412]">19.4%</span>
+                <span className="font-bold text-[#171412]">{keyMetrics.conversion?.draftToPaidConversion ?? 0}%</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Payment Success Rate</span>
-                <span className="font-bold text-[#171412]">87.7%</span>
+                <span className="font-bold text-[#171412]">{keyMetrics.conversion?.paymentSuccessRate ?? 0}%</span>
               </div>
               <div className="flex items-center justify-between text-[#705E55]">
                 <span>Publication Success Rate</span>
-                <span className="font-bold text-[#171412]">90.5%</span>
+                <span className="font-bold text-[#171412]">{keyMetrics.conversion?.publicationSuccessRate ?? 0}%</span>
               </div>
             </div>
           </div>

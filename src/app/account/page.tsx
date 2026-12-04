@@ -48,9 +48,9 @@ export default function AccountPage() {
   // Customer Profile Identity & Synchronization State
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [profileZoom, setProfileZoom] = useState<number>(1);
-  const [phone, setPhone] = useState<string>('+91 98765 43210');
-  const [email, setEmail] = useState<string>('customer@youaremine.online');
-  const [phoneVerified, setPhoneVerified] = useState<boolean>(true);
+  const [phone, setPhone] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [phoneVerified, setPhoneVerified] = useState<boolean>(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -190,7 +190,7 @@ export default function AccountPage() {
             <div>
               <div className="flex items-center gap-2 justify-center sm:justify-start">
                 <h1 className="font-mono text-lg sm:text-xl font-bold tracking-tight text-[#2C2114]">
-                  {phone}
+                  {phone || 'Guest Account'}
                 </h1>
                 {phoneVerified && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -203,7 +203,7 @@ export default function AccountPage() {
                 </span>
               </div>
               <p className="text-xs text-[#7A634E] mt-0.5">
-                {email} • You Are Mine Bespoke Suite
+                {email ? `${email} • ` : ''}You Are Mine Bespoke Suite
               </p>
             </div>
           </div>

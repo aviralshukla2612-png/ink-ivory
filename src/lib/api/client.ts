@@ -52,6 +52,7 @@ export async function apiRequest<T = any>(
 
   const response = await fetch(endpoint, {
     credentials: "include",
+    cache: "no-store",
     ...options,
     headers,
   });

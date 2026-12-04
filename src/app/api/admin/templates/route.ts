@@ -7,6 +7,8 @@ import { CreateTemplateSchema } from "@/lib/security/validators";
 import { isApprovedRenderer } from "@/lib/templates/renderer-registry";
 import { logAdminAudit } from "@/lib/security/audit";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: NextRequest) {
   // 1. Rate limiting
   const rl = checkRateLimit(request, "adminApi");
@@ -43,16 +45,23 @@ export async function GET(request: NextRequest) {
       sortOrder,
     });
 
-    return NextResponse.json({
-      success: true,
-      data: result.items,
-      meta: {
-        page: result.page,
-        limit: result.limit,
-        total: result.total,
-        totalPages: result.totalPages,
+    return NextResponse.json(
+      {
+        success: true,
+        data: result.items,
+        meta: {
+          page: result.page,
+          limit: result.limit,
+          total: result.total,
+          totalPages: result.totalPages,
+        },
       },
-    });
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err: any) {
     console.error("GET /api/admin/templates error:", err);
     return NextResponse.json(

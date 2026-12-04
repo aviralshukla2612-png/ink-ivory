@@ -35,7 +35,7 @@ function TemplatesContent() {
 
   // Sync real-time admin-managed prices and templates from /api/templates
   useEffect(() => {
-    fetch('/api/templates')
+    fetch('/api/templates', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.data)) {
@@ -79,7 +79,7 @@ function TemplatesContent() {
         if (sortBy === 'price-desc') return b.price - a.price;
         return (b.isFeatured ? 1 : 0) - (a.isFeatured ? 1 : 0);
       });
-  }, [search, selectedOccasion, sortBy, selectedStyle]);
+  }, [templatesList, search, selectedOccasion, sortBy, selectedStyle]);
 
   const allStyles = ['Gold Foil', 'Botanical', 'Luxury', 'Romantic', 'Navy', 'Modern'];
 

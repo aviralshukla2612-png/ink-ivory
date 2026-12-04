@@ -19,16 +19,9 @@ export async function GET(request: NextRequest) {
     const allTemplates = await store.getAllTemplates();
     const templateMap = new Map(allTemplates.map((t) => [t.id, t]));
 
-    // Match customer by guestToken, notes phone, or sample orders for development preview
-    let customerOrders = allOrdersResult.items.filter((o) => {
-      if (o.guestToken && o.guestToken === guestToken) return true;
-      return false;
-    });
-
-    // If new customer with 0 orders, provide the reference orders for testing UI acceptance
-    if (customerOrders.length === 0) {
-      customerOrders = allOrdersResult.items.slice(0, 5);
-    }
+    // Match strictly to this customer's guestToken (never expose system or other customers' orders)
+    const ownedOrders = allOrdersResult.items.filter((o) => Boolean(o.guestToken && o.guestToken === guestToken));
+    let customerOrders = [...ownedOrders];
 
     if (filter && filter !== "ALL") {
       customerOrders = customerOrders.filter((o) => {
@@ -61,10 +54,10 @@ export async function GET(request: NextRequest) {
       success: true,
       orders: formatted,
       counts: {
-        all: allOrdersResult.items.length,
-        paid: allOrdersResult.items.filter((o) => o.status === "PAID").length,
-        pending: allOrdersResult.items.filter((o) => o.status === "CREATED" || o.status === "PENDING").length,
-        refunded: allOrdersResult.items.filter((o) => o.status === "REFUNDED").length,
+        all: ownedOrders.length,
+        paid: ownedOrders.filter((o) => o.status === "PAID").length,
+        pending: ownedOrders.filter((o) => o.status === "CREATED" || o.status === "PENDING").length,
+        refunded: ownedOrders.filter((o) => o.status === "REFUNDED").length,
       },
     });
 

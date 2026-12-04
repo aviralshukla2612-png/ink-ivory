@@ -14,6 +14,7 @@ import {
   Mail,
   Phone,
   HardDrive,
+  Trash2,
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { apiRequest } from '@/lib/api/client';
@@ -38,6 +39,7 @@ export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<PlatformSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [purging, setPurging] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Form states
@@ -115,6 +117,30 @@ export default function AdminSettingsPage() {
       showToast('error', 'Network error updating settings.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handlePurgeDummyData = async () => {
+    if (!canManage) return;
+    if (!confirm('Remove all test/dummy drafts, orders, payments, invitations, publications, tickets, and audit logs while preserving your templates and prices?')) {
+      return;
+    }
+    setPurging(true);
+    try {
+      const res = await fetch('/api/admin/reset-dummy-data', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      const data = await res.json();
+      if (data.success) {
+        showToast('success', 'All dummy and test data removed successfully.');
+      } else {
+        showToast('error', data.error || 'Failed to purge dummy data.');
+      }
+    } catch {
+      showToast('error', 'Network error while purging dummy data.');
+    } finally {
+      setPurging(false);
     }
   };
 
@@ -281,7 +307,17 @@ export default function AdminSettingsPage() {
           </div>
 
           {canManage && (
-            <div className="flex justify-end pt-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <button
+                type="button"
+                onClick={handlePurgeDummyData}
+                disabled={purging}
+                className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold bg-rose-950/70 hover:bg-rose-900 border border-rose-800/80 text-rose-200 rounded-lg transition-all disabled:opacity-50"
+              >
+                {purging ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                Clear All Dummy & Test Data
+              </button>
+
               <button
                 type="submit"
                 disabled={saving}

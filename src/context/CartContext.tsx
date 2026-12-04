@@ -71,7 +71,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     // Live Sync: Fetch real-time admin-managed prices from /api/templates
-    fetch('/api/templates')
+    fetch('/api/templates', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.data)) {

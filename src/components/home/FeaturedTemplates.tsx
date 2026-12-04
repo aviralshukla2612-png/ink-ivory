@@ -16,7 +16,7 @@ export const FeaturedTemplates: React.FC = () => {
 
   // Sync real-time admin-managed prices and templates from /api/templates
   useEffect(() => {
-    fetch('/api/templates')
+    fetch('/api/templates', { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.data)) {

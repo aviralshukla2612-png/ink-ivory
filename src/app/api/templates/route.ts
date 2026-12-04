@@ -6,10 +6,17 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const templates = await getPublicTemplates();
-    return NextResponse.json({
-      success: true,
-      data: templates,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        data: templates,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+        },
+      }
+    );
   } catch (err: any) {
     console.error("GET /api/templates error:", err);
     return NextResponse.json(

@@ -174,7 +174,11 @@ export async function GET(request: NextRequest) {
       const tOrders = paidOrders.filter((o: any) => o.templateId === t.id);
       const tPubs = publications.filter((p: any) => p.templateId === t.id);
       const gross = tOrders.reduce((sum: number, o: any) => sum + (o.amount || 0), 0) / 100;
-      const pricePaise = prices.find((p: any) => p.templateId === t.id)?.amount || 29900;
+      const activePrice = prices.find((p: any) => p.templateId === t.id && p.isActive);
+      const pricePaise =
+        typeof t.priceINR === "number"
+          ? Math.round(t.priceINR * 100)
+          : (activePrice && typeof activePrice.amount === "number" ? activePrice.amount : 29900);
       const price = Math.round(pricePaise / 100);
       const conv = tDrafts.length > 0 ? Math.round((tOrders.length / tDrafts.length) * 1000) / 10 : 0;
 

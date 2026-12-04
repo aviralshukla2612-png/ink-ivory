@@ -567,17 +567,22 @@ function getDefaultData(): DBStore {
 
 class StoreService {
   private data: DBStore | null = null;
+  private lastLoadedMtimeMs: number = 0;
 
   private init() {
-    if (this.data) return;
     try {
       const dir = path.dirname(STORE_PATH);
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
       if (fs.existsSync(STORE_PATH)) {
+        const stat = fs.statSync(STORE_PATH);
+        if (this.data && stat.mtimeMs === this.lastLoadedMtimeMs) {
+          return;
+        }
         const raw = fs.readFileSync(STORE_PATH, "utf-8");
         this.data = JSON.parse(raw);
+        this.lastLoadedMtimeMs = stat.mtimeMs;
         if (!this.data!.categories || this.data!.categories.length === 0) {
           this.data!.categories = getDefaultCategories();
         }
@@ -590,14 +595,32 @@ class StoreService {
         if (!this.data!.settings) this.data!.settings = getDefaultSettings();
         if (!this.data!.webhookEvents) this.data!.webhookEvents = [];
         if (!this.data!.publicationJobs) this.data!.publicationJobs = [];
+        if (!this.data!.prices) this.data!.prices = [];
+        // Ensure every core template has a backing price record without overriding admin edits
+        for (const tpl of this.data!.templates || []) {
+          const hasPrice = this.data!.prices.some((p) => p.templateId === tpl.id && p.isActive);
+          if (!hasPrice) {
+            const amountPaise = typeof tpl.priceINR === "number" ? Math.round(tpl.priceINR * 100) : 29900;
+            this.data!.prices.push({
+              id: `prc_${tpl.id.replace(/[^a-z0-9]/gi, "").slice(-10)}`,
+              templateId: tpl.id,
+              currency: "INR",
+              amount: amountPaise,
+              promotionalPrice: amountPaise,
+              originalPrice: Math.round((tpl.originalPriceINR || 999) * 100),
+              discountPercent: 70,
+              isActive: true,
+            });
+          }
+        }
       } else {
-
+        if (this.data) return;
         this.data = getDefaultData();
         this.save();
       }
     } catch (e) {
       console.error("Store init error, falling back to defaults:", e);
-      this.data = getDefaultData();
+      if (!this.data) this.data = getDefaultData();
     }
   }
 
@@ -607,6 +630,9 @@ class StoreService {
       const dir = path.dirname(STORE_PATH);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(STORE_PATH, JSON.stringify(this.data, null, 2), "utf-8");
+      if (fs.existsSync(STORE_PATH)) {
+        this.lastLoadedMtimeMs = fs.statSync(STORE_PATH).mtimeMs;
+      }
     } catch (e) {
       console.error("Failed to write store to disk:", e);
     }
@@ -781,21 +807,36 @@ class StoreService {
 
   async updateTemplatePrice(templateId: string, amount: number, promo?: number): Promise<TemplatePriceRecord> {
     this.init();
-    let price = this.data!.prices.find((p) => p.templateId === templateId);
+    const matchedTemplate = this.data!.templates.find(
+      (t) => t.id === templateId || t.slug === templateId
+    );
+    const canonicalId = matchedTemplate?.id || templateId;
+
+    let price = this.data!.prices.find(
+      (p) => p.templateId === canonicalId || (matchedTemplate && p.templateId === matchedTemplate.slug)
+    );
     if (price) {
+      price.templateId = canonicalId;
       price.amount = amount;
-      price.promotionalPrice = promo;
+      price.promotionalPrice = promo ?? amount;
+      price.isActive = true;
     } else {
       price = {
         id: "prc_" + crypto.randomUUID().slice(0, 8),
-        templateId,
+        templateId: canonicalId,
         currency: "INR",
         amount,
-        promotionalPrice: promo,
+        promotionalPrice: promo ?? amount,
         isActive: true,
       };
       this.data!.prices.push(price);
     }
+
+    if (matchedTemplate) {
+      matchedTemplate.priceINR = Math.round(amount / 100);
+      matchedTemplate.updatedAt = new Date().toISOString();
+    }
+
     this.save();
     return price;
   }
@@ -862,8 +903,8 @@ class StoreService {
         valA = a.title.toLowerCase();
         valB = b.title.toLowerCase();
       } else if (sortBy === "price") {
-        const prA = this.data!.prices.find((p) => p.templateId === a.id)?.amount || 29900;
-        const prB = this.data!.prices.find((p) => p.templateId === b.id)?.amount || 29900;
+        const prA = typeof a.priceINR === "number" ? a.priceINR * 100 : (this.data!.prices.find((p) => p.templateId === a.id)?.amount ?? 29900);
+        const prB = typeof b.priceINR === "number" ? b.priceINR * 100 : (this.data!.prices.find((p) => p.templateId === b.id)?.amount ?? 29900);
         valA = prA;
         valB = prB;
       }
@@ -883,7 +924,7 @@ class StoreService {
     const items = paginated.map((t) => {
       const directTpl = templatesData.find((dt) => dt.id === t.id || dt.slug === t.slug || dt.slug === t.id);
       const priceRec = this.data!.prices.find((p) => p.templateId === t.id && p.isActive);
-      const priceINR = t.priceINR !== undefined ? t.priceINR : (priceRec ? Math.round(priceRec.amount / 100) : (directTpl?.price || 299));
+      const priceINR = typeof t.priceINR === "number" ? t.priceINR : (priceRec && typeof priceRec.amount === "number" ? Math.round(priceRec.amount / 100) : (directTpl?.price ?? 299));
       const originalPriceINR = t.originalPriceINR || directTpl?.originalPrice || 999;
       const draftsCount = this.data!.drafts.filter((d) => d.templateId === t.id || d.templateId === t.slug).length;
       const publicationsCount = this.data!.publications.filter((p) => p.templateId === t.id || p.templateId === t.slug).length;
@@ -949,7 +990,7 @@ class StoreService {
       updatedAt: now,
     };
 
-    const amountPaise = Math.round((params.priceINR || 299) * 100);
+    const amountPaise = Math.round((params.priceINR ?? 299) * 100);
     const promoPaise = params.promotionalPriceINR ? Math.round(params.promotionalPriceINR * 100) : undefined;
 
     const price: TemplatePriceRecord = {
@@ -2131,83 +2172,7 @@ class StoreService {
       });
     }
 
-    // 3. Match against existing published drafts or orders
-    if (!invitation) {
-      const matchedDraft = this.data!.drafts.find((d) => {
-        const namesSlug = (d.fields?.names || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
-        const titleSlug = (d.title || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "");
-        return (
-          namesSlug === cleanSlug ||
-          titleSlug === cleanSlug ||
-          namesSlug.includes(cleanSlug) ||
-          cleanSlug.includes(namesSlug)
-        );
-      });
-
-      if (matchedDraft) {
-        try {
-          const published = await this.publishDraft({
-            draftId: matchedDraft.id,
-            requestedSlug: cleanSlug,
-          });
-          invitation = published.invitation;
-        } catch (e) {
-          console.error("Auto-publish matched draft error:", e);
-        }
-      }
-    }
-
-    // 4. Guaranteed Fallback: Auto-provision a royal invitation if slug is accessed (e.g. "aarav-riya")
-    if (!invitation && cleanSlug.length >= 2) {
-      try {
-        const words = cleanSlug
-          .split("-")
-          .filter(Boolean)
-          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(" & ");
-
-        const primaryTpl =
-          this.data!.templates.find((t) => t.id === "tpl-wedding-navy-01") ||
-          this.data!.templates[0] ||
-          {
-            id: "tpl-wedding-navy-01",
-            slug: "the-royal-navy-wedding",
-            title: "Aarav & Riya — The Royal Navy Wedding",
-          };
-
-        const autoDraft = await this.saveDraft({
-          guestToken: "gst_auto_published",
-          templateId: primaryTpl.id,
-          title: `${words || "Our Wedding"} — Bespoke Event Page`,
-          fields: {
-            ...primaryTpl.defaultFields,
-            names: words || "Aarav & Riya",
-            headline: "The Wedding Celebration Of",
-            date: "Friday, 18 December 2026",
-            time: "5:00 PM Onwards",
-            venue: "The Heritage Palace & Gardens",
-            city: "Jaipur, Rajasthan",
-          },
-          design: primaryTpl.designConfig || {},
-          status: "READY_TO_PUBLISH",
-        });
-
-        const published = await this.publishDraft({
-          draftId: autoDraft.id,
-          requestedSlug: cleanSlug,
-        });
-        invitation = published.invitation;
-      } catch (provisionErr) {
-        console.error("Auto-provision invitation fallback error:", provisionErr);
-      }
-    }
-
+    // 3. Only return verified public invitations (do not auto-publish unpaid drafts or invent dummy invites)
     if (!invitation) return null;
 
     // Get latest publication for this invitation
@@ -2352,6 +2317,14 @@ class StoreService {
    */
   async clearAllDummyData(): Promise<{ success: boolean; clearedCounts: Record<string, number> }> {
     this.init();
+    const validTemplateIds = new Set(
+      (this.data!.templates || [])
+        .filter((t) => !t.id.startsWith("tpl-cm-palace-") && !t.id.startsWith("tpl-test-palace-"))
+        .map((t) => t.id)
+    );
+    const removedTemplatesCount = (this.data!.templates?.length || 0) - validTemplateIds.size;
+    const removedPricesCount = (this.data!.prices || []).filter((p) => !validTemplateIds.has(p.templateId)).length;
+
     const counts = {
       drafts: this.data!.drafts?.length || 0,
       orders: this.data!.orders?.length || 0,
@@ -2360,9 +2333,17 @@ class StoreService {
       publications: this.data!.publications?.length || 0,
       supportTickets: this.data!.supportTickets?.length || 0,
       auditLogs: this.data!.auditLogs?.length || 0,
+      webhookEvents: this.data!.webhookEvents?.length || 0,
+      recoveryLocks: this.data!.recoveryLocks?.length || 0,
+      testTemplates: removedTemplatesCount,
+      orphanedPrices: removedPricesCount,
     };
 
-    this.data!.users = (this.data!.users || []).filter((u) => u.role === "ADMIN" || u.id === "usr_admin_default");
+    this.data!.users = (this.data!.users || []).filter(
+      (u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN" || u.id === "usr_admin_default"
+    );
+    this.data!.templates = (this.data!.templates || []).filter((t) => validTemplateIds.has(t.id));
+    this.data!.prices = (this.data!.prices || []).filter((p) => validTemplateIds.has(p.templateId));
     this.data!.drafts = [];
     this.data!.orders = [];
     this.data!.payments = [];
@@ -2370,6 +2351,9 @@ class StoreService {
     this.data!.publications = [];
     this.data!.supportTickets = [];
     this.data!.auditLogs = [];
+    this.data!.webhookEvents = [];
+    this.data!.publicationJobs = [];
+    this.data!.recoveryLocks = [];
 
     // Reset coupon usage counts
     (this.data!.coupons || []).forEach((c) => {
@@ -2418,7 +2402,7 @@ class StoreService {
         o.notes?.contact ||
         d?.fields?.phone ||
         d?.fields?.contact ||
-        (o.guestToken?.startsWith('gst_61a21') ? '+91 73831 98428' : null);
+        null;
 
       const customerName =
         o.customerName ||
@@ -2677,7 +2661,7 @@ class StoreService {
     priority?: string;
   }): Promise<{ items: SupportTicketRecord[]; total: number; page: number; limit: number; totalPages: number }> {
     this.init();
-    if (!this.data!.supportTickets) this.data!.supportTickets = this.getDefaultSupportTickets();
+    if (!this.data!.supportTickets) this.data!.supportTickets = [];
 
     let items = [...this.data!.supportTickets];
 
@@ -2710,7 +2694,7 @@ class StoreService {
 
   async getSupportTicket(ticketId: string): Promise<SupportTicketRecord | null> {
     this.init();
-    if (!this.data!.supportTickets) this.data!.supportTickets = this.getDefaultSupportTickets();
+    if (!this.data!.supportTickets) this.data!.supportTickets = [];
     return this.data!.supportTickets.find((t) => t.id === ticketId || t.ticketNumber === ticketId) || null;
   }
 
@@ -2721,7 +2705,7 @@ class StoreService {
     priority?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   }): Promise<SupportTicketRecord> {
     this.init();
-    if (!this.data!.supportTickets) this.data!.supportTickets = this.getDefaultSupportTickets();
+    if (!this.data!.supportTickets) this.data!.supportTickets = [];
 
     const now = new Date().toISOString();
     const ticketId = `tkt_${crypto.randomUUID().slice(0, 8)}`;
@@ -2759,7 +2743,7 @@ class StoreService {
     senderName: string;
   }): Promise<SupportTicketRecord> {
     this.init();
-    if (!this.data!.supportTickets) this.data!.supportTickets = this.getDefaultSupportTickets();
+    if (!this.data!.supportTickets) this.data!.supportTickets = [];
     const ticket = this.data!.supportTickets.find((t) => t.id === ticketId || t.ticketNumber === ticketId);
     if (!ticket) throw new Error(`Ticket "${ticketId}" not found.`);
 
@@ -2784,7 +2768,7 @@ class StoreService {
 
   async updateSupportTicket(ticketId: string, updates: Partial<SupportTicketRecord>): Promise<SupportTicketRecord> {
     this.init();
-    if (!this.data!.supportTickets) this.data!.supportTickets = this.getDefaultSupportTickets();
+    if (!this.data!.supportTickets) this.data!.supportTickets = [];
     const ticket = this.data!.supportTickets.find((t) => t.id === ticketId || t.ticketNumber === ticketId);
     if (!ticket) throw new Error(`Ticket "${ticketId}" not found.`);
 

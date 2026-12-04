@@ -269,7 +269,7 @@ export default function CustomizePage() {
   const [templatePrice, setTemplatePrice] = useState<number>(baseTemplate.price);
 
   useEffect(() => {
-    fetch(`/api/templates/${encodeURIComponent(templateId)}`)
+    fetch(`/api/templates/${encodeURIComponent(templateId)}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
