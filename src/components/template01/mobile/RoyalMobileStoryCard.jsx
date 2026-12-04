@@ -277,8 +277,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   color: #ffe2b0;
   text-shadow: 0 2px 12px rgba(0,0,0,.86), 0 1px 3px rgba(0,0,0,.95);
 }
-.rms-copy [contenteditable=true] { outline: 1px dashed var(--rms-gold); cursor: text; }
-
 .rms-bell { animation: rmsRing 3s ease-in-out infinite; }
 @keyframes rmsRing { 50% { transform: rotate(9deg); } }
 
@@ -312,7 +310,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 #rms-bars b i { display: block; height: 100%; width: 0; background: #fff; }
 #rms-bars b.done i { width: 100%; }
 #rms-bars b.on i { animation: rmsFill var(--d) linear forwards; }
-.rms-paused #rms-bars b.on i { animation-play-state: paused; }
 @keyframes rmsFill { to { width: 100%; } }
 
 .rms-btn {
@@ -471,11 +468,7 @@ export const RoyalMobileStoryCard = ({
   const [prevScene, setPrevScene] = useState(null);
   const [transitionDir, setTransitionDir] = useState(1);
   const [flipKey, setFlipKey] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const [customOverrides, setCustomOverrides] = useState({});
-  const [customImages, setCustomImages] = useState({});
   const [countdown, setCountdown] = useState({ d: '0', h: '00', m: '00', s: '00' });
-  const fileInputRef = useRef(null);
   const timerRef = useRef(null);
 
   const [groom, bride] = useMemo(
@@ -681,7 +674,6 @@ export const RoyalMobileStoryCard = ({
 
   const navigateToScene = (targetIdx, fromUser = false) => {
     clearTimeout(timerRef.current);
-    setEditing(false);
     if (fromUser) pendingUserSyncRef.current = true;
     if (targetIdx >= scenes.length) {
       targetIdx = -1;
@@ -713,10 +705,10 @@ export const RoyalMobileStoryCard = ({
     }
   }, [isStudio, sceneIdx, scenes]);
 
-  // Auto-advance stories (except Cover -1 and Closing scene end: true, or while editing)
+  // Auto-advance stories (except Cover -1 and Closing scene end: true)
   useEffect(() => {
     clearTimeout(timerRef.current);
-    if (sceneIdx < 0 || editing) return;
+    if (sceneIdx < 0) return;
     const sc = scenes[sceneIdx];
     if (!sc || sc.end) return;
     timerRef.current = setTimeout(() => {
@@ -724,7 +716,7 @@ export const RoyalMobileStoryCard = ({
     }, sc.dur || 6000);
     return () => clearTimeout(timerRef.current);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sceneIdx, editing, scenes.length]);
+  }, [sceneIdx, scenes.length]);
 
   // Clear previous outgoing page after 3D flip completes
   useEffect(() => {
@@ -736,7 +728,7 @@ export const RoyalMobileStoryCard = ({
   // Keyboard & LiveDemoModal header arrow navigation (prevSlide / nextSlide)
   useEffect(() => {
     const handleKey = (e) => {
-      if (editing || sceneIdx < 0) return;
+      if (sceneIdx < 0) return;
       if (e.key === 'ArrowRight') navigateToScene(sceneIdx + 1, true);
       if (e.key === 'ArrowLeft') navigateToScene(sceneIdx <= 0 ? -1 : sceneIdx - 1, true);
     };
@@ -784,33 +776,12 @@ export const RoyalMobileStoryCard = ({
       window.removeEventListener('message', handleMsg);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sceneIdx, editing, scenes.length]);
-
-  const handleUploadPicture = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const k = Math.min(1, 1080 / img.width);
-        const cv = document.createElement('canvas');
-        cv.width = img.width * k;
-        cv.height = img.height * k;
-        cv.getContext('2d')?.drawImage(img, 0, 0, cv.width, cv.height);
-        const dataUrl = cv.toDataURL('image/jpeg', 0.85);
-        setCustomImages((prev) => ({ ...prev, [sceneIdx]: dataUrl }));
-      };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
+  }, [sceneIdx, scenes.length]);
 
   const renderSceneContent = (idx, isOutgoing = false) => {
     if (idx === -1) {
-      const coverSrc = customImages[-1] || SCENE_IMAGES.cover;
-      const customCoverSway = !customImages[-1];
+      const coverSrc = SCENE_IMAGES.cover;
+      const customCoverSway = true;
       return (
         <div
           key={`cover-${isOutgoing ? 'out' : flipKey}`}
@@ -902,7 +873,7 @@ export const RoyalMobileStoryCard = ({
     const sc = scenes[idx];
     if (!sc) return null;
     const isNight = sc.type !== 'frame' && sc.tx !== 'dark';
-    const imgUrl = customImages[idx] || sc.img;
+    const imgUrl = sc.img;
 
     return (
       <div
@@ -929,7 +900,7 @@ export const RoyalMobileStoryCard = ({
               />
             ))}
           </>
-        ) : sc.sway && !customImages[idx] ? (
+        ) : sc.sway ? (
           <>
             <div className="rms-kbw" style={{ transformOrigin: sc.pos || '50% 50%' }}>
               <div className="rms-bgimg rms-nokb" style={{ backgroundImage: `url('${imgUrl}')` }} />
@@ -967,7 +938,6 @@ export const RoyalMobileStoryCard = ({
         >
           {sc.lines.map((lineItem, lineIdx) => {
             const key = `${idx}-${lineIdx}`;
-            const displayTxt = customOverrides[key] ?? lineItem.t;
             return (
               <div
                 key={key}
@@ -976,14 +946,8 @@ export const RoyalMobileStoryCard = ({
                   fontSize: lineItem.s || undefined,
                   animationDelay: `${0.12 + lineIdx * 0.22}s`,
                 }}
-                contentEditable={!isOutgoing && editing}
-                suppressContentEditableWarning
-                onBlur={(e) => {
-                  const val = e.currentTarget.textContent || '';
-                  setCustomOverrides((prev) => ({ ...prev, [key]: val }));
-                }}
               >
-                {displayTxt}
+                {lineItem.t}
               </div>
             );
           })}
@@ -1030,8 +994,8 @@ export const RoyalMobileStoryCard = ({
   };
 
   const handleStageClick = (e) => {
-    if (editing || sceneIdx < 0) return;
-    if (e.target.closest('button, a, [contenteditable="true"]')) return;
+    if (sceneIdx < 0) return;
+    if (e.target.closest('button, a')) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const tapX = e.clientX - rect.left;
     if (tapX < rect.width / 3) {
@@ -1047,7 +1011,7 @@ export const RoyalMobileStoryCard = ({
 
       <div
         id="rms-stage"
-        className={[editing ? 'rms-paused' : '', isStudio ? 'rms-studio' : ''].filter(Boolean).join(' ')}
+        className={isStudio ? 'rms-studio' : ''}
         onClick={handleStageClick}
       >
         {/* Top story progress bars */}
@@ -1080,25 +1044,6 @@ export const RoyalMobileStoryCard = ({
               {isMuted ? '🔇' : '🔊'}
             </button>
           )}
-          {!isStudio && sceneIdx >= 0 && (
-            <button
-              type="button"
-              title="Edit text"
-              onClick={() => setEditing((v) => !v)}
-              style={editing ? { background: 'rgba(217,164,65,0.85)', color: '#241404' } : undefined}
-            >
-              ✎
-            </button>
-          )}
-          {!isStudio && (
-            <button
-              type="button"
-              title="Change background picture"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              🖼
-            </button>
-          )}
           {sceneIdx >= 0 && (
             <button
               type="button"
@@ -1109,14 +1054,6 @@ export const RoyalMobileStoryCard = ({
             </button>
           )}
         </div>
-
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*"
-          style={{ display: 'none' }}
-          onChange={handleUploadPicture}
-        />
 
         {/* Current active scene + optional outgoing page for 3D page flip */}
         {renderSceneContent(sceneIdx, false)}

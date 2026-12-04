@@ -543,8 +543,8 @@ export default function UdaipurMobileStoryCard({
   const [cardIdx, setCardIdx] = useState(0);
   const [cardAnim, setCardAnim] = useState('');
   const [busy, setBusy] = useState(false);
-  const [coverSrc, setCoverSrc] = useState(DEFAULT_IMAGES.cover);
-  const [gardenSrc, setGardenSrc] = useState(DEFAULT_IMAGES.garden);
+  const coverSrc = DEFAULT_IMAGES.cover;
+  const gardenSrc = DEFAULT_IMAGES.garden;
   const [countdown, setCountdown] = useState({ d: '00', h: '00', m: '00', s: '00' });
 
   const introTimerRef = useRef(null);
@@ -772,34 +772,6 @@ export default function UdaipurMobileStoryCard({
       document.removeEventListener('keydown', onKey);
     };
   });
-
-  const handleImagePick = (e) => {
-    e.stopPropagation();
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'image/*';
-    input.onchange = () => {
-      const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const k = Math.min(1, 1080 / img.width);
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * k;
-          canvas.height = img.height * k;
-          canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-          if (scene === 'cover') setCoverSrc(dataUrl);
-          else setGardenSrc(dataUrl);
-        };
-        img.src = String(reader.result || '');
-      };
-      reader.readAsDataURL(file);
-    };
-    input.click();
-  };
 
   const resetToCover = (e) => {
     e.stopPropagation();
@@ -1138,7 +1110,7 @@ export default function UdaipurMobileStoryCard({
           </div>
         )}
 
-        {/* Top-Right Tools (Sound Toggle, Picture Swapper, Return to Cover) */}
+        {/* Top-Right Tools (Sound Toggle, Return to Cover) */}
         <div className="ums-tools">
           <button
             type="button"
@@ -1150,14 +1122,6 @@ export default function UdaipurMobileStoryCard({
             }}
           >
             {isMuted ? '🔇' : '🔊'}
-          </button>
-          <button
-            type="button"
-            title="Change picture"
-            aria-label="Change background image"
-            onClick={handleImagePick}
-          >
-            🖼
           </button>
           {scene !== 'cover' && (
             <button
