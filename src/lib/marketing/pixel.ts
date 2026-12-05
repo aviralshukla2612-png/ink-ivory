@@ -28,6 +28,7 @@ export interface TrackFunnelOptions {
   value?: number;
   currency?: string;
   orderId?: string;
+  skipBrowserPixel?: boolean;
   sendServerCapi?: boolean;
 }
 
@@ -36,6 +37,8 @@ declare global {
     fbq?: (...args: any[]) => void;
     _fbq?: any;
     __yamFbqInited?: string;
+    __yamInitialPvPath?: string;
+    __yamInitialPvEventId?: string;
     gtag?: (...args: any[]) => void;
     dataLayer?: any[];
     __yamMarketingConfig?: {
@@ -178,7 +181,7 @@ export function trackFunnelEvent(opts: TrackFunnelOptions): string {
   if (opts.orderId) metaParams.order_id = opts.orderId;
 
   try {
-    if (cfg?.pixelEnabled && cfg?.pixelId && typeof window.fbq === 'function') {
+    if (!opts.skipBrowserPixel && cfg?.pixelEnabled && cfg?.pixelId && typeof window.fbq === 'function') {
       const method = STANDARD_META_EVENTS.has(opts.eventName) ? 'track' : 'trackCustom';
       window.fbq(method, opts.eventName, opts.eventName === 'PageView' ? undefined : metaParams, {
         eventID: eventId,

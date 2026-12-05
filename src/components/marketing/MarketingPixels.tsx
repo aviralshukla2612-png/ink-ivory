@@ -80,6 +80,24 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
     syncWindowConfig();
     if (lastTrackedPathRef.current === pathname) return;
     lastTrackedPathRef.current = pathname;
+
+    if (
+      typeof window !== 'undefined' &&
+      window.__yamInitialPvPath === pathname &&
+      window.__yamInitialPvEventId
+    ) {
+      const initialEventId = window.__yamInitialPvEventId;
+      delete window.__yamInitialPvPath;
+      delete window.__yamInitialPvEventId;
+      trackFunnelEvent({
+        eventName: 'PageView',
+        eventId: initialEventId,
+        skipBrowserPixel: true,
+        sendServerCapi: true,
+      });
+      return;
+    }
+
     trackFunnelEvent({
       eventName: 'PageView',
       sendServerCapi: true,
@@ -107,10 +125,15 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
   }
 
   const encodedPixelLiteral = activePixelId ? JSON.stringify(activePixelId) : '""';
+  const renderedInHead = Boolean(
+    initialConfig?.pixelEnabled &&
+      /^\d{5,30}$/.test(initialConfig?.pixelId || '') &&
+      initialConfig?.pixelId === activePixelId
+  );
 
   return (
     <>
-      {activePixelId ? (
+      {activePixelId && !renderedInHead ? (
         <>
           <Script
             id="yam-meta-pixel"

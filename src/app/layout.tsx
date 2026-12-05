@@ -77,9 +77,41 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   const mkt = getPublicMarketingConfig();
+  const safeHeadPixelId =
+    mkt.pixelEnabled && /^\d{5,30}$/.test(mkt.pixelId) ? mkt.pixelId : '';
+  const headPixelLiteral = safeHeadPixelId ? JSON.stringify(safeHeadPixelId) : '';
+
   return (
     <html lang="en">
       <head>
+        {safeHeadPixelId ? (
+          <>
+            {/* Meta Pixel Code */}
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+if(window.__yamFbqInited!==${headPixelLiteral}&&!/^\\/(admin|embed|invite|template-|valentine|birthday|date-planner|preview)(\\/|$)/.test(window.location.pathname)){window.__yamFbqInited=${headPixelLiteral};window.__yamInitialPvPath=window.location.pathname;window.__yamInitialPvEventId='yam_pageview_'+Date.now()+'_'+Math.random().toString(36).slice(2,10);fbq('init',${headPixelLiteral});fbq('track','PageView',undefined,{eventID:window.__yamInitialPvEventId});}`,
+              }}
+            />
+            <noscript>
+              <img
+                height="1"
+                width="1"
+                style={{ display: 'none' }}
+                src={`https://www.facebook.com/tr?id=${encodeURIComponent(safeHeadPixelId)}&ev=PageView&noscript=1`}
+                alt=""
+              />
+            </noscript>
+            {/* End Meta Pixel Code */}
+          </>
+        ) : null}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -103,24 +135,6 @@ export default function RootLayout({
           type="image/webp"
           fetchPriority="high"
         />
-
-        <script>
-          !function(f,b,e,v,n,t,s)
-          {if(f.fbq)return;n=f.fbq=function(){n.callMethod ?
-            n.callMethod.apply(n, arguments) : n.queue.push(arguments)};
-          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-          n.queue=[];t=b.createElement(e);t.async=!0;
-          t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-          'https://connect.facebook.net/en_US/fbevents.js');
-          fbq('init', '1877325433453617');
-          fbq('track', 'PageView');
-        </script>
-        <noscript><img height="1" width="1" style="display:none"
-          src="https://www.facebook.com/tr?id=1877325433453617&ev=PageView&noscript=1"
-        /></noscript>
-
-
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
