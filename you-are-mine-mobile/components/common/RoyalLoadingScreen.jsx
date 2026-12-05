@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
+  Image,
   StyleSheet,
   Animated,
   Dimensions,
@@ -9,7 +10,6 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
 import { Sparkles } from 'lucide-react-native';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -204,8 +204,7 @@ export function RoyalLoadingScreen({
           <Image
             source={require('../../assets/logo.png')}
             style={styles.logoBanner}
-            contentFit="contain"
-            priority="high"
+            resizeMode="contain"
           />
         </View>
 
@@ -250,9 +249,7 @@ export function RoyalLoadingScreen({
             <Image
               source={activeSlide.image}
               style={styles.cardArtwork}
-              contentFit="cover"
-              priority="high"
-              transition={150}
+              resizeMode="cover"
             />
           </Animated.View>
 

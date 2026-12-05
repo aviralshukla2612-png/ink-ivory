@@ -1,31 +1,15 @@
-import { requireOptionalNativeModule } from 'expo-modules-core';
 import { apiClient } from './api';
 import { Config } from '../constants/config';
 import { ALL_SONGS } from '../constants/songs.data';
 
-// Safe lazy loading of expo-av to prevent top-level module crash when ExponentAV is absent in client
+// Legacy expo-av is incompatible with Expo SDK 58 / React Native 0.88 Bridgeless on Android
+// and is excluded from native autolinking to prevent startup crashes. Audio previews gracefully no-op.
 let cachedAudio = null;
 let hasCheckedAudio = false;
 
 function getAudio() {
-  if (hasCheckedAudio) return cachedAudio;
-  hasCheckedAudio = true;
-
-  try {
-    const hasNativeAV = typeof requireOptionalNativeModule === 'function'
-      ? requireOptionalNativeModule('ExponentAV')
-      : (globalThis.expo?.modules?.ExponentAV || null);
-
-    if (!hasNativeAV) {
-      console.warn('[MusicService] ExponentAV native audio module not available in this environment. Audio playback gracefully disabled.');
-      cachedAudio = null;
-      return null;
-    }
-
-    const expoAv = require('expo-av');
-    cachedAudio = expoAv?.Audio || null;
-  } catch (err) {
-    console.warn('[MusicService] ExponentAV native audio module not available in this environment:', err?.message);
+  if (!hasCheckedAudio) {
+    hasCheckedAudio = true;
     cachedAudio = null;
   }
   return cachedAudio;
