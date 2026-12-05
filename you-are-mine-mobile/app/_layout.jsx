@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -8,7 +8,6 @@ import { useFonts } from 'expo-font';
 import { Colors } from '../constants/colors';
 import { useAuthStore } from '../store/auth.store';
 import { useCartStore } from '../store/cart.store';
-import { RoyalLoadingScreen } from '../components/common/RoyalLoadingScreen';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -20,13 +19,11 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
-  const [appReady, setAppReady] = useState(Platform.OS === 'web');
-  const [preloaderDone, setPreloaderDone] = useState(Platform.OS === 'web');
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const loadCart = useCartStore((state) => state.loadCart);
 
-  // Bundle and register all approved fonts locally
-  const [fontsLoaded] = useFonts({
+  // Bundle and register all approved fonts locally (non-blocking)
+  const [fontsLoaded, fontError] = useFonts({
     'GreatVibes': require('../assets/fonts/GreatVibes-Regular.ttf'),
     'Baloo2-Medium': require('../assets/fonts/Baloo2-Medium.ttf'),
     'Baloo2-SemiBold': require('../assets/fonts/Baloo2-SemiBold.ttf'),
@@ -45,10 +42,10 @@ export default function RootLayout() {
   }, [initializeAuth, loadCart]);
 
   useEffect(() => {
-    if (preloaderDone && (fontsLoaded || Platform.OS === 'web')) {
-      setAppReady(true);
+    if (fontError) {
+      console.warn('[RootLayout] Font registration warning:', fontError?.message || fontError);
     }
-  }, [preloaderDone, fontsLoaded]);
+  }, [fontError]);
 
   return (
     <SafeAreaProvider>
@@ -77,19 +74,6 @@ export default function RootLayout() {
               <Stack.Screen name="checkout/pending" options={{ headerShown: false }} />
               <Stack.Screen name="checkout/processing" options={{ headerShown: false }} />
             </Stack>
-
-            {/* Zarvion-Style Royal Preloader (0 → 100 Counting Screen) */}
-            {!appReady && Platform.OS !== 'web' && (
-              <View style={StyleSheet.absoluteFillObject}>
-                <RoyalLoadingScreen
-                  fullScreen={true}
-                  title="YOU ARE MINE"
-                  subtitle="DIGITAL INVITATIONS"
-                  message="Let's celebrate today and craft your bespoke royal invitation"
-                  onFinished={() => setPreloaderDone(true)}
-                />
-              </View>
-            )}
           </View>
         </View>
       </QueryClientProvider>

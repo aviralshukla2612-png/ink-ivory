@@ -8,11 +8,19 @@ export const useFavoritesStore = create((set, get) => ({
   isLoaded: false,
 
   /**
-   * Hydrates favorites from SecureStore on launch.
+   * Hydrates favorites from AsyncStorage (with one-time SecureStore migration) on launch.
    */
   loadFavorites: async () => {
     try {
-      const stored = await Storage.getItemAsync(FAVORITES_STORAGE_KEY);
+      let stored = await Storage.getUnencryptedItemAsync(FAVORITES_STORAGE_KEY);
+      if (!stored) {
+        const legacy = await Storage.getItemAsync(FAVORITES_STORAGE_KEY);
+        if (legacy) {
+          stored = legacy;
+          await Storage.setUnencryptedItemAsync(FAVORITES_STORAGE_KEY, legacy);
+          await Storage.deleteItemAsync(FAVORITES_STORAGE_KEY);
+        }
+      }
       if (stored) {
         const parsed = JSON.parse(stored);
         if (Array.isArray(parsed)) {
@@ -38,7 +46,7 @@ export const useFavoritesStore = create((set, get) => ({
 
     set({ favorites: updated });
     try {
-      await Storage.setItemAsync(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
+      await Storage.setUnencryptedItemAsync(FAVORITES_STORAGE_KEY, JSON.stringify(updated));
     } catch (e) {
       console.warn('Failed to persist favorites:', e);
     }

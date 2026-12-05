@@ -16,11 +16,11 @@ export function resolveStageBackdropKey(templateOrId) {
       : templateOrId?.id || templateOrId?.templateId || templateOrId?.slug || '';
   const id = String(rawId).toLowerCase();
 
-  if (id.includes('01') || id.includes('wedding-01') || id.includes('classic-01')) return 'template-01';
-  if (id.includes('02') || id.includes('royal-02') || id.includes('mehfil')) return 'template-02';
-  if (id.includes('03') || id.includes('nikah') || id.includes('emerald')) return 'template-03';
-  if (id.includes('04') || id.includes('paper-palace')) return 'template-04';
-  if (id.includes('05') || id.includes('golden-veil')) return 'template-05';
+  if (id.includes('01') || id.includes('wedding-01') || id.includes('classic-01') || id.includes('navy')) return 'template-01';
+  if (id.includes('02') || id.includes('royal-02') || id.includes('mehfil') || id.includes('lake') || id.includes('anniversary') || id.includes('golden-botanical')) return 'template-02';
+  if (id.includes('03') || id.includes('nikah') || id.includes('emerald') || id.includes('thirumanam') || id.includes('temple') || id.includes('garden-03')) return 'template-03';
+  if (id.includes('04') || id.includes('paper-palace') || id.includes('udaipur')) return 'template-04';
+  if (id.includes('05') || id.includes('golden-veil') || id.includes('south-indian') || id.includes('tanjore')) return 'template-05';
   if (id.includes('valentine')) return 'valentine';
   if (id.includes('birthday') || id.includes('bday')) return 'birthday';
   if (id.includes('date')) return 'date-planner';

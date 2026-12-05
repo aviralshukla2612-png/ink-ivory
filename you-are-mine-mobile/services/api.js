@@ -47,12 +47,24 @@ async function fetchServerSignedGuestToken() {
   return pendingGuestTokenPromise;
 }
 
+function isPublicReadRequest(config) {
+  const method = String(config?.method || 'get').toLowerCase();
+  const url = String(config?.url || '');
+  if (method !== 'get') return false;
+  return (
+    url.startsWith('/api/templates') ||
+    url.startsWith('/api/music') ||
+    url.startsWith('/api/app/config') ||
+    url.startsWith('/api/pricing/quote')
+  );
+}
+
 // Request Interceptor: Attach server-signed x-guest-token and x-platform headers
 apiClient.interceptors.request.use(
   async (config) => {
     try {
       let guestToken = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
-      if (!isSignedGuestToken(guestToken)) {
+      if (!isSignedGuestToken(guestToken) && !isPublicReadRequest(config)) {
         const fetched = await fetchServerSignedGuestToken();
         if (fetched) guestToken = fetched;
       }

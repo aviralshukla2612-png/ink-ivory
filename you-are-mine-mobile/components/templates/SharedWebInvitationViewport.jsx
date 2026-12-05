@@ -15,14 +15,115 @@ import { Config } from '../../constants/config';
 import { resolveStageBackdropKey, resolveWebsiteTemplateRoute } from '../../constants/stageBackdrop';
 import { MobileIntroOverlay } from '../preview/MobileIntroOverlay';
 
-import { TEMPLATE_01_BUNDLED_HTML } from './bundledTemplate01Html';
-import { TEMPLATE_02_BUNDLED_HTML } from './bundledTemplate02Html';
-import { TEMPLATE_03_BUNDLED_HTML } from './bundledTemplate03Html';
-import { TEMPLATE_04_BUNDLED_HTML } from './bundledTemplate04Html';
-import { TEMPLATE_05_BUNDLED_HTML } from './bundledTemplate05Html';
-import { TEMPLATE_VALENTINE_BUNDLED_HTML } from './bundledValentineHtml';
-import { TEMPLATE_BIRTHDAY_BUNDLED_HTML } from './bundledBirthdayHtml';
-import { TEMPLATE_DATE_PLANNER_BUNDLED_HTML } from './bundledDatePlannerHtml';
+function injectSharedOfflineFonts(html) {
+  if (!html || typeof html !== 'string') return '';
+  try {
+    const { SHARED_OFFLINE_FONTS_CSS } = require('./sharedOfflineFontsCss');
+    if (!SHARED_OFFLINE_FONTS_CSS) return html;
+    if (html.includes('</head>')) {
+      return html.replace('</head>', `<style>${SHARED_OFFLINE_FONTS_CSS}</style></head>`);
+    }
+    return `<style>${SHARED_OFFLINE_FONTS_CSS}</style>${html}`;
+  } catch {
+    return html;
+  }
+}
+
+function getTemplateMeta(rawId) {
+  if (rawId.includes('navy') || rawId === 'tpl-wedding-navy-01') {
+    return {
+      key: '01',
+      defaultTitle: 'Royal Navy Palace',
+      defaultNames: 'Aarav & Riya',
+      defaultPaletteBg: '#0F1E36',
+    };
+  }
+  if (rawId.includes('gold-02') || rawId.includes('lake') || rawId.includes('anniversary')) {
+    return {
+      key: '02',
+      defaultTitle: 'Lake Palace Heritage',
+      defaultNames: 'Arjun & Sia',
+      defaultPaletteBg: '#22332a',
+    };
+  }
+  if (rawId.includes('temple-03') || rawId.includes('thirumanam') || rawId.includes('garden-03')) {
+    return {
+      key: '03',
+      defaultTitle: 'Traditional Thirumanam',
+      defaultNames: 'Meera & Ashwin',
+      defaultPaletteBg: '#1a3329',
+    };
+  }
+  if (rawId.includes('south-indian-05') || rawId.includes('indian-05') || rawId.includes('tanjore')) {
+    return {
+      key: '05',
+      defaultTitle: 'Royal Tanjore Heritage',
+      defaultNames: 'Diya & Siddharth',
+      defaultPaletteBg: '#2a151b',
+    };
+  }
+  if (rawId.includes('valentine') || rawId === 'valentine') {
+    return {
+      key: 'valentine',
+      defaultTitle: 'Sealed Love Letter',
+      defaultNames: 'Aarav & Riya',
+      defaultPaletteBg: '#FFF4F0',
+    };
+  }
+  if (rawId.includes('birthday') || rawId === 'birthday') {
+    return {
+      key: 'birthday',
+      defaultTitle: 'Golden Birthday Surprise',
+      defaultNames: 'Ananya',
+      defaultPaletteBg: '#FFF3EE',
+    };
+  }
+  if (rawId.includes('date-planner') || rawId === 'date-planner') {
+    return {
+      key: 'date-planner',
+      defaultTitle: 'Our Perfect Date',
+      defaultNames: 'Riya & Aarav',
+      defaultPaletteBg: '#FFF4F0',
+    };
+  }
+  return {
+    key: '04',
+    defaultTitle: 'The Grand Udaipur Palace',
+    defaultNames: 'Tara & Kabir',
+    defaultPaletteBg: '#fffaf1',
+  };
+}
+
+function loadOfflineBundledHtml(metaKey) {
+  let rawHtml = '';
+  switch (metaKey) {
+    case '01':
+      rawHtml = require('./bundledTemplate01Html').TEMPLATE_01_BUNDLED_HTML;
+      break;
+    case '02':
+      rawHtml = require('./bundledTemplate02Html').TEMPLATE_02_BUNDLED_HTML;
+      break;
+    case '03':
+      rawHtml = require('./bundledTemplate03Html').TEMPLATE_03_BUNDLED_HTML;
+      break;
+    case '05':
+      rawHtml = require('./bundledTemplate05Html').TEMPLATE_05_BUNDLED_HTML;
+      break;
+    case 'valentine':
+      rawHtml = require('./bundledValentineHtml').TEMPLATE_VALENTINE_BUNDLED_HTML;
+      break;
+    case 'birthday':
+      rawHtml = require('./bundledBirthdayHtml').TEMPLATE_BIRTHDAY_BUNDLED_HTML;
+      break;
+    case 'date-planner':
+      rawHtml = require('./bundledDatePlannerHtml').TEMPLATE_DATE_PLANNER_BUNDLED_HTML;
+      break;
+    default:
+      rawHtml = require('./bundledTemplate04Html').TEMPLATE_04_BUNDLED_HTML;
+      break;
+  }
+  return injectSharedOfflineFonts(rawHtml);
+}
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -60,72 +161,11 @@ export function SharedWebInvitationViewport({
   const templateKey = useMemo(() => resolveStageBackdropKey(rawId), [rawId]);
   const websiteRoute = useMemo(() => resolveWebsiteTemplateRoute(rawId), [rawId]);
 
-  // Resolve template-specific bundled HTML
-  const { bundledHtml, defaultTitle, defaultNames, defaultPaletteBg } = useMemo(() => {
-    if (rawId.includes('navy') || rawId === 'tpl-wedding-navy-01') {
-      return {
-        bundledHtml: TEMPLATE_01_BUNDLED_HTML,
-        defaultTitle: 'Royal Navy Palace',
-        defaultNames: 'Aarav & Riya',
-        defaultPaletteBg: '#0F1E36', // Deep royal navy
-      };
-    }
-    if (rawId.includes('gold-02') || rawId.includes('lake') || rawId.includes('anniversary')) {
-      return {
-        bundledHtml: TEMPLATE_02_BUNDLED_HTML,
-        defaultTitle: 'Lake Palace Heritage',
-        defaultNames: 'Arjun & Sia',
-        defaultPaletteBg: '#22332a', // Deep forest emerald
-      };
-    }
-    if (rawId.includes('temple-03') || rawId.includes('thirumanam') || rawId.includes('garden-03')) {
-      return {
-        bundledHtml: TEMPLATE_03_BUNDLED_HTML,
-        defaultTitle: 'Traditional Thirumanam',
-        defaultNames: 'Meera & Ashwin',
-        defaultPaletteBg: '#1a3329', // Sacred emerald silk
-      };
-    }
-    if (rawId.includes('south-indian-05') || rawId.includes('indian-05') || rawId.includes('tanjore')) {
-      return {
-        bundledHtml: TEMPLATE_05_BUNDLED_HTML,
-        defaultTitle: 'Royal Tanjore Heritage',
-        defaultNames: 'Diya & Siddharth',
-        defaultPaletteBg: '#2a151b', // Raw silk maroon
-      };
-    }
-    if (rawId.includes('valentine') || rawId === 'valentine') {
-      return {
-        bundledHtml: TEMPLATE_VALENTINE_BUNDLED_HTML,
-        defaultTitle: 'Sealed Love Letter',
-        defaultNames: 'Aarav & Riya',
-        defaultPaletteBg: '#FFF4F0', // Soft romantic blush
-      };
-    }
-    if (rawId.includes('birthday') || rawId === 'birthday') {
-      return {
-        bundledHtml: TEMPLATE_BIRTHDAY_BUNDLED_HTML,
-        defaultTitle: 'Golden Birthday Surprise',
-        defaultNames: 'Ananya',
-        defaultPaletteBg: '#FFF3EE', // Warm birthday cream
-      };
-    }
-    if (rawId.includes('date-planner') || rawId === 'date-planner') {
-      return {
-        bundledHtml: TEMPLATE_DATE_PLANNER_BUNDLED_HTML,
-        defaultTitle: 'Our Perfect Date',
-        defaultNames: 'Riya & Aarav',
-        defaultPaletteBg: '#FFF4F0', // Romantic blush cream
-      };
-    }
-    // Default fallback to Template 04 (Udaipur Paper Palace)
-    return {
-      bundledHtml: TEMPLATE_04_BUNDLED_HTML,
-      defaultTitle: 'The Grand Udaipur Palace',
-      defaultNames: 'Tara & Kabir',
-      defaultPaletteBg: '#fffaf1', // Ivory paper palace
-    };
-  }, [rawId]);
+  // Resolve lightweight template metadata without evaluating offline HTML strings eagerly
+  const { key: offlineKey, defaultTitle, defaultNames, defaultPaletteBg } = useMemo(
+    () => getTemplateMeta(rawId),
+    [rawId]
+  );
 
   // Prepare custom invitation data payload
   const customPayload = useMemo(() => {
@@ -192,6 +232,12 @@ export function SharedWebInvitationViewport({
   useEffect(() => {
     setOfflineIntroDone(Boolean(isEditable));
   }, [rawId, isEditable]);
+
+  // Load heavy offline fallback HTML lazily only when online route is unavailable
+  const bundledHtml = useMemo(() => {
+    if (liveTemplateUrl && !useFallbackHtml) return '';
+    return loadOfflineBundledHtml(offlineKey);
+  }, [offlineKey, liveTemplateUrl, useFallbackHtml]);
 
   // Synchronize draft fields into WebView / Web iframe via window.postMessage
   const syncDraftToWeb = useCallback(() => {

@@ -491,47 +491,16 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   display: block;
 }
 
-#ugs-bars {
-  position: absolute;
-  top: 2.5cqw;
-  left: 3cqw;
-  right: 3cqw;
-  display: flex;
-  gap: 0.9cqw;
-  z-index: 20;
-}
-.ugs-root-studio #ugs-bars {
-  top: 28px;
-}
-#ugs-bars .ugs-b {
-  flex: 1;
-  height: 3.5px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.45);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-  cursor: pointer;
-}
-#ugs-bars .ugs-b i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: linear-gradient(90deg, #f3d280, var(--ugs-gd));
-}
-#ugs-bars .ugs-b.done i {
-  width: 100%;
-}
-
 #ugs-ic {
   position: absolute;
-  top: 5.8cqw;
+  top: 3cqw;
   right: 3cqw;
   display: flex;
   gap: 2.2cqw;
   z-index: 20;
 }
 .ugs-root-studio #ugs-ic {
-  top: 38px;
+  top: 28px;
 }
 #ugs-ic button {
   width: 9.2cqw;
@@ -926,7 +895,6 @@ export default function UdaipurGouacheMobileCard({
   const [gateHidden, setGateHidden] = useState(false);
   const [coverTextGo, setCoverTextGo] = useState(false);
   const [step, setStep] = useState(0);
-  const [progressPct, setProgressPct] = useState(0);
   const [paused, setPaused] = useState(false);
   const [burstPetals, setBurstPetals] = useState([]);
 
@@ -1150,7 +1118,6 @@ export default function UdaipurGouacheMobileCard({
       setScreen('story');
       setStep(targetIdx);
       elapsedRef.current = 0;
-      setProgressPct(0);
     },
     [storySteps.length, showInvite]
   );
@@ -1163,7 +1130,6 @@ export default function UdaipurGouacheMobileCard({
     setCoverTextGo(false);
     setStep(0);
     elapsedRef.current = 0;
-    setProgressPct(0);
     setScreen('gate');
   }, []);
 
@@ -1204,15 +1170,12 @@ export default function UdaipurGouacheMobileCard({
       elapsedRef.current += dt;
       const cur = storySteps[step];
       const dur = cur?.type === 'event' ? 6500 : 5500;
-      const pct = Math.min(100, (elapsedRef.current / dur) * 100);
-      setProgressPct(pct);
       if (elapsedRef.current >= dur) {
         if (step + 1 >= storySteps.length) {
           showInvite(false);
           return;
         }
         elapsedRef.current = 0;
-        setProgressPct(0);
         setStep((s) => s + 1);
       }
       rafId = requestAnimationFrame(tickStory);
@@ -1482,26 +1445,6 @@ export default function UdaipurGouacheMobileCard({
               }}
             />
           ))}
-
-          {/* Top Progress Bars */}
-          <div id="ugs-bars">
-            {storySteps.map((st, idx) => (
-              <div
-                key={st.id}
-                className={`ugs-b ${idx < step ? 'done' : ''}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goStoryStep(idx, true);
-                }}
-              >
-                <i
-                  style={{
-                    width: idx < step ? '100%' : idx === step ? `${progressPct}%` : '0%',
-                  }}
-                />
-              </div>
-            ))}
-          </div>
 
           {/* Top-right Sound / Pause / Close */}
           <div id="ugs-ic">

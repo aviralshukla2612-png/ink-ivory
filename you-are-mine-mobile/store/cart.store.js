@@ -18,7 +18,7 @@ function deduplicateItems(items) {
 
 async function persistCart(items) {
   try {
-    await Storage.setItemAsync(CART_STORAGE_KEY, JSON.stringify(items));
+    await Storage.setUnencryptedItemAsync(CART_STORAGE_KEY, JSON.stringify(items));
   } catch (e) {
     console.warn('Failed to persist cart:', e);
   }
@@ -30,7 +30,16 @@ export const useCartStore = create((set, get) => ({
 
   loadCart: async () => {
     try {
-      const stored = await Storage.getItemAsync(CART_STORAGE_KEY);
+      let stored = await Storage.getUnencryptedItemAsync(CART_STORAGE_KEY);
+      if (!stored) {
+        // One-time migration from legacy SecureStore key
+        const legacy = await Storage.getItemAsync(CART_STORAGE_KEY);
+        if (legacy) {
+          stored = legacy;
+          await Storage.setUnencryptedItemAsync(CART_STORAGE_KEY, legacy);
+          await Storage.deleteItemAsync(CART_STORAGE_KEY);
+        }
+      }
       if (stored) {
         const parsed = deduplicateItems(JSON.parse(stored));
         set({ items: parsed, isLoaded: true });

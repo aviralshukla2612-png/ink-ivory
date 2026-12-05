@@ -181,22 +181,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   100% { top: 105%; opacity: 0; transform: translateX(var(--dx)) rotate(720deg) scale(1.1); }
 }
 
-/* Top Progress & Controls */
-.wms-progress {
-  position: absolute; top: 8px; left: 12px; right: 86px; z-index: 25;
-  display: flex; gap: 4px;
-}
-.wms-progress.studio { top: 28px; left: 16px; right: 92px; }
-.wms-prog-seg {
-  flex: 1; height: 3px; border-radius: 99px;
-  background: rgba(104, 22, 50, .2); overflow: hidden; cursor: pointer;
-}
-.wms-prog-fill {
-  height: 100%; border-radius: 99px;
-  background: linear-gradient(90deg, #9d742c, #681632);
-  transition: width .3s ease;
-}
-
+/* Top Controls */
 .wms-tools {
   position: absolute; top: 8px; right: 10px; z-index: 30;
   display: flex; gap: 5px;
@@ -858,27 +843,6 @@ export default function WatercolorMobileStoryCard({
             })}
           </div>
         )}
-
-        {/* Top Progress Bars */}
-        <div className={`wms-progress ${stageClass}`}>
-          {SCENES.map((sc, i) => (
-            <div
-              key={sc.id}
-              className="wms-prog-seg"
-              title={sc.label}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (i > 0) onInteraction();
-                goScene(i, true);
-              }}
-            >
-              <div
-                className="wms-prog-fill"
-                style={{ width: i <= sceneIdx ? '100%' : '0%' }}
-              />
-            </div>
-          ))}
-        </div>
 
         {/* Top-Right Controls: Sound Toggle + Back to Start */}
         <div className={`wms-tools ${stageClass}`}>

@@ -290,28 +290,6 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 @keyframes rmsFall { to { transform: translate(var(--dx), 120cqh) rotate(540deg); } }
 
-#rms-bars {
-  position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
-  left: 10px;
-  right: 10px;
-  display: flex;
-  gap: 3px;
-  z-index: 20;
-}
-#rms-bars b {
-  flex: 1;
-  height: 3px;
-  background: rgba(255,255,255,.38);
-  border-radius: 2px;
-  overflow: hidden;
-  cursor: pointer;
-}
-#rms-bars b i { display: block; height: 100%; width: 0; background: #fff; }
-#rms-bars b.done i { width: 100%; }
-#rms-bars b.on i { animation: rmsFill var(--d) linear forwards; }
-@keyframes rmsFill { to { width: 100%; } }
-
 .rms-btn {
   white-space: nowrap;
   position: absolute;
@@ -343,11 +321,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
   opacity: 0;
   animation: rmsRise .65s ease .95s forwards;
 }
-.rms-studio #rms-bars {
-  top: 36px;
-}
 .rms-studio .rms-tools {
-  top: 46px;
+  top: 28px;
 }
 .rms-cd {
   display: flex;
@@ -397,7 +372,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 .rms-tools {
   position: absolute;
-  top: 22px;
+  top: 14px;
   right: 10px;
   z-index: 22;
   display: flex;
@@ -1014,25 +989,6 @@ export const RoyalMobileStoryCard = ({
         className={isStudio ? 'rms-studio' : ''}
         onClick={handleStageClick}
       >
-        {/* Top story progress bars */}
-        {sceneIdx >= 0 && (
-          <div id="rms-bars">
-            {scenes.map((_, k) => (
-              <b
-                key={k}
-                className={k < sceneIdx ? 'done' : k === sceneIdx ? 'on' : ''}
-                style={{ '--d': `${scenes[sceneIdx]?.dur || 6000}ms` }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  navigateToScene(k, true);
-                }}
-              >
-                <i />
-              </b>
-            ))}
-          </div>
-        )}
-
         {/* Floating minimal tools */}
         <div className="rms-tools" onClick={(e) => e.stopPropagation()}>
           {onToggleSound && (
