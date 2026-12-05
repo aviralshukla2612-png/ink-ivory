@@ -28,7 +28,7 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
     initialConfig || { pixelId: '', pixelEnabled: true, ga4MeasurementId: '' }
   );
   const [inIframe, setInIframe] = useState(false);
-  const pixelInitializedRef = useRef(false);
+  const initializedPixelRef = useRef<string>('');
   const lastTrackedPathRef = useRef<string>('');
 
   const isExcludedRoute = Boolean(
@@ -36,6 +36,18 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
       !pathname ||
       EXCLUDED_TRACKING_PREFIXES.some((prefix) => pathname.startsWith(prefix))
   );
+
+  const activePixelId = config.pixelEnabled && config.pixelId ? config.pixelId : '';
+  const activeGa4Id = config.ga4MeasurementId || '';
+
+  const syncWindowConfig = () => {
+    if (typeof window === 'undefined') return;
+    window.__yamMarketingConfig = {
+      pixelId: config.pixelId || '',
+      pixelEnabled: Boolean(config.pixelEnabled),
+      ga4MeasurementId: config.ga4MeasurementId || '',
+    };
+  };
 
   useEffect(() => {
     setInIframe(typeof window !== 'undefined' && window.self !== window.top);
@@ -59,16 +71,13 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.__yamMarketingConfig = {
-      pixelId: config.pixelId || '',
-      pixelEnabled: Boolean(config.pixelEnabled),
-      ga4MeasurementId: config.ga4MeasurementId || '',
-    };
+    syncWindowConfig();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config]);
 
   const fireCurrentPageView = () => {
     if (isExcludedRoute || !pathname) return;
+    syncWindowConfig();
     if (lastTrackedPathRef.current === pathname) return;
     lastTrackedPathRef.current = pathname;
     trackFunnelEvent({
@@ -77,20 +86,27 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
     });
   };
 
-  useEffect(() => {
-    if (!config.pixelEnabled || !config.pixelId || isExcludedRoute) return;
-    if (pixelInitializedRef.current && typeof window.fbq === 'function') {
-      fireCurrentPageView();
+  const ensurePixelInitAndPageView = () => {
+    if (!activePixelId || isExcludedRoute || typeof window === 'undefined') return;
+    if (typeof window.fbq !== 'function') return;
+    if (window.__yamFbqInited !== activePixelId && initializedPixelRef.current !== activePixelId) {
+      window.fbq('init', activePixelId);
+      window.__yamFbqInited = activePixelId;
     }
+    initializedPixelRef.current = activePixelId;
+    fireCurrentPageView();
+  };
+
+  useEffect(() => {
+    ensurePixelInitAndPageView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, config.pixelId, config.pixelEnabled, isExcludedRoute]);
+  }, [pathname, activePixelId, isExcludedRoute]);
 
   if (isExcludedRoute) {
     return null;
   }
 
-  const activePixelId = config.pixelEnabled && config.pixelId ? config.pixelId : '';
-  const activeGa4Id = config.ga4MeasurementId || '';
+  const encodedPixelLiteral = activePixelId ? JSON.stringify(activePixelId) : '""';
 
   return (
     <>
@@ -99,16 +115,9 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
           <Script
             id="yam-meta-pixel"
             strategy="afterInteractive"
-            onLoad={() => {
-              if (typeof window === 'undefined' || !window.fbq) return;
-              if (!pixelInitializedRef.current) {
-                window.fbq('init', activePixelId);
-                pixelInitializedRef.current = true;
-              }
-              fireCurrentPageView();
-            }}
+            onReady={ensurePixelInitAndPageView}
             dangerouslySetInnerHTML={{
-              __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');`,
+              __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');if(window.__yamFbqInited!==${encodedPixelLiteral}){window.__yamFbqInited=${encodedPixelLiteral};window.fbq('init',${encodedPixelLiteral});}`,
             }}
           />
           <noscript>

@@ -6,3 +6,17 @@ node_modules
 .env*.local
 scratch
 .DS_Store
+you-are-mine-mobile
+play_store_package
+app_store_assets
+*.aab
+*.zip
+capture-*.js
+test-*.js
+test_*.png
+real_app_home_captured.png
+serve-mobile.js
+fix-assets.js
+patch-template04.js
+create-customer-feature-graphic.js
+process-raw-screenshots.js

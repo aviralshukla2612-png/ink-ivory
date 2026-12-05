@@ -18,6 +18,7 @@ export interface ServerMarketingConfig extends PublicMarketingConfig {
 }
 
 const DEFAULT_META_GRAPH_BASE = "https://graph.facebook.com/v21.0";
+const DEFAULT_META_PIXEL_ID = "1877325433453617";
 
 function resolveGraphApiBaseUrl(): string {
   const configured = (process.env.META_GRAPH_API_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -48,7 +49,7 @@ export function getPublicMarketingConfig(): PublicMarketingConfig {
     ""
   ).trim();
 
-  const pixelId = (stored.metaPixelId || envPixelId).trim();
+  const pixelId = (stored.metaPixelId || envPixelId || DEFAULT_META_PIXEL_ID).trim();
   const ga4MeasurementId = (
     stored.ga4MeasurementId ||
     process.env.NEXT_PUBLIC_GA4_ID ||

@@ -35,6 +35,7 @@ declare global {
   interface Window {
     fbq?: (...args: any[]) => void;
     _fbq?: any;
+    __yamFbqInited?: string;
     gtag?: (...args: any[]) => void;
     dataLayer?: any[];
     __yamMarketingConfig?: {
