@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { PublicationRecoveryService } from '@/lib/payments/recovery-service';
 import { DistributedRecoveryLeaseService } from '@/lib/payments/recovery-lease-service';
+import { checkRateLimitAsync } from '@/lib/security/rate-limit';
+import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logSecurityEvent } from '@/lib/security/logger';
 
 const JOB_NAME = 'payment_publication_recovery';
@@ -28,14 +30,25 @@ function safeCompareSecret(provided: string, expected: string): boolean {
  * Distributed lease: Database-backed atomic RecoveryJobLock prevents multi-instance concurrency collisions.
  */
 export async function POST(req: NextRequest) {
+  const rl = await checkRateLimitAsync(req, 'adminApi');
+  if (!rl.success) return createRateLimitResponse(rl);
+
   try {
     const authHeader = req.headers.get('authorization') || '';
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const headerSecret = req.headers.get('x-cron-secret') || bearerToken;
-    const expectedSecret = process.env.CRON_SECRET || 'you-are-mine-ops-cron-secret-key';
-
-    const isAuthorized = safeCompareSecret(headerSecret, expectedSecret);
+    const expectedSecret = (process.env.CRON_SECRET || '').trim();
     const isLocalDev = process.env.NODE_ENV !== 'production';
+
+    if (!expectedSecret && !isLocalDev) {
+      logSecurityEvent({
+        event: 'RECOVERY_CRON_SECRET_UNCONFIGURED',
+        level: 'CRITICAL',
+      });
+      return NextResponse.json({ error: 'Recovery endpoint secret is not configured.' }, { status: 503 });
+    }
+
+    const isAuthorized = Boolean(expectedSecret && safeCompareSecret(headerSecret, expectedSecret));
 
     if (!isAuthorized && !isLocalDev) {
       logSecurityEvent({

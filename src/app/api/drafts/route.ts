@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { getOrCreateGuestToken, setGuestTokenCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin, verifyOwnership } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { CreateDraftSchema } from "@/lib/security/validators";
 
 export async function GET(request: NextRequest) {
   // Rate limiting check
-  const rl = checkRateLimit(request, "draftOperations");
+  const rl = await checkRateLimitAsync(request, "draftOperations");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {
@@ -22,9 +22,16 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  // Rate limiting check (autosave allowance)
-  const rl = checkRateLimit(request, "draftAutosave");
+  // Rate limiting check (autosave allowance) & CSRF check
+  const rl = await checkRateLimitAsync(request, "draftAutosave");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json(
+      { success: false, error: "Forbidden request origin." },
+      { status: 403 }
+    );
+  }
 
   try {
     const { guestToken } = getOrCreateGuestToken(request);
@@ -40,6 +47,17 @@ export async function POST(request: NextRequest) {
     }
 
     const validData = parsed.data;
+
+    // IDOR Prevention: if an existing draft ID is provided, caller MUST own it
+    if (validData.id) {
+      const existing = await store.getDraft(validData.id);
+      if (existing && !verifyOwnership(existing, guestToken, validData.userId)) {
+        return NextResponse.json(
+          { success: false, error: "Unauthorized access: You do not own this draft" },
+          { status: 403 }
+        );
+      }
+    }
 
     const draft = await store.saveDraft({
       id: validData.id,

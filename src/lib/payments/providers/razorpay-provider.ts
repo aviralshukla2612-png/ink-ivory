@@ -11,8 +11,8 @@ import {
   createRazorpayOrder,
   verifyRazorpaySignature,
   verifyWebhookSignature,
-  RAZORPAY_KEY_ID,
-  RAZORPAY_KEY_SECRET,
+  getRazorpayKeyId,
+  hasConfiguredRazorpayKeys,
 } from '../../razorpay';
 import { logSecurityEvent } from '../../security/logger';
 
@@ -21,15 +21,7 @@ export class RazorpayProvider implements PaymentProvider {
   readonly name = 'Razorpay Gateway';
 
   get isConfigured(): boolean {
-    const keyId = process.env.RAZORPAY_KEY_ID || RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET || RAZORPAY_KEY_SECRET;
-    return Boolean(
-      keyId &&
-      keySecret &&
-      !keyId.includes('test_inkivory') &&
-      !keyId.includes('PLEASE_PASTE') &&
-      !keyId.includes('placeholder')
-    );
+    return hasConfiguredRazorpayKeys();
   }
 
   async createOrder(input: CreateOrderInput): Promise<CreatedOrderResult> {
@@ -53,7 +45,7 @@ export class RazorpayProvider implements PaymentProvider {
       currency: result.currency,
       isLiveOrder: result.isLiveRazorpayOrder,
       providerData: {
-        keyId: process.env.RAZORPAY_KEY_ID || RAZORPAY_KEY_ID,
+        keyId: getRazorpayKeyId(),
       },
     };
   }
@@ -116,7 +108,14 @@ export class RazorpayProvider implements PaymentProvider {
   }
 
   async verifyWebhook(rawBody: string, signature: string): Promise<boolean> {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || RAZORPAY_KEY_SECRET;
+    const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+    if (!webhookSecret) {
+      logSecurityEvent({
+        event: 'RAZORPAY_WEBHOOK_SECRET_MISSING',
+        level: 'CRITICAL',
+      });
+      return false;
+    }
     return verifyWebhookSignature(rawBody, signature, webhookSecret);
   }
 

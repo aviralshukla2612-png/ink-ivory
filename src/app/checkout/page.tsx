@@ -14,6 +14,12 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { CardPreview } from '@/components/cards/CardPreview';
+import {
+  generateEventId,
+  getClientAttribution,
+  trackFunnelEvent,
+  trackPurchaseBrowserOnce,
+} from '@/lib/marketing/pixel';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -27,6 +33,7 @@ export default function CheckoutPage() {
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [otpError, setOtpError] = useState('');
+  const [otpVerificationToken, setOtpVerificationToken] = useState('');
   const [resendTimer, setResendTimer] = useState(0);
 
   // Auto-focus first OTP digit when OTP step appears
@@ -167,7 +174,8 @@ export default function CheckoutPage() {
     setOtpError('');
     setIsProcessing(true);
 
-    // Verify OTP via live DLT endpoint
+    // Verify OTP via live DLT endpoint (strict fail-closed)
+    let verifiedProofToken = '';
     try {
       const verifyOtpRes = await fetch('/api/auth/verify-otp', {
         method: 'POST',
@@ -178,13 +186,26 @@ export default function CheckoutPage() {
         }),
       });
       const verifyOtpData = await verifyOtpRes.json();
-      if (!verifyOtpData.success) {
+      if (!verifyOtpRes.ok || !verifyOtpData.success) {
         setOtpError(verifyOtpData.error || 'Incorrect OTP code. Please check your SMS and try again.');
         setIsProcessing(false);
         return;
       }
+      verifiedProofToken = verifyOtpData.verificationToken || '';
+      if (verifiedProofToken) setOtpVerificationToken(verifiedProofToken);
+
+      trackFunnelEvent({
+        eventName: 'CompleteRegistration',
+        contentIds: cart.map((c) => c.template.id),
+        contentName: cart[0]?.template?.title || 'OTP Verification',
+        value: totalPrice,
+        currency: 'INR',
+        sendServerCapi: false,
+      });
     } catch (err) {
-      console.warn('OTP verification network warning:', err);
+      setOtpError('Unable to verify OTP with server. Please check your connection and retry.');
+      setIsProcessing(false);
+      return;
     }
 
     try {
@@ -216,7 +237,23 @@ export default function CheckoutPage() {
       }
 
       // 2. Create Order on Server
-      let orderId = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+      const checkoutEventId = generateEventId('yam_ic');
+      const clientAttribution = {
+        ...getClientAttribution(),
+        checkoutEventId,
+      };
+      trackFunnelEvent({
+        eventName: 'InitiateCheckout',
+        eventId: checkoutEventId,
+        contentIds: cart.map((c) => c.template.id),
+        contentName: primaryItem?.template?.title || 'Bespoke Digital Invitation',
+        contentCategory: primaryItem?.template?.occasion,
+        value: totalPrice,
+        currency: 'INR',
+        sendServerCapi: false, // Server fires matching InitiateCheckout inside /api/payments/create-order
+      });
+
+      let orderId = '';
       let serverOrderCreated = false;
       let paymentOrderData: any = null;
 
@@ -229,17 +266,33 @@ export default function CheckoutPage() {
               draftId: dId,
               customerPhone,
               customerName,
+              otpVerificationToken: verifiedProofToken || otpVerificationToken,
               amount: totalPrice,
+              marketingAttribution: clientAttribution,
             }),
           });
           const orderData = await orderRes.json();
-          if (orderData.success) {
+          if (orderData.success && orderData.orderId) {
             orderId = orderData.orderId;
             serverOrderCreated = true;
             paymentOrderData = orderData;
+          } else if (orderData?.error) {
+            alert(orderData.error);
+            setIsProcessing(false);
+            return;
           }
         } catch (err) {
           console.warn('Create payment order error:', err);
+        }
+      }
+
+      if (!serverOrderCreated || !orderId) {
+        if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ALLOW_DEV_PAYMENT_MOCK === 'true') {
+          orderId = `ORD-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+        } else {
+          alert('Unable to initialize a verified payment order with the server. Please try again.');
+          setIsProcessing(false);
+          return;
         }
       }
 
@@ -269,12 +322,20 @@ export default function CheckoutPage() {
                 requestedSlug: fallbackSlug,
                 customerPhone,
                 customerName,
+                marketingAttribution: clientAttribution,
               }),
             });
             const verifyData = await verifyRes.json();
             if (verifyData.success) {
               liveUrl = verifyData.invitationUrl || (verifyData.slug ? `/invite/${verifyData.slug}` : '');
               liveSlug = verifyData.slug || '';
+              trackPurchaseBrowserOnce({
+                orderId,
+                value: totalPrice,
+                currency: 'INR',
+                contentIds: cart.map((c) => c.template.id),
+                contentName: primaryItem?.template?.title || 'Bespoke Digital Invitation',
+              });
             }
           } catch (err) {
             console.error('Verify error:', err);
@@ -328,11 +389,11 @@ export default function CheckoutPage() {
 
       const customerEmail = `${customerPhone.replace(/\D/g, '')}@customer.youaremine.online`;
 
-      // Razorpay Live Key ID (from server response, env, or live default)
+      // Razorpay Live Key ID (strictly supplied by server order creation or public env var)
       const rzpKey =
         paymentOrderData?.keyId ||
         process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ||
-        'rzp_live_U2OCXy6deORpA9';
+        '';
 
       // If Razorpay SDK is loaded, launch official Razorpay Checkout modal
       if ((window as any).Razorpay && rzpKey && !rzpKey.includes('test_inkivory')) {
@@ -346,7 +407,7 @@ export default function CheckoutPage() {
           image: '/logo.png',
           handler: async (response: any) => {
             await completeVerificationAndRedirect(
-              response.razorpay_payment_id || `pay_${Date.now()}`,
+              response.razorpay_payment_id || '',
               response.razorpay_signature || ''
             );
           },
@@ -383,13 +444,16 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Complete verification and publish (fallback)
-      setTimeout(async () => {
+      if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_ALLOW_DEV_PAYMENT_MOCK === 'true') {
         await completeVerificationAndRedirect(
-          `pay_otp_${Math.random().toString(36).substring(2, 10)}`,
-          `sig_otp_${Math.random().toString(36).substring(2, 10)}`
+          `pay_dev_${Date.now()}`,
+          `dev_mock_signature_${Date.now()}`
         );
-      }, 1000);
+        return;
+      }
+
+      alert('Secure Razorpay Checkout is unavailable right now. Please refresh and try again.');
+      setIsProcessing(false);
     } catch (err: any) {
       alert(err.message || 'Payment processing error. Please try again.');
       setIsProcessing(false);

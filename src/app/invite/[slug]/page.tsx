@@ -13,7 +13,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await store.getInvitationBySlug(slug);
 
   if (!result) {
-    return { title: "Invitation Not Found — You Are Mine" };
+    return {
+      title: "Invitation Not Found — You Are Mine",
+      robots: { index: false, follow: false, nocache: true },
+    };
   }
 
   const { publication, template } = result;
@@ -23,6 +26,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${title} | ${names} — You Are Mine`,
     description: publication.snapshotData?.fields?.message || "A bespoke digital invitation web page.",
+    robots: {
+      index: false,
+      follow: false,
+      nocache: true,
+    },
     openGraph: {
       title: `${title} | ${names}`,
       description: publication.snapshotData?.fields?.message || "Open your exclusive digital invitation.",

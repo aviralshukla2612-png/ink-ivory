@@ -1,11 +1,30 @@
 import crypto from "crypto";
 import { logSecurityEvent } from "./security/logger";
 
-export const RAZORPAY_KEY_ID = process.env.RAZORPAY_KEY_ID || "rzp_live_U2OCXy6deORpA9";
-export const RAZORPAY_KEY_SECRET = process.env.RAZORPAY_KEY_SECRET || "d4wlTGIxFTK9ji36kPUhmD7";
+export function getRazorpayKeyId(): string {
+  return (process.env.RAZORPAY_KEY_ID || "").trim();
+}
+
+export function getRazorpayKeySecret(): string {
+  return (process.env.RAZORPAY_KEY_SECRET || "").trim();
+}
+
+export function hasConfiguredRazorpayKeys(): boolean {
+  const keyId = getRazorpayKeyId();
+  const keySecret = getRazorpayKeySecret();
+  return Boolean(
+    keyId &&
+    keySecret &&
+    !keyId.includes("test_inkivory") &&
+    !keyId.includes("PLEASE_PASTE") &&
+    !keyId.includes("placeholder")
+  );
+}
 
 /**
- * Creates a Razorpay order via official REST API, or mock test order if in local development.
+ * Creates a Razorpay order via official REST API.
+ * In production, fails closed if keys are missing or Razorpay API rejects.
+ * Local fallback orders are allowed ONLY when NODE_ENV !== 'production' and ALLOW_DEV_PAYMENT_MOCK === 'true'.
  */
 export async function createRazorpayOrder(params: {
   amount: number; // in paise
@@ -13,55 +32,51 @@ export async function createRazorpayOrder(params: {
   receipt: string;
   notes?: Record<string, any>;
 }): Promise<{ id: string; amount: number; currency: string; isLiveRazorpayOrder: boolean }> {
-  const activeKeyId = process.env.RAZORPAY_KEY_ID || RAZORPAY_KEY_ID;
-  const activeKeySecret = process.env.RAZORPAY_KEY_SECRET || RAZORPAY_KEY_SECRET;
+  const activeKeyId = getRazorpayKeyId();
+  const activeKeySecret = getRazorpayKeySecret();
+  const allowDevMock = process.env.NODE_ENV !== "production" && process.env.ALLOW_DEV_PAYMENT_MOCK === "true";
 
-  const isPlaceholderKey =
-    !activeKeyId ||
-    activeKeyId.includes("test_inkivory") ||
-    activeKeyId.includes("PLEASE_PASTE") ||
-    activeKeyId.includes("placeholder");
+  if (hasConfiguredRazorpayKeys()) {
+    const authHeader = Buffer.from(`${activeKeyId}:${activeKeySecret}`).toString("base64");
+    const res = await fetch("https://api.razorpay.com/v1/orders", {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${authHeader}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: params.amount,
+        currency: params.currency || "INR",
+        receipt: params.receipt,
+        notes: params.notes,
+      }),
+    });
 
-  // If real live keys are provided and not default mock/placeholder
-  if (
-    activeKeyId &&
-    activeKeySecret &&
-    !isPlaceholderKey
-  ) {
-    try {
-      const authHeader = Buffer.from(`${activeKeyId}:${activeKeySecret}`).toString("base64");
-      const res = await fetch("https://api.razorpay.com/v1/orders", {
-        method: "POST",
-        headers: {
-          Authorization: `Basic ${authHeader}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amount: params.amount,
-          currency: params.currency || "INR",
-          receipt: params.receipt,
-          notes: params.notes,
-        }),
-      });
-
-      if (!res.ok) {
-        const err = await res.text();
-        console.warn(`Razorpay Order API Notice (${res.status}): ${err}`);
-      } else {
-        const data = await res.json();
-        return {
-          id: data.id,
-          amount: data.amount,
-          currency: data.currency,
-          isLiveRazorpayOrder: true,
-        };
-      }
-    } catch (apiErr) {
-      console.warn("Razorpay order API connection notice:", apiErr);
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        id: data.id,
+        amount: data.amount,
+        currency: data.currency,
+        isLiveRazorpayOrder: true,
+      };
     }
+
+    const errText = await res.text().catch(() => "Unknown Razorpay error");
+    logSecurityEvent({
+      event: "RAZORPAY_ORDER_API_FAILED",
+      level: "CRITICAL",
+      details: { status: res.status, message: errText.slice(0, 200) },
+    });
+
+    if (!allowDevMock) {
+      throw new Error(`Payment gateway rejected order creation (${res.status}).`);
+    }
+  } else if (!allowDevMock) {
+    throw new Error("Razorpay credentials are not configured on the server.");
   }
 
-  // Fallback local tracking order (never passed as Razorpay order_id to avoid 400 error)
+  // Strictly isolated local development mock order fallback
   const localOrderId = "local_order_" + crypto.randomBytes(8).toString("hex");
   return {
     id: localOrderId,
@@ -73,6 +88,7 @@ export async function createRazorpayOrder(params: {
 
 /**
  * Verifies Razorpay checkout signature using constant-time HMAC SHA256 comparison.
+ * Never accepts fallback/mock orders in production.
  */
 export function verifyRazorpaySignature(params: {
   orderId: string;
@@ -80,30 +96,33 @@ export function verifyRazorpaySignature(params: {
   signature: string;
 }): boolean {
   const isProduction = process.env.NODE_ENV === "production";
-  const allowDevMock = process.env.ALLOW_DEV_PAYMENT_MOCK === "true";
+  const allowDevMock = !isProduction && process.env.ALLOW_DEV_PAYMENT_MOCK === "true";
 
-  // STRICT RULE: Mock signatures are NEVER accepted in production
-  if (params.signature.startsWith("dev_mock_signature_")) {
-    if (isProduction || !allowDevMock) {
+  if (!params.orderId || !params.paymentId || !params.signature) {
+    return false;
+  }
+
+  if (
+    params.signature.startsWith("dev_mock_signature_") ||
+    params.orderId.startsWith("local_order_") ||
+    params.orderId.startsWith("ORD-")
+  ) {
+    if (!allowDevMock) {
       logSecurityEvent({
-        event: "DEV_SIGNATURE_BYPASS_ATTEMPT_REJECTED",
+        event: "PAYMENT_BYPASS_SIGNATURE_REJECTED",
         level: "CRITICAL",
         details: { orderId: params.orderId, paymentId: params.paymentId },
       });
       return false;
     }
-    // Only accepted in local dev with explicit mock flag
-    return true;
+    return params.paymentId.length >= 4;
   }
 
-  // Handle local fallback tracking orders (when created without direct gateway pre-order)
-  if (params.orderId.startsWith("local_order_") || params.orderId.startsWith("ORD-")) {
-    if (params.paymentId && params.paymentId.length >= 4) {
-      return true;
-    }
+  const secret = getRazorpayKeySecret();
+  if (!secret) {
+    return false;
   }
 
-  const secret = process.env.RAZORPAY_KEY_SECRET || RAZORPAY_KEY_SECRET;
   const payload = `${params.orderId}|${params.paymentId}`;
   const expectedSignature = crypto
     .createHmac("sha256", secret)
@@ -116,7 +135,7 @@ export function verifyRazorpaySignature(params: {
     if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
       return true;
     }
-  } catch (e) {
+  } catch {
     return false;
   }
 
@@ -127,7 +146,7 @@ export function verifyRazorpaySignature(params: {
  * Verifies Razorpay webhook signature using constant-time HMAC SHA256 comparison.
  */
 export function verifyWebhookSignature(body: string, signature: string, webhookSecret: string): boolean {
-  if (!signature || !body) return false;
+  if (!signature || !body || !webhookSecret) return false;
 
   const expected = crypto
     .createHmac("sha256", webhookSecret)
@@ -140,7 +159,7 @@ export function verifyWebhookSignature(body: string, signature: string, webhookS
     if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
       return true;
     }
-  } catch (e) {
+  } catch {
     return false;
   }
 

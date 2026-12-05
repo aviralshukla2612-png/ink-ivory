@@ -53,20 +53,54 @@ function EmbedTemplateInner() {
 
   // Forward incoming postMessages from Expo/ReactNative parent down to the inner template frames
   useEffect(() => {
+    const isAllowedOrigin = (origin) => {
+      if (typeof window === 'undefined') return false;
+      if (origin === window.location.origin) return true;
+      if (origin === 'https://youaremine.online' || origin === 'https://www.youaremine.online') return true;
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin || '')
+      ) {
+        return true;
+      }
+      return false;
+    };
+
     const onMessage = (event) => {
+      const hasAllowedOrigin = isAllowedOrigin(event.origin);
+      const isNativeReactWebView = Boolean(
+        typeof window !== 'undefined' &&
+        window.ReactNativeWebView &&
+        (!event.origin || event.origin === 'null')
+      );
+      if (!hasAllowedOrigin && !isNativeReactWebView) return;
+
       const data = event?.data;
       if (!data || typeof data !== 'object') return;
+      const targetOrigin = window.location.origin;
+
       if (data.type === 'INK_IVORY_CUSTOM_UPDATE' || data.action) {
         try {
-          phoneIframeRef.current?.contentWindow?.postMessage(data, '*');
+          phoneIframeRef.current?.contentWindow?.postMessage(data, targetOrigin);
         } catch {}
         try {
-          laptopIframeRef.current?.contentWindow?.postMessage(data, '*');
+          laptopIframeRef.current?.contentWindow?.postMessage(data, targetOrigin);
         } catch {}
       }
       if (data.type === 'INK_IVORY_CHILD_FRAME_READY') {
         try {
-          window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
+          if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+            window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'INK_IVORY_CHILD_FRAME_READY' }));
+          } else if (window.parent && window.parent !== window) {
+            let parentOrigin = targetOrigin;
+            try {
+              if (document.referrer) {
+                const refOrigin = new URL(document.referrer).origin;
+                if (isAllowedOrigin(refOrigin)) parentOrigin = refOrigin;
+              }
+            } catch {}
+            window.parent.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, parentOrigin);
+          }
         } catch {}
       }
     };

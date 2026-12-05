@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { androidStore } from '@/lib/android-store';
+import { checkRateLimitAsync } from '@/lib/security/rate-limit';
+import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 
 export async function GET(request: NextRequest) {
+  const rl = await checkRateLimitAsync(request, 'publicApi');
+  if (!rl.success) return createRateLimitResponse(rl);
+
   try {
     const config = await androidStore.getConfig();
 

@@ -36,6 +36,7 @@ import {
   Smartphone,
   CreditCard,
   RotateCcw,
+  TrendingUp,
 } from 'lucide-react';
 import { AdminRole, AdminPermission } from '@/lib/security/rbac';
 import { AdminProvider, useAdmin } from '@/context/AdminContext';
@@ -93,6 +94,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Android & Platform Ops',
     items: [
       { name: 'Android App Management', href: '/admin/android', icon: Smartphone, permission: 'SETTINGS_MANAGE', badge: 'Play Store' },
+      { name: 'Meta Ads, CAPI & SEO', href: '/admin/marketing', icon: TrendingUp, permission: 'SETTINGS_MANAGE', badge: 'CAPI' },
       { name: 'Support Inquiries', href: '/admin/support', icon: LifeBuoy, permission: 'SUPPORT_MANAGE' },
       { name: 'Staff & Roles', href: '/admin/staff', icon: ShieldAlert, permission: 'STAFF_MANAGE' },
       { name: 'Platform Settings', href: '/admin/settings', icon: Settings, permission: 'SETTINGS_MANAGE' },

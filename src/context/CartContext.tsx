@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Template, EditableFields, DesignConfig } from '@/types';
 import { templatesData } from '@/data/templates';
+import { trackFunnelEvent } from '@/lib/marketing/pixel';
 
 interface CartContextType {
   cart: CartItem[];
@@ -169,6 +170,15 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('ink_ivory_cart', JSON.stringify(nextCart));
       } catch {}
       return nextCart;
+    });
+
+    trackFunnelEvent({
+      eventName: 'AddToCart',
+      contentIds: [template.id],
+      contentName: template.title,
+      contentCategory: template.occasion,
+      value: Number(template.price ?? 299),
+      currency: 'INR',
     });
   };
 

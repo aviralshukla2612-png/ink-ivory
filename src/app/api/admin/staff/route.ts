@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission, getAdminActor } from "@/lib/security/rbac";
-import { verifyCsrfOrigin } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { verifyCsrfOrigin, hashPassword } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 import { CreateStaffSchema } from "@/lib/security/validators";
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "STAFF_MANAGE");
@@ -20,15 +20,16 @@ export async function GET(request: NextRequest) {
   }
 
   const staff = await store.listStaff();
+  const safeStaff = staff.map(({ passwordHash: _ph, ...rest }) => rest);
 
   return NextResponse.json({
     success: true,
-    data: staff,
+    data: safeStaff,
   });
 }
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "STAFF_MANAGE");
@@ -56,7 +57,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const newStaff = await store.createStaff(parsed.data);
+    const newStaff = await store.createStaff({
+      email: parsed.data.email,
+      name: parsed.data.name,
+      role: parsed.data.role,
+      passwordHash: parsed.data.password ? hashPassword(parsed.data.password) : undefined,
+    });
+    const { passwordHash: _ph, ...safeStaff } = newStaff;
     const actor = auth.actor || getAdminActor(request)!;
 
     await logAdminAudit({
@@ -70,8 +77,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: `Staff member ${newStaff.name} created.`,
-      data: newStaff,
+      message: `Staff member ${safeStaff.name} created.`,
+      data: safeStaff,
     }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json(

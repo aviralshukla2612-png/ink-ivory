@@ -1,6 +1,13 @@
-'use client';
-
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Privacy Policy — You Are Mine Digital Stationery',
+  description:
+    'Read how You Are Mine handles your event details, uploaded media, Razorpay checkout security, and conversion measurement.',
+  path: '/privacy',
+});
 
 export default function PrivacyPolicyPage() {
   return (
@@ -43,7 +50,16 @@ export default function PrivacyPolicyPage() {
 
           <section>
             <h2 className="font-serif text-base font-semibold text-[#2C2114] mb-2">
-              4. Contact Us
+              4. Analytics &amp; Advertising Measurement
+            </h2>
+            <p>
+              We use first-party cookies and privacy-hashed server conversion signals (such as Meta Pixel, Conversions API, and analytics) strictly to measure campaign performance and prevent fraudulent orders. Sensitive customer identifiers are SHA-256 hashed before transmission.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-serif text-base font-semibold text-[#2C2114] mb-2">
+              5. Contact Us
             </h2>
             <p>
               For privacy inquiries or account data deletion requests, contact privacy@youaremine.com.

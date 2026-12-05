@@ -69,7 +69,7 @@ export async function optimizeUploadedImage(
 
   try {
     const sharp = (await import("sharp")).default;
-    const base = sharp(buffer, { failOn: "none" })
+    const base = sharp(buffer, { failOn: "none", limitInputPixels: 25_000_000 })
       .rotate()
       .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true });
 

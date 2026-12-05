@@ -1,29 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendDltOtp, storeOtp } from "@/lib/dlt-sms";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import crypto from "crypto";
+import { getOtpCooldownRemainingSeconds, sendDltOtp, storeOtp } from "@/lib/dlt-sms";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export async function POST(request: NextRequest) {
-  // Rate limiting to prevent SMS flooding
-  const rl = checkRateLimit(request, "authOperations");
-  if (!rl.success) return createRateLimitResponse(rl);
-
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
     const customerName = typeof body.name === "string" ? body.name : "Customer";
 
-    if (rawPhone.length !== 10) {
+    // 1. Distributed per-IP rate limit (stops an IP bombing multiple phone numbers)
+    const rlIp = await checkRateLimitAsync(request, "otpSend");
+    if (!rlIp.success) return createRateLimitResponse(rlIp);
+
+    // 2. Distributed per-phone rate limit (stops distributed attackers targeting one number)
+    if (rawPhone.length === 10) {
+      const rlPhone = await checkRateLimitAsync(request, "otpSend", {
+        identifier: `phone_${rawPhone}`,
+      });
+      if (!rlPhone.success) return createRateLimitResponse(rlPhone);
+    }
+
+    if (rawPhone.length !== 10 || !/^[6-9]\d{9}$/.test(rawPhone)) {
       return NextResponse.json(
-        { success: false, error: "Please enter a valid 10-digit mobile number." },
+        { success: false, error: "Please enter a valid 10-digit Indian mobile number." },
         { status: 400 }
       );
     }
 
-    // Generate random 4-digit OTP
-    const generatedOtp = Math.floor(1000 + Math.random() * 9000).toString();
+    const cooldownSec = getOtpCooldownRemainingSeconds(rawPhone, 55_000);
+    if (cooldownSec > 0) {
+      return NextResponse.json(
+        { success: false, error: `Please wait ${cooldownSec}s before requesting another OTP.` },
+        { status: 429, headers: { "Retry-After": String(cooldownSec) } }
+      );
+    }
 
-    // Store in active OTP cache
+    // Cryptographically secure 4-digit OTP generation
+    const generatedOtp = crypto.randomInt(1000, 10000).toString();
+
+    // Store hashed OTP with 5-minute TTL
     storeOtp(rawPhone, generatedOtp);
 
     // Send real DLT SMS message to recipient phone
@@ -39,15 +56,12 @@ export async function POST(request: NextRequest) {
         message: `OTP sent successfully to +91 ${rawPhone} via SMS.`,
         messageId: result.messageId,
       });
-    } else {
-      console.warn("SMS sending notice:", result.error);
-      // Even if gateway times out or issues notice, OTP is cached for verification so user is not blocked
-      return NextResponse.json({
-        success: true,
-        message: `OTP dispatched to +91 ${rawPhone}.`,
-        warning: result.error,
-      });
     }
+
+    return NextResponse.json(
+      { success: false, error: result.error || "Unable to deliver OTP via SMS gateway." },
+      { status: 502 }
+    );
   } catch (error: any) {
     console.error("send-otp route error:", error);
     return NextResponse.json(

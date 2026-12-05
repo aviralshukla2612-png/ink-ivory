@@ -1,16 +1,30 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
-import { createAdminSessionToken, ADMIN_COOKIE_NAME } from "@/lib/auth";
+import {
+  createAdminSessionToken,
+  ADMIN_COOKIE_NAME,
+  getAdminSecret,
+  verifyPasswordHash,
+} from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/security/logger";
 import { store } from "@/lib/store";
 
-const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || "ink_ivory_admin_key_replace_with_high_entropy_secret_2026";
+function constantTimeMatch(aStr: string, bStr: string): boolean {
+  if (!aStr || !bStr) return false;
+  try {
+    const a = Buffer.from(aStr);
+    const b = Buffer.from(bStr);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
 
 export async function POST(request: NextRequest) {
-  // 1. Rate limit login attempts: 5 per 15 min to block brute-force attacks
-  const rl = checkRateLimit(request, "adminAuth");
+  // 1. Distributed rate limit login attempts to block brute-force attacks
+  const rl = await checkRateLimitAsync(request, "adminAuth");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {
@@ -19,40 +33,50 @@ export async function POST(request: NextRequest) {
     const password = typeof body.password === "string" ? body.password.trim() : "";
     const candidateKey = typeof (body.adminKey || body.key) === "string" ? (body.adminKey || body.key).trim() : "";
 
+    let adminSecret = "";
+    try {
+      adminSecret = getAdminSecret();
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Administrative authentication is not configured on the server." },
+        { status: 503 }
+      );
+    }
+
     let authenticatedActor: { role: string; userId: string; email: string } | null = null;
 
-    // A) Email & Password Login Mode
+    // A) Email & Password Login Mode (Verified via scrypt hash or configured ADMIN_PASSWORD / ADMIN_SECRET_KEY)
     if (email && password) {
       const staffList = await store.listStaff();
-      const staffMember = staffList.find((s) => s.email?.toLowerCase() === email);
+      const staffMember = staffList.find((s) => s.email?.toLowerCase() === email && s.isActive !== false);
+      const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
+      const envAdminPass = process.env.ADMIN_PASSWORD?.trim() || "";
 
-      const validPasswords = [
-        "admin123",
-        "Admin@2026",
-        "admin@123",
-        "Admin123",
-        "inkivory2026",
-        "InkIvory2026",
-        ADMIN_SECRET,
-      ];
-      const isPasswordValid = validPasswords.includes(password);
+      const isBootstrapEmail =
+        email === "admin@youaremine.online" ||
+        email === "admin@youaremine.com" ||
+        email === "admin@inkandivory.com";
 
-      if (staffMember && isPasswordValid) {
+      const passwordMatchesStaff = Boolean(
+        staffMember?.passwordHash && verifyPasswordHash(password, staffMember.passwordHash)
+      );
+      const passwordMatchesBootstrap =
+        isBootstrapEmail &&
+        ((envAdminHash && verifyPasswordHash(password, envAdminHash)) ||
+          (envAdminPass && constantTimeMatch(password, envAdminPass)) ||
+          constantTimeMatch(password, adminSecret));
+
+      if (staffMember && (passwordMatchesStaff || passwordMatchesBootstrap)) {
         authenticatedActor = {
           role: staffMember.role || "ADMIN",
           userId: staffMember.id,
           email: staffMember.email || email,
         };
-      } else if (
-        (email === "admin@youaremine.online" ||
-          email === "admin@youaremine.com" ||
-          email === "admin@inkandivory.com") &&
-        isPasswordValid
-      ) {
+      } else if (passwordMatchesBootstrap) {
         authenticatedActor = {
           role: "SUPER_ADMIN",
           userId: "usr_super_admin",
-          email: email,
+          email,
         };
       } else {
         logSecurityEvent({
@@ -66,19 +90,8 @@ export async function POST(request: NextRequest) {
         );
       }
     } else if (candidateKey) {
-      // B) Master Security Key Mode (Backward Compatibility & Automation)
-      let isValid = false;
-      try {
-        const a = Buffer.from(candidateKey);
-        const b = Buffer.from(ADMIN_SECRET);
-        if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-          isValid = true;
-        }
-      } catch (e) {
-        isValid = false;
-      }
-
-      if (!isValid) {
+      // B) Master Security Key Mode
+      if (!constantTimeMatch(candidateKey, adminSecret)) {
         logSecurityEvent({
           event: "ADMIN_LOGIN_FAILED",
           level: "WARN",
@@ -93,7 +106,7 @@ export async function POST(request: NextRequest) {
       authenticatedActor = {
         role: "SUPER_ADMIN",
         userId: "usr_super_admin",
-        email: "admin@inkandivory.com",
+        email: "admin@youaremine.online",
       };
     } else {
       return NextResponse.json(

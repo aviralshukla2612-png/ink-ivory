@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { getOrCreateGuestToken, setGuestTokenCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, "publicApi");
+  const rl = await checkRateLimitAsync(request, "publicApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {
@@ -15,12 +15,25 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const filter = (searchParams.get("filter") || "all").toUpperCase();
 
-    const allOrdersResult = await store.listOrders({ limit: 100 });
+    // Filter strictly to this customer's guestToken across all orders before formatting
+    const ownedRawOrders = await store.listCustomerOrders(guestToken);
     const allTemplates = await store.getAllTemplates();
     const templateMap = new Map(allTemplates.map((t) => [t.id, t]));
 
-    // Match strictly to this customer's guestToken (never expose system or other customers' orders)
-    const ownedOrders = allOrdersResult.items.filter((o) => Boolean(o.guestToken && o.guestToken === guestToken));
+    const ownedOrders = ownedRawOrders.map((o) => {
+      const tpl = templateMap.get(o.templateId || String(o.notes?.templateId || ""));
+      return {
+        ...o,
+        status: String(o.status),
+        templateTitle: o.notes?.templateTitle || tpl?.title || "Bespoke Invitation",
+        amountRupees: Math.round((o.amount || 0) / 100),
+        formattedDate: new Date(o.createdAt).toLocaleDateString("en-IN", {
+          month: "short",
+          day: "numeric",
+          year: "numeric",
+        }),
+      };
+    });
     let customerOrders = [...ownedOrders];
 
     if (filter && filter !== "ALL") {

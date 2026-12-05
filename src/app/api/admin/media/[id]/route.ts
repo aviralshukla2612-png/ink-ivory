@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 
@@ -10,7 +10,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "MEDIA_MANAGE");
@@ -50,7 +50,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "MEDIA_MANAGE");

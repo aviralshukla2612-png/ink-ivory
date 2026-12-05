@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { verifyAdminAccess, verifyCsrfOrigin } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { AdminUpdatePriceSchema } from "@/lib/security/validators";
 import { logSecurityEvent } from "@/lib/security/logger";
@@ -10,7 +10,7 @@ import { getAdminActor } from "@/lib/security/rbac";
 
 export async function GET(request: NextRequest) {
   // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   // 2. Authentication & Authorization Check
@@ -260,7 +260,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   // 2. Authentication & Authorization Check

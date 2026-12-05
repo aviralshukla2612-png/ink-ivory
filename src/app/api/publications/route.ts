@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { getOrCreateGuestToken, setGuestTokenCookie } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, "draftOperations");
+  const rl = await checkRateLimitAsync(request, "draftOperations");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {

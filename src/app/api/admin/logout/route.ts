@@ -1,8 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
-import { ADMIN_COOKIE_NAME } from "@/lib/auth";
+import { ADMIN_COOKIE_NAME, revokeAdminSessionToken } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logSecurityEvent } from "@/lib/security/logger";
 
 export async function POST(request: NextRequest) {
+  const rl = await checkRateLimitAsync(request, "adminApi");
+  if (!rl.success) return createRateLimitResponse(rl);
+
+  const cookieToken = request.cookies.get(ADMIN_COOKIE_NAME)?.value || "";
+  const bearerToken = request.headers.get("authorization")?.replace(/^Bearer\s+/i, "").trim() || "";
+  const revokedCookieSid = cookieToken ? revokeAdminSessionToken(cookieToken) : null;
+  const revokedBearerSid = bearerToken ? revokeAdminSessionToken(bearerToken) : null;
+
   const response = NextResponse.json({
     success: true,
     message: "Administrative session terminated successfully.",
@@ -22,6 +32,9 @@ export async function POST(request: NextRequest) {
   logSecurityEvent({
     event: "ADMIN_LOGOUT",
     level: "INFO",
+    details: {
+      revokedSessionId: revokedCookieSid || revokedBearerSid || undefined,
+    },
   });
 
   return response;

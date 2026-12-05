@@ -1,12 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { getOrCreateGuestToken, setGuestTokenCookie, verifyOwnership } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin, verifyOwnership } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const rl = checkRateLimit(request, "draftOperations");
+  const rl = await checkRateLimitAsync(request, "draftOperations");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json({ success: false, error: "Forbidden request origin." }, { status: 403 });
+  }
 
   try {
     const { id } = await params;

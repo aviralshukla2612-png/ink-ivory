@@ -1,8 +1,15 @@
-'use client';
-
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Sparkles, Heart, ShieldCheck, Download, ArrowRight } from 'lucide-react';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'About You Are Mine — Luxury Digital Invitation Craftsmanship',
+  description:
+    'Learn how You Are Mine crafts animated, eco-conscious digital wedding and event invitation web pages built for instant WhatsApp and SMS sharing.',
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (

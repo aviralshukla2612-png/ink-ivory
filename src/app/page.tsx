@@ -5,10 +5,53 @@ import { FeaturedTemplates } from '@/components/home/FeaturedTemplates';
 import { HowItWorks } from '@/components/home/HowItWorks';
 import { WhyChooseInkAndIvory } from '@/components/home/WhyChooseCardly';
 import { Testimonials } from '@/components/home/Testimonials';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { buildPageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
+
+export const metadata = buildPageMetadata({
+  title: 'You Are Mine — Luxury Digital Wedding & Event Invitation Websites',
+  description:
+    'Create bespoke animated digital wedding invitations, engagement websites, and birthday cards with music, countdowns, maps, and instant WhatsApp sharing at ₹299.',
+  path: '/',
+  keywords: [
+    'digital wedding invitation India',
+    'online wedding invite with music',
+    'animated wedding invitation website',
+    'royal Indian wedding e-card',
+    'You Are Mine invitations',
+  ],
+});
 
 export default function HomePage() {
+  const organizationSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: SITE_NAME,
+    url: SITE_URL,
+    logo: `${SITE_URL}/logo.webp`,
+    sameAs: [],
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      email: 'concierge@youaremine.online',
+    },
+  };
+
+  const websiteSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: SITE_URL,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${SITE_URL}/templates?search={search_term_string}`,
+      'query-input': 'required name=search_term_string',
+    },
+  };
+
   return (
     <div className="flex flex-col w-full">
+      <JsonLd data={[organizationSchema, websiteSchema]} />
       {/* SECTION 2: HERO BANNER (Full Viewport Hero Experience) */}
       <HeroSection />
 

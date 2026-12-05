@@ -37,7 +37,7 @@ export function validateEnvironment(): EnvValidationReport {
 
   const sessionSecret = process.env.SESSION_SECRET;
   if (!sessionSecret && isProduction) {
-    warnings.push("SESSION_SECRET is not configured. Falling back to default HMAC key in production is insecure.");
+    warnings.push("SESSION_SECRET is not configured in production environment.");
   }
 
   return {

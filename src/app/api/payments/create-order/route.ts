@@ -1,17 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { getOrCreateGuestToken, verifyOwnership } from "@/lib/auth";
+import {
+  getOrCreateGuestToken,
+  OTP_VERIFIED_COOKIE_NAME,
+  setGuestTokenCookie,
+  verifyCsrfOrigin,
+  verifyOtpVerificationToken,
+  verifyOwnership,
+} from "@/lib/auth";
 import { calculateQuote } from "@/lib/pricing";
 import { getPaymentProvider, PaymentProviderId } from "@/lib/payments/provider-adapter";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { CreatePaymentOrderSchema } from "@/lib/security/validators";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { dispatchCapiEvent, extractAttributionFromRequest } from "@/lib/marketing/capi";
 
 export async function POST(request: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "createOrder");
+  // 1. Distributed Rate Limiting & CSRF Origin Check (fail closed in production)
+  const rl = await checkRateLimitAsync(request, "createOrder");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json({ success: false, error: "Forbidden request origin." }, { status: 403 });
+  }
 
   try {
     const { guestToken } = getOrCreateGuestToken(request);
@@ -26,8 +38,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { draftId, couponCode } = parsed.data;
+    const { draftId, couponCode, otpVerificationToken } = parsed.data;
     const providerId: PaymentProviderId = (body.provider as PaymentProviderId) || "razorpay";
+
+    // 2.1 Mandatory DLT OTP Verification Proof (blocks both unverified numbers and omitted phone bypasses)
+    const suppliedDigits = String(parsed.data.customerPhone || "").replace(/\D/g, "").slice(-10);
+    const existingCustomer = await store.getCustomerDetails(guestToken);
+    const serverPhoneDigits = existingCustomer?.phone?.replace(/\D/g, "").slice(-10) || "";
+    const serverHasVerifiedPhone = Boolean(existingCustomer?.phoneVerified && /^[6-9]\d{9}$/.test(serverPhoneDigits));
+
+    if (suppliedDigits) {
+      if (suppliedDigits.length !== 10 || !/^[6-9]\d{9}$/.test(suppliedDigits)) {
+        return NextResponse.json(
+          { success: false, error: "Invalid 10-digit Indian mobile number supplied." },
+          { status: 400 }
+        );
+      }
+      const cookieOtpToken = request.cookies.get(OTP_VERIFIED_COOKIE_NAME)?.value;
+      const proofValid =
+        Boolean(verifyOtpVerificationToken(otpVerificationToken, suppliedDigits)) ||
+        Boolean(verifyOtpVerificationToken(cookieOtpToken, suppliedDigits));
+      const serverPhoneMatches = Boolean(serverHasVerifiedPhone && serverPhoneDigits === suppliedDigits);
+
+      if (!proofValid && !serverPhoneMatches) {
+        logSecurityEvent({
+          event: "UNVERIFIED_PHONE_ORDER_ATTEMPT",
+          level: "WARN",
+          guestToken,
+          details: { draftId, phoneTail: suppliedDigits.slice(-4) },
+        });
+        return NextResponse.json(
+          { success: false, error: "Mobile number verification via DLT SMS OTP is required before creating an order." },
+          { status: 403 }
+        );
+      }
+    } else if (!serverHasVerifiedPhone) {
+      logSecurityEvent({
+        event: "MISSING_VERIFIED_PHONE_ORDER_ATTEMPT",
+        level: "WARN",
+        guestToken,
+        details: { draftId },
+      });
+      return NextResponse.json(
+        { success: false, error: "Verified 10-digit mobile number is required before creating an order." },
+        { status: 403 }
+      );
+    }
 
     // 3. Draft Retrieval & Ownership Check (IDOR Prevention)
     const draft = await store.getDraft(draftId);
@@ -98,7 +154,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // 6. Record Order in Store with complete price & template snapshot
+    // 6. Snapshot marketing attribution + record Order in Store
+    const platformSource = request.headers.get("x-platform") === "mobile-expo" ? "mobile-expo" : "website";
+    const marketingAttribution = extractAttributionFromRequest(request, parsed.data.marketingAttribution);
+
     await store.createPaymentOrder({
       orderId: createdOrder.providerOrderId,
       draftId: draft.id,
@@ -116,9 +175,37 @@ export async function POST(request: NextRequest) {
         finalAmountPaise: authoritativePaise,
         provider: provider.id,
         templateTitle: quote.templateTitle,
+        platform: platformSource,
+        marketingAttribution,
         createdAt: new Date().toISOString(),
       },
     });
+
+    if (platformSource === "website") {
+      try {
+        await dispatchCapiEvent({
+          eventName: "InitiateCheckout",
+          eventId:
+            parsed.data.marketingAttribution?.checkoutEventId ||
+            `yam_ic_${createdOrder.providerOrderId}`,
+          actionSource: "website",
+          eventSourceUrl: marketingAttribution.eventSourceUrl,
+          orderId: createdOrder.providerOrderId,
+          draftId: draft.id,
+          guestToken,
+          customerPhone: parsed.data.customerPhone,
+          customerName: parsed.data.customerName || draft.fields?.names,
+          attribution: marketingAttribution,
+          value: Math.round(authoritativePaise) / 100,
+          currency: quote.currency,
+          contentIds: [draft.templateId],
+          contentName: quote.templateTitle,
+          contentType: "product",
+        });
+      } catch (capiErr) {
+        console.warn("[Marketing CAPI] InitiateCheckout notice:", capiErr);
+      }
+    }
 
     // 7. Update Draft Status to PAYMENT_PENDING
     await store.saveDraft({
@@ -142,17 +229,19 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       orderId: createdOrder.providerOrderId,
       amount: createdOrder.amount,
       currency: createdOrder.currency,
-      keyId: createdOrder.providerData?.keyId || process.env.RAZORPAY_KEY_ID || "rzp_live_U2OCXy6deORpA9",
+      keyId: createdOrder.providerData?.keyId || process.env.RAZORPAY_KEY_ID || "",
       draftId: draft.id,
       isLiveRazorpayOrder: createdOrder.isLiveOrder,
       provider: provider.id,
       quote,
     });
+    setGuestTokenCookie(response, guestToken);
+    return response;
   } catch (error: any) {
     console.error("Create order error:", error);
     return NextResponse.json({ success: false, error: error.message || "Internal server error" }, { status: 500 });

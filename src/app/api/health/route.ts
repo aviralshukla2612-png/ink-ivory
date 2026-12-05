@@ -1,9 +1,16 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { store } from '@/lib/store';
+import { getAdminSession } from '@/lib/auth';
+import { checkRateLimitAsync } from '@/lib/security/rate-limit';
+import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
+import { validateEnvironment } from '@/lib/security/env-validator';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const rl = await checkRateLimitAsync(request, 'publicApi');
+  if (!rl.success) return createRateLimitResponse(rl);
+
   const startTime = Date.now();
   let dbStatus = 'healthy';
   let dbLatencyMs = 0;
@@ -26,11 +33,26 @@ export async function GET() {
   }
 
   const memoryUsage = process.memoryUsage();
+  const envReport = validateEnvironment();
+  const isAdmin = Boolean(getAdminSession(request));
 
   const healthPayload = {
     status: dbStatus === 'healthy' ? 'ok' : 'degraded',
     service: 'you-are-mine-api',
     environment: process.env.NODE_ENV || 'development',
+    configReady: envReport.warnings.length === 0,
+    ...(isAdmin
+      ? {
+          configDetails: {
+            hasDatabaseUrl: envReport.hasDatabaseUrl,
+            hasRazorpayKeys: envReport.hasRazorpayKeys,
+            isRazorpayTestMode: envReport.isRazorpayTestMode,
+            hasAdminSecret: envReport.hasAdminSecret,
+            warningCount: envReport.warnings.length,
+            warnings: envReport.warnings,
+          },
+        }
+      : {}),
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.floor(process.uptime()),
     latencyMs: Date.now() - startTime,

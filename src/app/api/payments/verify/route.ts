@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { getOrCreateGuestToken, verifyOwnership } from "@/lib/auth";
+import { getOrCreateGuestToken, verifyCsrfOrigin, verifyOwnership } from "@/lib/auth";
 import { getPaymentProvider, PaymentProviderId, PaymentDeduplicationService } from "@/lib/payments/provider-adapter";
 import { PublicationActivationService } from "@/lib/payments/publication-service";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { VerifyPaymentSchema } from "@/lib/security/validators";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { extractAttributionFromRequest, sendPurchaseCapiOnce } from "@/lib/marketing/capi";
 
 export async function POST(request: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "verifyPayment");
+  // 1. Distributed Rate Limiting & CSRF Origin Check
+  const rl = await checkRateLimitAsync(request, "verifyPayment");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json({ success: false, error: "Forbidden request origin." }, { status: 403 });
+  }
 
   try {
     const { guestToken } = getOrCreateGuestToken(request);
@@ -123,6 +128,37 @@ export async function POST(request: NextRequest) {
         actor: "CLIENT_VERIFY",
         baseUrl,
       });
+
+      // 9. Authoritative Server-Side Meta CAPI Purchase Signal (deduped across browser & webhook)
+      try {
+        const isMobileOrder =
+          order.notes?.platform === "mobile-expo" ||
+          request.headers.get("x-platform") === "mobile-expo";
+        const customer = await store.getCustomerDetails(order.guestToken);
+        const attribution = extractAttributionFromRequest(request, {
+          ...(order.notes?.marketingAttribution || {}),
+          ...(parsed.data.marketingAttribution || {}),
+        });
+
+        await sendPurchaseCapiOnce({
+          orderId,
+          draftId: draft.id,
+          guestToken: order.guestToken,
+          actionSource: isMobileOrder ? "system_generated" : "website",
+          eventSourceUrl: attribution.eventSourceUrl,
+          customerPhone: parsed.data.customerPhone || order.customerPhone || customer?.phone,
+          customerName: parsed.data.customerName || order.customerName || customer?.name,
+          customerEmail: customer?.email || undefined,
+          attribution,
+          value: Math.round(order.amount) / 100,
+          currency: order.currency || "INR",
+          contentIds: [draft.templateId],
+          contentName: order.notes?.templateTitle || activation.publication.snapshotData?.templateTitle,
+          contentType: "product",
+        });
+      } catch (capiErr) {
+        console.warn("[Marketing CAPI] Purchase dispatch notice:", capiErr);
+      }
 
       return NextResponse.json({
         success: true,

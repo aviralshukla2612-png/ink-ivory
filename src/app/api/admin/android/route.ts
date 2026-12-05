@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { androidStore } from '@/lib/android-store';
 import { requirePermission } from '@/lib/security/rbac';
 import { verifyCsrfOrigin } from '@/lib/auth';
-import { checkRateLimit } from '@/lib/security/rate-limit';
+import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logAdminAudit } from '@/lib/security/audit';
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, 'adminApi');
+  const rl = await checkRateLimitAsync(request, 'adminApi');
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, 'SETTINGS_MANAGE');
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PUT(request: NextRequest) {
-  const rl = checkRateLimit(request, 'adminApi');
+  const rl = await checkRateLimitAsync(request, 'adminApi');
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, 'SETTINGS_MANAGE');

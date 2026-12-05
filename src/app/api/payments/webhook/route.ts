@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { getPaymentProvider, PaymentDeduplicationService } from "@/lib/payments/provider-adapter";
 import { PublicationActivationService } from "@/lib/payments/publication-service";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { sendPurchaseCapiOnce } from "@/lib/marketing/capi";
 
 export async function POST(request: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "paymentWebhook");
+  // 1. Distributed Rate Limiting Check
+  const rl = await checkRateLimitAsync(request, "paymentWebhook");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {
@@ -68,10 +69,31 @@ export async function POST(request: NextRequest) {
 
             // 4.2 Shared Publication Activation Service
             try {
-              await PublicationActivationService.activate({
+              const activation = await PublicationActivationService.activate({
                 orderId: event.orderId!,
                 paymentId: event.paymentId,
                 actor: "WEBHOOK",
+              });
+
+              // 4.3 Fallback Purchase CAPI Signal (only fires if /api/payments/verify didn't already send)
+              const customer = await store.getCustomerDetails(order.guestToken);
+              const isMobileOrder = order.notes?.platform === "mobile-expo";
+              await sendPurchaseCapiOnce({
+                orderId: event.orderId!,
+                draftId: order.draftId,
+                guestToken: order.guestToken,
+                actionSource: isMobileOrder ? "system_generated" : "website",
+                eventSourceUrl: order.notes?.marketingAttribution?.eventSourceUrl,
+                customerPhone: order.customerPhone || customer?.phone,
+                customerName: order.customerName || customer?.name,
+                customerEmail: customer?.email || undefined,
+                attribution: order.notes?.marketingAttribution,
+                value: Math.round(event.amountPaise || order.amount) / 100,
+                currency: event.currency || order.currency || "INR",
+                contentIds: [activation.publication.templateId].filter(Boolean),
+                contentName:
+                  order.notes?.templateTitle || activation.publication.snapshotData?.templateTitle,
+                contentType: "product",
               });
             } catch (pubErr: any) {
               console.warn(`[Webhook] Publication activation notice for order ${event.orderId}:`, pubErr.message);

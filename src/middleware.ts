@@ -15,36 +15,72 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const envAllowedOrigins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    "https://youaremine.online",
+    "https://www.youaremine.online",
+  ]
+    .filter(Boolean)
+    .map((u) => {
+      try {
+        return new URL(u as string).origin;
+      } catch {
+        return "";
+      }
+    })
+    .filter(Boolean);
+
+  const isAllowedOrigin = (originHeader: string | null): boolean => {
+    if (!originHeader) return false;
+    if (originHeader === request.nextUrl.origin) return true;
+    if (envAllowedOrigins.includes(originHeader)) return true;
+    if (process.env.NODE_ENV !== "production") {
+      return /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(originHeader);
+    }
+    return false;
+  };
+
   // ==========================================
   // CORS & PREFLIGHT FOR API ROUTES
   // ==========================================
   if (pathname.startsWith("/api/")) {
-    const origin = request.headers.get("origin") || "*";
+    const requestOrigin = request.headers.get("origin");
+    const allowed = isAllowedOrigin(requestOrigin);
 
     // Handle OPTIONS preflight request
     if (request.method === "OPTIONS") {
+      if (requestOrigin && !allowed) {
+        return new NextResponse(null, { status: 403 });
+      }
+      const preflightHeaders: Record<string, string> = {
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept",
+        "Access-Control-Max-Age": "86400",
+        "Vary": "Origin",
+      };
+      if (requestOrigin && allowed) {
+        preflightHeaders["Access-Control-Allow-Origin"] = requestOrigin;
+        preflightHeaders["Access-Control-Allow-Credentials"] = "true";
+      }
       return new NextResponse(null, {
         status: 204,
-        headers: {
-          "Access-Control-Allow-Origin": origin,
-          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
-          "Access-Control-Allow-Headers": "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept",
-          "Access-Control-Allow-Credentials": "true",
-          "Access-Control-Max-Age": "86400",
-        },
+        headers: preflightHeaders,
       });
     }
   }
 
   const response = NextResponse.next();
 
-  // Attach CORS headers to normal API responses
+  // Attach strict allowlisted CORS headers to normal API responses
   if (pathname.startsWith("/api/")) {
-    const origin = request.headers.get("origin") || "*";
-    response.headers.set("Access-Control-Allow-Origin", origin);
-    response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-    response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept");
-    response.headers.set("Access-Control-Allow-Credentials", "true");
+    const requestOrigin = request.headers.get("origin");
+    response.headers.set("Vary", "Origin");
+    if (requestOrigin && isAllowedOrigin(requestOrigin)) {
+      response.headers.set("Access-Control-Allow-Origin", requestOrigin);
+      response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
+      response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept");
+      response.headers.set("Access-Control-Allow-Credentials", "true");
+    }
   }
 
   // ==========================================
@@ -55,18 +91,26 @@ export function middleware(request: NextRequest) {
     request.nextUrl.pathname
   );
 
-  // Content Security Policy (Strict with Razorpay, Google Fonts & Local Media)
+  // Content Security Policy (Strict with Razorpay, Meta Pixel, Google Analytics, SEO Master Tool, Google Fonts & Local Media)
+  const scriptSrc =
+    process.env.NODE_ENV === "production"
+      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com https://seomastertool.emperorsmartsolutions.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com https://seomastertool.emperorsmartsolutions.com";
+
   const cspHeader = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com",
+    scriptSrc,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https:",
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https://seomastertool.emperorsmartsolutions.com https:",
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+    "object-src 'none'",
     isEmbeddableTemplate
-      ? "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
+      ? process.env.NODE_ENV === "production"
+        ? "frame-ancestors 'self' https://youaremine.online https://www.youaremine.online"
+        : "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
       : "frame-ancestors 'self'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getAdminSession, getOrCreateGuestToken, verifyCsrfOrigin } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateImageMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
@@ -8,9 +9,26 @@ import { optimizeUploadedImage, saveUploadedMedia } from "@/lib/upload/persist-m
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(req, "mediaUpload");
+  // 1. Rate Limiting & Origin/Session Verification
+  const rl = await checkRateLimitAsync(req, "mediaUpload");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  if (!verifyCsrfOrigin(req)) {
+    logSecurityEvent({ event: "UPLOAD_CSRF_REJECTED", level: "WARN" });
+    return NextResponse.json(
+      { success: false, error: "Forbidden request origin." },
+      { status: 403 }
+    );
+  }
+
+  const adminSession = getAdminSession(req);
+  const guestSession = adminSession ? null : getOrCreateGuestToken(req);
+  if (!adminSession && (!guestSession || guestSession.isNew)) {
+    return NextResponse.json(
+      { success: false, error: "Active guest or admin session required to upload media." },
+      { status: 401 }
+    );
+  }
 
   try {
     const formData = await req.formData();

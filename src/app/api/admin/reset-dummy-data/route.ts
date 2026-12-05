@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { verifyAdminAccess, verifyCsrfOrigin } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 import { getAdminActor } from "@/lib/security/rbac";
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   if (!verifyAdminAccess(request)) {

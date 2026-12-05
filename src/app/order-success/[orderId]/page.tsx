@@ -13,6 +13,7 @@ import {
   Check,
   ExternalLink,
 } from 'lucide-react';
+import { trackPurchaseBrowserOnce } from '@/lib/marketing/pixel';
 
 export default function OrderSuccessPage() {
   const params = useParams();
@@ -47,6 +48,17 @@ export default function OrderSuccessPage() {
       const savedOrders = JSON.parse(localStorage.getItem('cardly_orders') || '[]');
       const current = Array.isArray(savedOrders) ? savedOrders.find((o: any) => o.id === orderId) : null;
       setOrder(current || null);
+      if (current && current.paymentStatus === 'completed' && current.id && !String(current.id).startsWith('ORD-')) {
+        trackPurchaseBrowserOnce({
+          orderId: current.id,
+          value: Number(current.totalAmount ?? 299),
+          currency: 'INR',
+          contentIds: Array.isArray(current.items)
+            ? current.items.map((i: any) => i?.template?.id).filter(Boolean)
+            : undefined,
+          contentName: current.items?.[0]?.template?.title,
+        });
+      }
     } catch {
       setOrder(null);
     }

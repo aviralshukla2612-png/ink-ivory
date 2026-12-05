@@ -1,25 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { getOrCreateGuestToken, verifyOwnership } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
 
-const CLOUDINARY_API_KEY = process.env.CLOUDINARY_API_KEY || "894719283749182";
-const CLOUDINARY_API_SECRET = process.env.CLOUDINARY_API_SECRET || "ink_ivory_mock_cloud_secret_test_2026";
-const CLOUDINARY_CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "ink-and-ivory";
-
 export async function POST(request: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(request, "mediaUpload");
+  // 1. Distributed Rate Limiting Check
+  const rl = await checkRateLimitAsync(request, "mediaUpload");
   if (!rl.success) return createRateLimitResponse(rl);
+
+  const CLOUDINARY_API_KEY = (process.env.CLOUDINARY_API_KEY || "").trim();
+  const CLOUDINARY_API_SECRET = (process.env.CLOUDINARY_API_SECRET || "").trim();
+  const CLOUDINARY_CLOUD_NAME = (process.env.CLOUDINARY_CLOUD_NAME || "").trim();
+
+  if (!CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET || !CLOUDINARY_CLOUD_NAME) {
+    return NextResponse.json(
+      { success: false, error: "Cloudinary direct upload is not configured on this server." },
+      { status: 503 }
+    );
+  }
 
   try {
     const { guestToken } = getOrCreateGuestToken(request);
     const body = await request.json().catch(() => ({}));
     const { draftId, fileName, resourceType = "image" } = body;
+
+    if (!["image", "video", "raw", "auto"].includes(resourceType)) {
+      return NextResponse.json(
+        { success: false, error: "Invalid Cloudinary resourceType." },
+        { status: 400 }
+      );
+    }
 
     // 2. Draft Ownership Check
     if (draftId) {

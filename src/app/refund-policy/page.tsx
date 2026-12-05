@@ -1,6 +1,13 @@
-'use client';
-
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Refund & Cancellation Policy — You Are Mine',
+  description:
+    'Digital invitation cancellation, live preview policy, and 24-hour technical assistance guarantee.',
+  path: '/refund-policy',
+});
 
 export default function RefundPolicyPage() {
   return (

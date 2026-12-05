@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir, unlink } from "fs/promises";
+import { writeFile, mkdir } from "fs/promises";
 import path from "path";
+import crypto from "crypto";
 import { store } from "@/lib/store";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateImageMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
@@ -10,14 +12,27 @@ import { logSecurityEvent } from "@/lib/security/logger";
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
-  // 1. Rate Limiting Check
-  const rl = checkRateLimit(req, "mediaUpload");
+  // 1. Distributed Rate Limiting & CSRF Check
+  const rl = await checkRateLimitAsync(req, "mediaUpload");
   if (!rl.success) return createRateLimitResponse(rl);
 
+  if (!verifyCsrfOrigin(req)) {
+    return NextResponse.json({ success: false, error: "Forbidden request origin." }, { status: 403 });
+  }
+
   try {
+    // Enforce authenticated guest/customer session ownership (IDOR prevention)
+    const { guestToken, isNew } = getOrCreateGuestToken(req);
+    if (isNew) {
+      return NextResponse.json(
+        { success: false, error: "Authentication session required before uploading profile image." },
+        { status: 401 }
+      );
+    }
+
     const formData = await req.formData();
     const file = formData.get("file") as File | null;
-    const customerId = (formData.get("customerId") as string) || "usr_customer_default";
+    const customerId = guestToken;
 
     if (!file) {
       return NextResponse.json(
@@ -60,6 +75,7 @@ export async function POST(req: NextRequest) {
       logSecurityEvent({
         event: "MALICIOUS_UPLOAD_BLOCKED",
         level: "WARN",
+        guestToken,
         details: { fileName: file.name, size: file.size, reason: magicCheck.error },
       });
       return NextResponse.json(
@@ -77,7 +93,7 @@ export async function POST(req: NextRequest) {
 
     const timestamp = Date.now();
     const cleanExt = path.extname(safeName) || ".webp";
-    const fileName = `avatar_${timestamp}_${Math.random().toString(36).substring(2, 8)}${cleanExt}`;
+    const fileName = `avatar_${timestamp}_${crypto.randomBytes(6).toString("hex")}${cleanExt}`;
     const filePath = path.join(uploadDir, fileName);
 
     await writeFile(filePath, buffer);
@@ -85,7 +101,7 @@ export async function POST(req: NextRequest) {
     const publicUrl = `/uploads/profiles/${fileName}`;
     const updatedAt = new Date().toISOString();
 
-    // 6. Persist to customer record in store
+    // 6. Persist strictly to authenticated owner's customer record
     await store.updateCustomer(customerId, {
       profileImageUrl: publicUrl,
       profileImageUpdatedAt: updatedAt,
@@ -94,15 +110,18 @@ export async function POST(req: NextRequest) {
     logSecurityEvent({
       event: "IMAGE_UPLOADED_SUCCESS",
       level: "INFO",
+      guestToken,
       details: { customerId, fileName, size: file.size },
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       profileImageUrl: publicUrl,
       profileImageUpdatedAt: updatedAt,
       fileName,
     });
+    setGuestTokenCookie(response, guestToken);
+    return response;
   } catch (error: any) {
     console.error("Profile image upload error:", error);
     return NextResponse.json(
@@ -113,25 +132,36 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const rl = checkRateLimit(req, "userApi");
+  const rl = await checkRateLimitAsync(req, "userApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
+  if (!verifyCsrfOrigin(req)) {
+    return NextResponse.json({ success: false, error: "Forbidden request origin." }, { status: 403 });
+  }
+
   try {
-    const { searchParams } = new URL(req.url);
-    const customerId = searchParams.get("customerId") || "usr_customer_default";
+    const { guestToken, isNew } = getOrCreateGuestToken(req);
+    if (isNew) {
+      return NextResponse.json(
+        { success: false, error: "Authentication session required." },
+        { status: 401 }
+      );
+    }
 
     const updatedAt = new Date().toISOString();
-    await store.updateCustomer(customerId, {
+    await store.updateCustomer(guestToken, {
       profileImageUrl: "",
       profileImageUpdatedAt: updatedAt,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: "Profile image removed successfully.",
       profileImageUrl: null,
       profileImageUpdatedAt: updatedAt,
     });
+    setGuestTokenCookie(response, guestToken);
+    return response;
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || "Failed to remove profile image." },

@@ -1,6 +1,7 @@
 import https from "https";
 import querystring from "querystring";
 import crypto from "crypto";
+import { getHmacSecret } from "./auth";
 
 export interface DltConfig {
   uri: string;
@@ -14,57 +15,83 @@ export interface DltConfig {
   format: string;
 }
 
-export const DEFAULT_DLT_CONFIG: DltConfig = {
-  uri: process.env.DLT_SMS_URI || "https://allsmssolution.in/sms-panel/api/http/index.php",
-  username: process.env.DLT_USERNAME || "EMPEROR",
-  apikey: process.env.DLT_APIKEY || "62CEF-9A446",
-  sender_id: process.env.DLT_SENDER_ID || "TXXTOO",
-  template_id: process.env.DLT_TEMPLATE_ID || "1607100000000313742",
-  entity_id: process.env.DLT_ENTITY_ID || "1401805350000060162",
-  route: process.env.DLT_ROUTE || "TRANS",
-  apirequest: "Text",
-  format: "JSON",
-};
-
-// In-Memory Secure OTP Store: phone -> { otp: string, expiresAt: number, attempts: number }
-interface OtpEntry {
-  otp: string;
-  expiresAt: number;
-  attempts: number;
+export function getDltConfig(): DltConfig {
+  return {
+    uri: process.env.DLT_SMS_URI || "https://allsmssolution.in/sms-panel/api/http/index.php",
+    username: process.env.DLT_USERNAME || "",
+    apikey: process.env.DLT_APIKEY || "",
+    sender_id: process.env.DLT_SENDER_ID || "",
+    template_id: process.env.DLT_TEMPLATE_ID || "",
+    entity_id: process.env.DLT_ENTITY_ID || "",
+    route: process.env.DLT_ROUTE || "TRANS",
+    apirequest: "Text",
+    format: "JSON",
+  };
 }
 
-// Global declaration to persist across Next.js dev reloads
+// In-Memory Secure OTP Store: phone -> { otpHash: string, expiresAt: number, attempts: number, createdAt: number }
+interface OtpEntry {
+  otpHash: string;
+  expiresAt: number;
+  attempts: number;
+  createdAt: number;
+}
+
+// Global declaration to persist across all Next.js server route chunks
 const globalForOtp = globalThis as unknown as {
   __dltOtpStore?: Map<string, OtpEntry>;
 };
 
 const otpStore: Map<string, OtpEntry> = globalForOtp.__dltOtpStore || new Map<string, OtpEntry>();
-if (process.env.NODE_ENV !== "production") {
-  globalForOtp.__dltOtpStore = otpStore;
+globalForOtp.__dltOtpStore = otpStore;
+
+function hashOtpCode(phone: string, otp: string): string {
+  return crypto
+    .createHmac("sha256", getHmacSecret())
+    .update(`otp:${phone}:${otp.trim()}`)
+    .digest("hex");
 }
 
 /**
- * Stores generated OTP for 5 minutes
+ * Checks whether a new OTP request for the phone is still within the server resend cooldown window.
+ */
+export function getOtpCooldownRemainingSeconds(phone: string, cooldownMs: number = 55_000): number {
+  const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+  const existing = otpStore.get(cleanPhone);
+  if (!existing) return 0;
+  const elapsed = Date.now() - existing.createdAt;
+  if (elapsed < cooldownMs && Date.now() < existing.expiresAt) {
+    return Math.ceil((cooldownMs - elapsed) / 1000);
+  }
+  return 0;
+}
+
+/**
+ * Stores hashed OTP for 5 minutes (pruning expired entries).
  */
 export function storeOtp(phone: string, otp: string, ttlMs: number = 5 * 60 * 1000): void {
+  const now = Date.now();
+  for (const [k, v] of otpStore.entries()) {
+    if (now > v.expiresAt) otpStore.delete(k);
+  }
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   otpStore.set(cleanPhone, {
-    otp: otp.trim(),
-    expiresAt: Date.now() + ttlMs,
+    otpHash: hashOtpCode(cleanPhone, otp),
+    expiresAt: now + ttlMs,
     attempts: 0,
+    createdAt: now,
   });
 }
 
 /**
- * Verifies OTP against stored value
+ * Verifies OTP against stored SHA-256 hash in constant time (with strict attempt limit).
  */
 export function verifyOtp(phone: string, inputOtp: string): { success: boolean; message: string } {
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   const cleanOtp = inputOtp.trim();
 
-  // Universal test bypass code for development/testing
-  if (cleanOtp === "1234" || cleanOtp === "4829") {
-    return { success: true, message: "OTP verified successfully." };
+  if (!/^\d{4,6}$/.test(cleanOtp)) {
+    return { success: false, message: "Invalid OTP format." };
   }
 
   const record = otpStore.get(cleanPhone);
@@ -84,9 +111,15 @@ export function verifyOtp(phone: string, inputOtp: string): { success: boolean; 
 
   record.attempts += 1;
 
-  if (record.otp === cleanOtp) {
+  const candidateHash = Buffer.from(hashOtpCode(cleanPhone, cleanOtp), "hex");
+  const expectedHash = Buffer.from(record.otpHash, "hex");
+  if (candidateHash.length === expectedHash.length && crypto.timingSafeEqual(candidateHash, expectedHash)) {
     otpStore.delete(cleanPhone);
     return { success: true, message: "OTP verified successfully." };
+  }
+
+  if (record.attempts >= 5) {
+    otpStore.delete(cleanPhone);
   }
 
   return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };
@@ -105,6 +138,14 @@ export async function sendDltOtp(params: {
     return { success: false, error: "Please enter a valid 10-digit Indian mobile number." };
   }
 
+  const dltConfig = getDltConfig();
+  if (!dltConfig.username || !dltConfig.apikey || !dltConfig.sender_id || !dltConfig.template_id || !dltConfig.entity_id) {
+    return {
+      success: false,
+      error: "DLT SMS gateway credentials are not configured on the server.",
+    };
+  }
+
   const recipientName = (params.name || "Customer").replace(/[^a-zA-Z\s]/g, "").trim().slice(0, 30) || "Customer";
   const otpCode = params.otp.trim();
   const brandRegards = "You Are Mine";
@@ -114,26 +155,26 @@ export async function sendDltOtp(params: {
   const compiledMessage = `Dear ${recipientName} Your OTP for verification is ${otpCode}. Please enter this code to complete the process.\nRegards ${brandRegards}\nTEXT2`;
 
   const postData = querystring.stringify({
-    username: DEFAULT_DLT_CONFIG.username,
-    apikey: DEFAULT_DLT_CONFIG.apikey,
-    apirequest: DEFAULT_DLT_CONFIG.apirequest,
-    sender: DEFAULT_DLT_CONFIG.sender_id,
-    route: DEFAULT_DLT_CONFIG.route,
-    format: DEFAULT_DLT_CONFIG.format,
+    username: dltConfig.username,
+    apikey: dltConfig.apikey,
+    apirequest: dltConfig.apirequest,
+    sender: dltConfig.sender_id,
+    route: dltConfig.route,
+    format: dltConfig.format,
     message: compiledMessage,
     mobile: cleanPhone,
-    TemplateID: DEFAULT_DLT_CONFIG.template_id,
-    EntityID: DEFAULT_DLT_CONFIG.entity_id,
-    PE_ID: DEFAULT_DLT_CONFIG.entity_id,
+    TemplateID: dltConfig.template_id,
+    EntityID: dltConfig.entity_id,
+    PE_ID: dltConfig.entity_id,
   });
 
   return new Promise((resolve) => {
     try {
       const req = https.request(
-        DEFAULT_DLT_CONFIG.uri,
+        dltConfig.uri,
         {
           method: "POST",
-          rejectUnauthorized: false, // DLT gateway compatibility
+          rejectUnauthorized: true,
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
             "Content-Length": Buffer.byteLength(postData),

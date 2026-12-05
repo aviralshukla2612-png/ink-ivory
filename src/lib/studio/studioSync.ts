@@ -60,7 +60,7 @@ export function reportStudioActiveSection(
         type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION',
         payload,
       },
-      '*'
+      window.location.origin
     );
   } catch {
     // Ignore cross-origin frame postMessage failures

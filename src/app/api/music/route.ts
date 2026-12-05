@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ALL_SONGS, SONG_CATEGORIES, SongCategory } from "@/data/songs";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, "publicApi");
+  const rl = await checkRateLimitAsync(request, "publicApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission } from "@/lib/security/rbac";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { verifyCsrfOrigin } from "@/lib/auth";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export async function GET(request: NextRequest) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "CUSTOMERS_VIEW");
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "CUSTOMERS_MANAGE");
@@ -61,6 +62,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       { success: false, error: { code: "UNAUTHORIZED", message: auth.error } },
       { status: auth.status }
+    );
+  }
+
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json(
+      { success: false, error: { code: "CSRF_ERROR", message: "Cross-origin request rejected." } },
+      { status: 403 }
     );
   }
 

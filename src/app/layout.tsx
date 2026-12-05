@@ -6,31 +6,77 @@ import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
 import { NativeAppProvider } from '@/components/native/NativeAppProvider';
 import MainContentShell from '@/components/layout/MainContentShell';
+import { MarketingPixels } from '@/components/marketing/MarketingPixels';
+import { getPublicMarketingConfig } from '@/lib/marketing/config';
+import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'You Are Mine — Bespoke Digital Invitation Web Pages for Life’s Special Moments',
-  description:
-    'Discover, personalize, and publish luxury digital invitation web pages for weddings, anniversaries, and milestone celebrations.',
-  keywords: [
-    'digital invitation web pages',
-    'wedding invitation websites',
-    'event landing pages',
-    'personalized invitation pages',
-    'luxury digital stationery',
-    'anniversary invitation page',
-  ],
-  icons: {
-    icon: '/favicon.ico',
-    shortcut: '/favicon.ico',
-    apple: '/logo.webp',
-  },
-};
+export const revalidate = 3600;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const mkt = getPublicMarketingConfig();
+  const verificationOther: Record<string, string> = {};
+  if (mkt.metaDomainVerification) {
+    verificationOther['facebook-domain-verification'] = mkt.metaDomainVerification;
+  }
+
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: 'You Are Mine — Bespoke Digital Invitation Web Pages for Life’s Special Moments',
+      template: '%s | You Are Mine',
+    },
+    description:
+      'Discover, personalize, and publish luxury interactive digital invitation web pages for weddings, engagements, anniversaries, birthdays, and special moments.',
+    keywords: [
+      'digital wedding invitation website',
+      'luxury digital invitation India',
+      'online wedding card with music and RSVP',
+      'interactive wedding website',
+      'personalized digital invitation web page',
+      'anniversary invitation page',
+    ],
+    icons: {
+      icon: '/favicon.ico',
+      shortcut: '/favicon.ico',
+      apple: '/logo.webp',
+    },
+    openGraph: {
+      type: 'website',
+      siteName: SITE_NAME,
+      locale: 'en_IN',
+      url: SITE_URL,
+      title: 'You Are Mine — Bespoke Digital Invitation Web Pages',
+      description:
+        'Discover, personalize, and publish luxury interactive digital invitation web pages for weddings, anniversaries, and milestone celebrations.',
+      images: [
+        {
+          url: DEFAULT_OG_IMAGE,
+          width: 1200,
+          height: 630,
+          alt: 'You Are Mine — Bespoke Digital Invitations',
+        },
+      ],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: 'You Are Mine — Bespoke Digital Invitation Web Pages',
+      description:
+        'Luxury interactive digital invitations with wax-seal envelopes, live music, countdowns, and guest RSVPs.',
+      images: [DEFAULT_OG_IMAGE],
+    },
+    verification: {
+      ...(mkt.googleSiteVerification ? { google: mkt.googleSiteVerification } : {}),
+      ...(Object.keys(verificationOther).length > 0 ? { other: verificationOther } : {}),
+    },
+  };
+}
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const mkt = getPublicMarketingConfig();
   return (
     <html lang="en">
       <head>
@@ -63,8 +109,19 @@ export default function RootLayout({
         <meta name="theme-color" content="#F8F4EC" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
         <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+        <script
+          async
+          src="https://seomastertool.emperorsmartsolutions.com/p/emp.js?k=emp_pk_455faa2fa234144805a2"
+        ></script>
       </head>
       <body className="min-h-dvh flex flex-col bg-[#F8F4EC] text-[#49341F] selection:bg-[#EDE2CF] selection:text-[#49341F]">
+        <MarketingPixels
+          initialConfig={{
+            pixelId: mkt.pixelId,
+            pixelEnabled: mkt.pixelEnabled,
+            ga4MeasurementId: mkt.ga4MeasurementId,
+          }}
+        />
         <CartProvider>
           <WishlistProvider>
             <NativeAppProvider>

@@ -52,6 +52,7 @@ import {
 import { templatesData } from '@/data/templates';
 import { EditableFields, DesignConfig, Template } from '@/types';
 import { useCart } from '@/context/CartContext';
+import { trackFunnelEvent } from '@/lib/marketing/pixel';
 import {
   ALL_SONGS,
   SongItem,
@@ -386,9 +387,10 @@ export default function CustomizePage() {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Load existing draft or cart item if in query params
+  // Load existing draft or cart item if in query params, and bootstrap guest session cookie for studio actions
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
     const sp = new URLSearchParams(window.location.search);
     const existingDraftId = sp.get('draftId');
     const cartItemId = sp.get('cartItemId');
@@ -416,6 +418,22 @@ export default function CustomizePage() {
     }
   }, [cart]);
 
+  const hasTrackedViewContentRef = useRef(false);
+  const hasTrackedCustomizeRef = useRef(false);
+
+  useEffect(() => {
+    if (hasTrackedViewContentRef.current) return;
+    hasTrackedViewContentRef.current = true;
+    trackFunnelEvent({
+      eventName: 'ViewContent',
+      contentIds: [baseTemplate.id],
+      contentName: baseTemplate.title,
+      contentCategory: baseTemplate.occasion,
+      value: Number(baseTemplate.price ?? 299),
+      currency: 'INR',
+    });
+  }, [baseTemplate.id, baseTemplate.title, baseTemplate.occasion, baseTemplate.price]);
+
   // Save Draft to Server Function
   const saveDraftToServer = async (overrideStatus?: string): Promise<string | null> => {
     setIsDraftSaving(true);
@@ -441,6 +459,17 @@ export default function CustomizePage() {
         setDraftId(data.draft.id);
         setDraftSaveStatus('saved');
         setHasUnsavedChanges(false);
+        if (!hasTrackedCustomizeRef.current) {
+          hasTrackedCustomizeRef.current = true;
+          trackFunnelEvent({
+            eventName: 'CustomizeProduct',
+            contentIds: [baseTemplate.id],
+            contentName: baseTemplate.title,
+            contentCategory: baseTemplate.occasion,
+            value: Number(baseTemplate.price ?? 299),
+            currency: 'INR',
+          });
+        }
         setTimeout(() => setDraftSaveStatus('idle'), 2500);
         return data.draft.id;
       } else {
@@ -728,13 +757,25 @@ export default function CustomizePage() {
         focusPreviewSection('photo');
       }
 
-      const formData = new FormData();
-      formData.append('file', uploadFile);
+      const buildPhotoFormData = () => {
+        const fd = new FormData();
+        fd.append('file', uploadFile);
+        return fd;
+      };
 
-      const res = await fetch('/api/upload/image', {
+      let res = await fetch('/api/upload/image', {
         method: 'POST',
-        body: formData,
+        credentials: 'include',
+        body: buildPhotoFormData(),
       });
+      if (res.status === 401) {
+        await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+        res = await fetch('/api/upload/image', {
+          method: 'POST',
+          credentials: 'include',
+          body: buildPhotoFormData(),
+        });
+      }
 
       const data = await parseJsonSafely(res);
       if (!res.ok || !data?.success || !data?.url) {
@@ -1163,13 +1204,25 @@ export default function CustomizePage() {
       setAudioUploadError(null);
       setAudioUploadMessage(`Uploading "${file.name}"...`);
 
-      const formData = new FormData();
-      formData.append('file', file);
+      const buildAudioFormData = () => {
+        const fd = new FormData();
+        fd.append('file', file);
+        return fd;
+      };
 
-      const res = await fetch('/api/upload/audio', {
+      let res = await fetch('/api/upload/audio', {
         method: 'POST',
-        body: formData,
+        credentials: 'include',
+        body: buildAudioFormData(),
       });
+      if (res.status === 401) {
+        await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+        res = await fetch('/api/upload/audio', {
+          method: 'POST',
+          credentials: 'include',
+          body: buildAudioFormData(),
+        });
+      }
 
       const data = await parseJsonSafely(res);
 

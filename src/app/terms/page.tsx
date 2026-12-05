@@ -1,6 +1,13 @@
-'use client';
-
 import React from 'react';
+import type { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Terms & Conditions — You Are Mine Digital Invitations',
+  description:
+    'Personal use license, digital delivery terms, and intellectual property policy for You Are Mine invitation web pages.',
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (

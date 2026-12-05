@@ -5,7 +5,7 @@ import { PaymentDeduplicationService } from '../src/lib/payments/deduplication';
 import { RazorpayProvider } from '../src/lib/payments/providers/razorpay-provider';
 import { AppleIAPProvider, PaymentProviderConfigurationError } from '../src/lib/payments/providers/apple-iap-provider';
 import { GooglePlayBillingProvider } from '../src/lib/payments/providers/google-play-provider';
-import { verifyRazorpaySignature, verifyWebhookSignature, RAZORPAY_KEY_SECRET } from '../src/lib/razorpay';
+import { verifyRazorpaySignature, verifyWebhookSignature, getRazorpayKeySecret } from '../src/lib/razorpay';
 import { verifyOwnership } from '../src/lib/auth';
 
 console.log('=================================================================');
@@ -107,7 +107,7 @@ async function runAllTests() {
   console.log('Test 7: Cryptographic Signature Verification...');
   const orderId = 'order_test_verified_123';
   const paymentId = 'pay_test_verified_456';
-  const secret = process.env.RAZORPAY_KEY_SECRET || RAZORPAY_KEY_SECRET;
+  const secret = process.env.RAZORPAY_KEY_SECRET || getRazorpayKeySecret() || 'test_local_razorpay_secret';
   
   // Generate authentic HMAC-SHA256 signature
   const validSignature = crypto
@@ -215,7 +215,7 @@ async function runAllTests() {
       },
     },
   });
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || RAZORPAY_KEY_SECRET;
+  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'test_local_webhook_secret';
   const failSignature = crypto.createHmac('sha256', webhookSecret).update(failedEventPayload).digest('hex');
   
   const parsedFailEvent = await provider.parseWebhookEvent(failedEventPayload, failSignature);

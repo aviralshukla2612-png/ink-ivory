@@ -28,18 +28,42 @@ export async function GET(
       return new NextResponse("File Not Found", { status: 404 });
     }
 
-    // Prevent path traversal and check public uploads first, then temp uploads fallback
-    const safeSegments = pathSegments.map((s) => s.replace(/\.\./g, ""));
-    const primaryPath = path.join(process.cwd(), "public", "uploads", ...safeSegments);
-    const fallbackPath = path.join(getTempUploadRoot(), ...safeSegments);
+    // Strict path traversal & hidden-dotfile containment check
+    const rawSegments = pathSegments.map((s) => decodeURIComponent(String(s || "")));
+    const hasUnsafeSegment = rawSegments.some(
+      (s) =>
+        !s ||
+        s === "." ||
+        s === ".." ||
+        s.startsWith(".") ||
+        s.includes("\0") ||
+        s.includes("/") ||
+        s.includes("\\")
+    );
+    if (hasUnsafeSegment) {
+      return new NextResponse("Invalid File Path", { status: 400 });
+    }
 
-    const primaryStat = await stat(primaryPath).catch(() => null);
+    const primaryRoot = path.resolve(process.cwd(), "public", "uploads");
+    const fallbackRoot = path.resolve(getTempUploadRoot());
+    const primaryPath = path.resolve(primaryRoot, ...rawSegments);
+    const fallbackPath = path.resolve(fallbackRoot, ...rawSegments);
+
+    const isInsidePrimary = primaryPath.startsWith(primaryRoot + path.sep);
+    const isInsideFallback = fallbackPath.startsWith(fallbackRoot + path.sep);
+    if (!isInsidePrimary && !isInsideFallback) {
+      return new NextResponse("Forbidden File Path", { status: 403 });
+    }
+
+    const primaryStat = isInsidePrimary ? await stat(primaryPath).catch(() => null) : null;
     const resolvedPath =
       primaryStat && primaryStat.isFile()
         ? primaryPath
-        : await stat(fallbackPath)
-            .then((st) => (st.isFile() ? fallbackPath : null))
-            .catch(() => null);
+        : isInsideFallback
+          ? await stat(fallbackPath)
+              .then((st) => (st.isFile() ? fallbackPath : null))
+              .catch(() => null)
+          : null;
 
     if (!resolvedPath) {
       return new NextResponse("File Not Found", { status: 404 });
@@ -50,13 +74,20 @@ export async function GET(
 
     const buffer = await readFile(resolvedPath);
 
+    const responseHeaders: Record<string, string> = {
+      "Content-Type": contentType,
+      "Content-Length": String(buffer.length),
+      "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+    };
+    if (ext === ".svg" || !MIME_MAP[ext]) {
+      responseHeaders["Content-Disposition"] = "attachment";
+    }
+
     return new NextResponse(buffer, {
       status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Content-Length": String(buffer.length),
-        "Cache-Control": "public, max-age=31536000, immutable",
-      },
+      headers: responseHeaders,
     });
   } catch (err) {
     console.error("Error serving uploaded file:", err);

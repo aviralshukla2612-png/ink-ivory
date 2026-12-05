@@ -78,12 +78,54 @@ export const RATE_LIMIT_CONFIG: Record<string, RateLimitRule> = {
     category: "draft_ops",
   },
 
+  // Customer OTP Verification (Anti-Spam & Brute-Force)
+  otpSend: {
+    limit: 5,
+    windowMs: 10 * 60 * 1000, // 5 OTP requests / 10 min
+    message: "Too many OTP requests. Please wait a few minutes before requesting another code.",
+    category: "otp_send",
+  },
+  otpVerify: {
+    limit: 8,
+    windowMs: 10 * 60 * 1000, // 8 OTP verification attempts / 10 min
+    message: "Too many failed verification attempts. Please request a new OTP later.",
+    category: "otp_verify",
+  },
+
+  // Public & Customer Account APIs
+  publicApi: {
+    limit: 120,
+    windowMs: 60 * 1000, // 120 requests / 1 min
+    message: "Too many requests. Please slow down and try again.",
+    category: "public_api",
+  },
+  userApi: {
+    limit: 30,
+    windowMs: 60 * 1000, // 30 account mutations / 1 min
+    message: "Too many profile requests. Please wait a moment.",
+    category: "user_api",
+  },
+
   // Public Invitations & Guest Access
   publicInvitation: {
     limit: 300,
     windowMs: 60 * 1000, // 300 requests / 1 min (high allowance for guest viral viewing)
     message: "Traffic is exceptionally high. Please refresh in a few moments.",
     category: "public_invitation",
+  },
+
+  // Marketing Telemetry & Catalog Feed
+  marketingEvent: {
+    limit: 60,
+    windowMs: 60 * 1000, // 60 funnel events / 1 min
+    message: "Too many marketing telemetry events.",
+    category: "marketing_event",
+  },
+  catalogFeed: {
+    limit: 30,
+    windowMs: 60 * 1000, // 30 catalog fetches / 1 min
+    message: "Catalog feed rate limit reached.",
+    category: "catalog_feed",
   },
 
   // General API Global Fallback

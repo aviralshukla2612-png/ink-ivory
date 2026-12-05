@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 import { UpdateStaffSchema } from "@/lib/security/validators";
@@ -11,7 +11,7 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "STAFF_MANAGE");
@@ -42,21 +42,22 @@ export async function PATCH(
     }
 
     const updated = await store.updateStaff(id, parsed.data);
+    const { passwordHash: _ph, ...safeUpdated } = updated;
     const actor = auth.actor || getAdminActor(request)!;
 
     await logAdminAudit({
       actor,
       action: "STAFF_UPDATED",
       resourceType: "STAFF",
-      resourceId: updated.id,
+      resourceId: safeUpdated.id,
       metadata: { updates: parsed.data },
       request,
     });
 
     return NextResponse.json({
       success: true,
-      message: `Staff member ${updated.name} updated.`,
-      data: updated,
+      message: `Staff member ${safeUpdated.name} updated.`,
+      data: safeUpdated,
     });
   } catch (error: any) {
     return NextResponse.json(
@@ -70,7 +71,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const rl = checkRateLimit(request, "adminApi");
+  const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   const auth = requirePermission(request, "STAFF_MANAGE");

@@ -1,20 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyOtp } from "@/lib/dlt-sms";
+import {
+  createOtpVerificationToken,
+  getOrCreateGuestToken,
+  setGuestTokenCookie,
+  setOtpVerifiedCookie,
+} from "@/lib/auth";
+import { store } from "@/lib/store";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
+import { dispatchCapiEvent, extractAttributionFromRequest } from "@/lib/marketing/capi";
 
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
     const inputOtp = String(body.otp || "").trim();
 
-    if (!rawPhone || rawPhone.length !== 10) {
+    // 1. Distributed per-IP brute-force limit
+    const rlIp = await checkRateLimitAsync(request, "otpVerify");
+    if (!rlIp.success) return createRateLimitResponse(rlIp);
+
+    // 2. Distributed per-phone brute-force limit
+    if (rawPhone.length === 10) {
+      const rlPhone = await checkRateLimitAsync(request, "otpVerify", {
+        identifier: `phone_${rawPhone}`,
+      });
+      if (!rlPhone.success) return createRateLimitResponse(rlPhone);
+    }
+
+    if (!rawPhone || rawPhone.length !== 10 || !/^[6-9]\d{9}$/.test(rawPhone)) {
       return NextResponse.json(
         { success: false, error: "Please enter a valid 10-digit mobile number." },
         { status: 400 }
       );
     }
 
-    if (!inputOtp || inputOtp.length < 4) {
+    if (!/^\d{4,6}$/.test(inputOtp)) {
       return NextResponse.json(
         { success: false, error: "Please enter the complete OTP code." },
         { status: 400 }
@@ -29,10 +51,41 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json({
+    const { guestToken, signedGuestToken } = getOrCreateGuestToken(request);
+    const verificationToken = createOtpVerificationToken(rawPhone);
+
+    await store.updateCustomer(guestToken, {
+      phone: `+91 ${rawPhone}`,
+      phoneVerified: true,
+    });
+
+    if (request.headers.get("x-platform") !== "mobile-expo") {
+      try {
+        const attribution = extractAttributionFromRequest(request);
+        await dispatchCapiEvent({
+          eventName: "CompleteRegistration",
+          eventId: `yam_otp_${guestToken.slice(-8)}_${rawPhone.slice(-4)}_${Date.now()}`,
+          actionSource: "website",
+          eventSourceUrl: attribution.eventSourceUrl,
+          guestToken,
+          customerPhone: rawPhone,
+          attribution,
+        });
+      } catch {
+        // never block login/OTP completion on telemetry
+      }
+    }
+
+    const response = NextResponse.json({
       success: true,
       message: "Mobile number verified successfully.",
+      phone: `+91 ${rawPhone}`,
+      verificationToken,
+      signedGuestToken,
     });
+    setGuestTokenCookie(response, guestToken);
+    setOtpVerifiedCookie(response, verificationToken);
+    return response;
   } catch (error: any) {
     console.error("verify-otp route error:", error);
     return NextResponse.json(

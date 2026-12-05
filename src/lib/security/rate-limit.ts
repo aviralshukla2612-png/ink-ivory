@@ -18,6 +18,8 @@ interface WindowRecord {
 export const SENSITIVE_FAIL_CLOSED_CATEGORIES = new Set([
   "admin_auth",
   "admin_api",
+  "otp_send",
+  "otp_verify",
   "payment_order",
   "payment_verify",
   "media_upload",
@@ -148,16 +150,7 @@ export async function checkRateLimitAsync(
   ruleKey: keyof typeof RATE_LIMIT_CONFIG,
   options?: { identifier?: string; resourceId?: string }
 ): Promise<RateLimitResult> {
-  const rule = RATE_LIMIT_CONFIG[ruleKey];
-  if (!rule) {
-    return {
-      success: true,
-      limit: 100,
-      remaining: 99,
-      resetTime: Date.now() + 60000,
-      retryAfterSeconds: 0,
-    };
-  }
+  const rule = RATE_LIMIT_CONFIG[ruleKey] || RATE_LIMIT_CONFIG.generalApi;
 
   const ip = getClientIp(request);
   const key = buildRateLimitKey({
@@ -225,16 +218,7 @@ export function checkRateLimit(
   ruleKey: keyof typeof RATE_LIMIT_CONFIG,
   options?: { identifier?: string; resourceId?: string }
 ): RateLimitResult {
-  const rule = RATE_LIMIT_CONFIG[ruleKey];
-  if (!rule) {
-    return {
-      success: true,
-      limit: 100,
-      remaining: 99,
-      resetTime: Date.now() + 60000,
-      retryAfterSeconds: 0,
-    };
-  }
+  const rule = RATE_LIMIT_CONFIG[ruleKey] || RATE_LIMIT_CONFIG.generalApi;
 
   const ip = getClientIp(request);
   const key = buildRateLimitKey({

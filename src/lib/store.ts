@@ -3,6 +3,7 @@ import path from "path";
 import crypto from "crypto";
 import { APPROVED_RENDERER_REGISTRY } from "./templates/renderer-registry";
 import { templatesData } from "../data/templates";
+import { getAdminSecret } from "./auth";
 
 export type Role = "USER" | "ADMIN" | "SUPER_ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
 export type DraftStatus = "DRAFT" | "READY_TO_PUBLISH" | "PAYMENT_PENDING" | "PUBLISHED" | "ARCHIVED";
@@ -16,6 +17,7 @@ export interface UserRecord {
   name?: string;
   phone?: string;
   phoneVerified?: boolean;
+  passwordHash?: string;
   role: Role;
   isActive?: boolean;
   profileImageUrl?: string;
@@ -291,6 +293,45 @@ export interface AuditLogRecord {
   createdAt: string;
 }
 
+export interface MarketingConfigRecord {
+  metaPixelId: string;
+  metaPixelEnabled: boolean;
+  metaCapiEnabled: boolean;
+  metaCapiIncludeMobileOrders: boolean;
+  metaTestEventCode: string;
+  metaDomainVerification: string;
+  googleSiteVerification: string;
+  ga4MeasurementId: string;
+  metaCatalogEnabled: boolean;
+  updatedAt: string;
+}
+
+export type CapiSignalStatus = "SENT" | "FAILED" | "SKIPPED_UNCONFIGURED";
+
+export interface CapiSignalRecord {
+  id: string;
+  eventName: string;
+  eventId: string;
+  actionSource: "website" | "system_generated";
+  orderId?: string;
+  draftId?: string;
+  value?: number;
+  currency?: string;
+  status: CapiSignalStatus;
+  httpStatus?: number;
+  eventsReceived?: number;
+  fbtraceId?: string;
+  errorMessage?: string;
+  isTestEvent: boolean;
+  testEventCode?: string;
+  latencyMs: number;
+  ematchFields: string[];
+  retryPayload?: Record<string, any>;
+  retryCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface DBStore {
   users: UserRecord[];
   templates: TemplateRecord[];
@@ -307,6 +348,9 @@ interface DBStore {
   templateVersions: TemplateVersionRecord[];
   templateSections: TemplateSectionRecord[];
   settings: PlatformSettingsRecord;
+  marketingConfig?: MarketingConfigRecord;
+  marketingCapiAccessToken?: string;
+  capiSignals?: CapiSignalRecord[];
   webhookEvents?: WebhookEventRecord[];
   publicationJobs?: PublicationJobRecord[];
   recoveryLocks?: RecoveryJobLockRecord[];
@@ -349,6 +393,21 @@ function getDefaultSettings(): PlatformSettingsRecord {
     allowNewRegistrations: true,
     maxAudioUploadBytes: 26214400,
     maxImageUploadBytes: 10485760,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function getDefaultMarketingConfig(): MarketingConfigRecord {
+  return {
+    metaPixelId: "",
+    metaPixelEnabled: true,
+    metaCapiEnabled: true,
+    metaCapiIncludeMobileOrders: true,
+    metaTestEventCode: "",
+    metaDomainVerification: "",
+    googleSiteVerification: "",
+    ga4MeasurementId: "",
+    metaCatalogEnabled: true,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -562,6 +621,8 @@ function getDefaultData(): DBStore {
     templateVersions: [],
     templateSections: [],
     settings: getDefaultSettings(),
+    marketingConfig: getDefaultMarketingConfig(),
+    capiSignals: [],
   };
 }
 
@@ -593,6 +654,8 @@ class StoreService {
         if (!this.data!.templateVersions) this.data!.templateVersions = [];
         if (!this.data!.templateSections) this.data!.templateSections = [];
         if (!this.data!.settings) this.data!.settings = getDefaultSettings();
+        if (!this.data!.marketingConfig) this.data!.marketingConfig = getDefaultMarketingConfig();
+        if (!this.data!.capiSignals) this.data!.capiSignals = [];
         if (!this.data!.webhookEvents) this.data!.webhookEvents = [];
         if (!this.data!.publicationJobs) this.data!.publicationJobs = [];
         if (!this.data!.prices) this.data!.prices = [];
@@ -629,7 +692,9 @@ class StoreService {
     try {
       const dir = path.dirname(STORE_PATH);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-      fs.writeFileSync(STORE_PATH, JSON.stringify(this.data, null, 2), "utf-8");
+      const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), "utf-8");
+      fs.renameSync(tmpPath, STORE_PATH);
       if (fs.existsSync(STORE_PATH)) {
         this.lastLoadedMtimeMs = fs.statSync(STORE_PATH).mtimeMs;
       }
@@ -1899,6 +1964,14 @@ class StoreService {
     let draft = params.id ? this.data!.drafts.find((d) => d.id === params.id) : null;
 
     if (draft) {
+      // IDOR Prevention: refuse overwriting an existing draft owned by another customer
+      const isOwner = Boolean(
+        (params.userId && draft.userId === params.userId) ||
+          (draft.guestToken && draft.guestToken === params.guestToken)
+      );
+      if (!isOwner) {
+        throw new Error("UNAUTHORIZED_DRAFT_OWNER");
+      }
       // Update existing
       draft.title = params.title || draft.title;
       draft.fields = { ...draft.fields, ...params.fields };
@@ -2362,6 +2435,21 @@ class StoreService {
 
     this.save();
     return { success: true, clearedCounts: counts };
+  }
+
+  async listCustomerOrders(
+    guestToken: string
+  ): Promise<Array<PaymentOrderRecord & { templateId: string }>> {
+    this.init();
+    if (!guestToken) return [];
+    const draftMap = new Map((this.data!.drafts || []).map((d) => [d.id, d]));
+    return (this.data!.orders || [])
+      .filter((o) => Boolean(o.guestToken && o.guestToken === guestToken))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .map((o) => ({
+        ...o,
+        templateId: draftMap.get(o.draftId)?.templateId || String(o.notes?.templateId || ""),
+      }));
   }
 
   // =========================================================================
@@ -2836,6 +2924,7 @@ class StoreService {
     email: string;
     name: string;
     role: Role;
+    passwordHash?: string;
   }): Promise<UserRecord> {
     this.init();
     const existing = this.data!.users.find((u) => u.email?.toLowerCase() === params.email.toLowerCase());
@@ -2847,6 +2936,7 @@ class StoreService {
       email: params.email.toLowerCase(),
       name: params.name,
       role: params.role,
+      ...(params.passwordHash ? { passwordHash: params.passwordHash } : {}),
       isActive: true,
       createdAt: now,
       updatedAt: now,
@@ -2904,6 +2994,146 @@ class StoreService {
     Object.assign(this.data!.settings, updates, { updatedAt: new Date().toISOString() });
     this.save();
     return { ...this.data!.settings };
+  }
+
+  private deriveStorageKey(): Buffer {
+    return crypto.createHash("sha256").update(getAdminSecret()).digest();
+  }
+
+  private encryptSecretAtRest(plaintext: string): string {
+    const iv = crypto.randomBytes(12);
+    const key = this.deriveStorageKey();
+    const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+    const enc = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return `enc:v1:${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
+  }
+
+  private decryptSecretAtRest(stored: string): string {
+    if (!stored) return "";
+    if (!stored.startsWith("enc:v1:")) return stored;
+    const parts = stored.split(":");
+    if (parts.length !== 5) return "";
+    try {
+      const iv = Buffer.from(parts[2], "hex");
+      const tag = Buffer.from(parts[3], "hex");
+      const data = Buffer.from(parts[4], "hex");
+      const decipher = crypto.createDecipheriv("aes-256-gcm", this.deriveStorageKey(), iv);
+      decipher.setAuthTag(tag);
+      return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+    } catch {
+      return "";
+    }
+  }
+
+  // --- Marketing, Meta Pixel & CAPI Signal Monitor ---
+  getMarketingConfigSync(): MarketingConfigRecord {
+    this.init();
+    if (!this.data!.marketingConfig) this.data!.marketingConfig = getDefaultMarketingConfig();
+    return { ...this.data!.marketingConfig };
+  }
+
+  getMarketingCapiSecretSync(): string {
+    this.init();
+    const raw = String(this.data!.marketingCapiAccessToken || "").trim();
+    if (!raw) return "";
+    return this.decryptSecretAtRest(raw).trim();
+  }
+
+  async updateMarketingConfig(params: {
+    updates: Partial<MarketingConfigRecord>;
+    metaCapiAccessToken?: string;
+    clearMetaCapiAccessToken?: boolean;
+  }): Promise<MarketingConfigRecord> {
+    this.init();
+    if (!this.data!.marketingConfig) this.data!.marketingConfig = getDefaultMarketingConfig();
+    Object.assign(this.data!.marketingConfig, params.updates, {
+      updatedAt: new Date().toISOString(),
+    });
+    if (params.clearMetaCapiAccessToken) {
+      delete this.data!.marketingCapiAccessToken;
+    } else if (typeof params.metaCapiAccessToken === "string" && params.metaCapiAccessToken.trim()) {
+      this.data!.marketingCapiAccessToken = this.encryptSecretAtRest(params.metaCapiAccessToken.trim());
+    } else if (
+      this.data!.marketingCapiAccessToken &&
+      !String(this.data!.marketingCapiAccessToken).startsWith("enc:v1:")
+    ) {
+      // Upgrade any legacy plaintext stored token cleanly on next config save
+      this.data!.marketingCapiAccessToken = this.encryptSecretAtRest(
+        String(this.data!.marketingCapiAccessToken).trim()
+      );
+    }
+    this.save();
+    return { ...this.data!.marketingConfig };
+  }
+
+  async recordCapiSignal(
+    entry: Omit<CapiSignalRecord, "id" | "retryCount" | "createdAt" | "updatedAt">
+  ): Promise<CapiSignalRecord> {
+    this.init();
+    if (!this.data!.capiSignals) this.data!.capiSignals = [];
+    const now = new Date().toISOString();
+    const record: CapiSignalRecord = {
+      id: "sig_" + crypto.randomUUID().replace(/-/g, "").slice(0, 12),
+      ...entry,
+      retryCount: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.data!.capiSignals.unshift(record);
+    // Preserve up to 150 conversion/test signals separately from 100 top-of-funnel mirror signals
+    const isCriticalSignal = (s: CapiSignalRecord) =>
+      s.isTestEvent ||
+      s.eventName === "Purchase" ||
+      s.eventName === "CompleteRegistration" ||
+      s.eventName === "InitiateCheckout";
+    const critical = this.data!.capiSignals.filter(isCriticalSignal).slice(0, 150);
+    const funnel = this.data!.capiSignals.filter((s) => !isCriticalSignal(s)).slice(0, 100);
+    this.data!.capiSignals = [...critical, ...funnel].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+    this.save();
+    return record;
+  }
+
+  async updateCapiSignalRetry(
+    signalId: string,
+    result: Pick<CapiSignalRecord, "status" | "httpStatus" | "eventsReceived" | "fbtraceId" | "errorMessage" | "latencyMs">
+  ): Promise<CapiSignalRecord | null> {
+    this.init();
+    if (!this.data!.capiSignals) return null;
+    const found = this.data!.capiSignals.find((s) => s.id === signalId);
+    if (!found) return null;
+    Object.assign(found, result, {
+      retryCount: (found.retryCount || 0) + 1,
+      updatedAt: new Date().toISOString(),
+    });
+    this.save();
+    return { ...found };
+  }
+
+  async listCapiSignals(limit: number = 100): Promise<CapiSignalRecord[]> {
+    this.init();
+    const signals = this.data!.capiSignals || [];
+    return signals.slice(0, Math.max(1, Math.min(200, limit))).map((s) => ({ ...s }));
+  }
+
+  async getCapiSignalById(signalId: string): Promise<CapiSignalRecord | null> {
+    this.init();
+    const found = (this.data!.capiSignals || []).find((s) => s.id === signalId);
+    return found ? { ...found } : null;
+  }
+
+  hasSuccessfulCapiSignal(eventId: string, eventName?: string): boolean {
+    this.init();
+    if (!eventId) return false;
+    return (this.data!.capiSignals || []).some(
+      (s) =>
+        s.eventId === eventId &&
+        (!eventName || s.eventName === eventName) &&
+        s.status === "SENT" &&
+        !s.isTestEvent
+    );
   }
 
   async listAuditLogs(params?: {

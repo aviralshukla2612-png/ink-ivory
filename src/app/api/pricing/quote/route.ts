@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { calculateQuote } from "@/lib/pricing";
-import { checkRateLimit } from "@/lib/security/rate-limit";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { PriceQuoteSchema } from "@/lib/security/validators";
 
 export async function POST(request: NextRequest) {
-  const rl = checkRateLimit(request, "generalApi");
+  const rl = await checkRateLimitAsync(request, "generalApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
   try {

@@ -35,13 +35,28 @@ export const UpdateDraftSchema = z.object({
   status: z.enum(["DRAFT", "READY_TO_PUBLISH", "PAYMENT_PENDING", "PUBLISHED", "ARCHIVED"]).optional(),
 });
 
+export const MarketingAttributionSchema = z.object({
+  fbp: z.string().max(150).optional(),
+  fbc: z.string().max(250).optional(),
+  fbclid: z.string().max(200).optional(),
+  eventSourceUrl: z.string().max(500).optional(),
+  checkoutEventId: z.string().max(120).optional(),
+  utmSource: z.string().max(100).optional(),
+  utmMedium: z.string().max(100).optional(),
+  utmCampaign: z.string().max(150).optional(),
+  utmContent: z.string().max(150).optional(),
+  utmTerm: z.string().max(150).optional(),
+});
+
 // Create Payment Order Schema
 export const CreatePaymentOrderSchema = z.object({
   draftId: z.string().min(1, "draftId is required").max(100),
   couponCode: z.string().max(50).optional(),
   customerPhone: z.string().max(30).optional(),
   customerName: z.string().max(100).optional(),
+  otpVerificationToken: z.string().max(300).optional(),
   amount: z.number().optional(),
+  marketingAttribution: MarketingAttributionSchema.optional(),
 });
 
 // Verify Payment Schema
@@ -53,6 +68,7 @@ export const VerifyPaymentSchema = z.object({
   requestedSlug: SlugSchema.optional(),
   customerPhone: z.string().max(30).optional(),
   customerName: z.string().max(100).optional(),
+  marketingAttribution: MarketingAttributionSchema.optional(),
 });
 
 // Admin Price Update Schema
@@ -204,6 +220,7 @@ export const CreateStaffSchema = z.object({
   email: z.string().email(),
   name: z.string().min(2).max(100),
   role: z.enum(["SUPER_ADMIN", "ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]),
+  password: z.string().min(8).max(128).optional(),
 });
 
 export const UpdateStaffSchema = z.object({
@@ -239,6 +256,44 @@ export const UpdateSupportTicketSchema = z.object({
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
   internalNotes: z.string().max(2000).optional(),
   assignedStaffId: z.string().optional(),
+});
+
+// -------------------------------------------------------------
+// Meta Pixel, Conversions API (CAPI) & SEO Config Schemas
+// -------------------------------------------------------------
+
+export const UpdateMarketingConfigSchema = z.object({
+  metaPixelId: z
+    .string()
+    .trim()
+    .regex(/^$|^\d{10,20}$/, "Meta Pixel ID must be 10–20 digits.")
+    .optional(),
+  metaPixelEnabled: z.boolean().optional(),
+  metaCapiEnabled: z.boolean().optional(),
+  metaCapiIncludeMobileOrders: z.boolean().optional(),
+  metaTestEventCode: z.string().trim().max(50).optional(),
+  metaCapiAccessToken: z.string().trim().max(512).optional(),
+  clearMetaCapiAccessToken: z.boolean().optional(),
+  metaDomainVerification: z.string().trim().max(120).optional(),
+  googleSiteVerification: z.string().trim().max(120).optional(),
+  ga4MeasurementId: z
+    .string()
+    .trim()
+    .regex(/^$|^G-[A-Z0-9]{6,20}$/i, "GA4 Measurement ID must look like G-XXXXXXXXXX.")
+    .optional(),
+  metaCatalogEnabled: z.boolean().optional(),
+});
+
+export const ClientMarketingEventSchema = z.object({
+  eventName: z.enum(["PageView", "ViewContent", "CustomizeProduct", "AddToCart", "InitiateCheckout"]),
+  eventId: z.string().min(8).max(120),
+  eventSourceUrl: z.string().max(500).optional(),
+  contentIds: z.array(z.string().max(100)).max(20).optional(),
+  contentName: z.string().max(200).optional(),
+  contentCategory: z.string().max(100).optional(),
+  value: z.number().min(0).max(500000).optional(),
+  currency: z.string().max(10).optional().default("INR"),
+  attribution: MarketingAttributionSchema.optional(),
 });
 
 
