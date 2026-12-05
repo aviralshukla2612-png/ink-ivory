@@ -3,14 +3,14 @@
     "name": "YOU ARE MINE",
     "slug": "you-are-mine",
     "scheme": "youaremine",
-    "version": "1.0.0",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#4A1725"
+      "backgroundColor": "#F8F4EC"
     },
     "ios": {
       "supportsTablet": false,
@@ -18,10 +18,10 @@
       "buildNumber": "1"
     },
     "android": {
-      "package": "com.youaremine.app",
-      "versionCode": 1,
+      "package": "youaremine.com",
+      "versionCode": 7,
       "adaptiveIcon": {
-        "backgroundColor": "#4A1725",
+        "backgroundColor": "#F8F4EC",
         "foregroundImage": "./assets/android-icon-foreground.png"
       }
     },

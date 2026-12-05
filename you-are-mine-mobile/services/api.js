@@ -12,17 +12,53 @@ export const apiClient = axios.create({
   },
 });
 
-// Request Interceptor: Attach x-guest-token and x-platform headers
+let pendingGuestTokenPromise = null;
+
+function isSignedGuestToken(token) {
+  return typeof token === 'string' && token.startsWith('gst_') && token.includes('.');
+}
+
+async function fetchServerSignedGuestToken() {
+  if (!pendingGuestTokenPromise) {
+    pendingGuestTokenPromise = axios
+      .get(`${Config.API_BASE_URL}/api/user/me`, {
+        timeout: 10000,
+        headers: {
+          Accept: 'application/json',
+          'x-platform': 'mobile-expo',
+        },
+      })
+      .then(async (res) => {
+        const signed =
+          res?.data?.signedGuestToken ||
+          res?.headers?.['x-guest-token'] ||
+          '';
+        if (isSignedGuestToken(signed)) {
+          await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, signed);
+          return signed;
+        }
+        return null;
+      })
+      .catch(() => null)
+      .finally(() => {
+        pendingGuestTokenPromise = null;
+      });
+  }
+  return pendingGuestTokenPromise;
+}
+
+// Request Interceptor: Attach server-signed x-guest-token and x-platform headers
 apiClient.interceptors.request.use(
   async (config) => {
     try {
       let guestToken = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
-      if (!guestToken) {
-        // Generate cryptographic-style guest token
-        guestToken = 'gst_' + Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-        await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, guestToken);
+      if (!isSignedGuestToken(guestToken)) {
+        const fetched = await fetchServerSignedGuestToken();
+        if (fetched) guestToken = fetched;
       }
-      config.headers['x-guest-token'] = guestToken;
+      if (isSignedGuestToken(guestToken)) {
+        config.headers['x-guest-token'] = guestToken;
+      }
       config.headers['x-platform'] = 'mobile-expo';
     } catch (e) {
       console.warn('Storage error in request interceptor:', e);
@@ -32,9 +68,21 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response Interceptor: Normalize data and handle unauthorized sessions
+// Response Interceptor: Persist refreshed signed guest tokens and normalize errors
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  async (response) => {
+    try {
+      const refreshedToken =
+        response?.headers?.['x-guest-token'] ||
+        response?.data?.signedGuestToken;
+      if (isSignedGuestToken(refreshedToken)) {
+        await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, refreshedToken);
+      }
+    } catch {
+      // Ignore storage persistence errors
+    }
+    return response.data;
+  },
   (error) => {
     const errorMsg =
       error.response?.data?.error ||

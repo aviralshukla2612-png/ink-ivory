@@ -102,12 +102,12 @@ export default function InvitationPreviewScreen() {
               customAudioTitle: defaultFields.songTitle,
               sections: Array.isArray(defaultFields.events) && defaultFields.events.length > 0
                 ? defaultFields.events.map((ev, idx) => ({
-                    id: `ev-${idx}`,
-                    title: ev.name,
-                    date: ev.date,
-                    time: ev.time,
-                    venue: ev.venue,
-                  }))
+                  id: `ev-${idx}`,
+                  title: ev.name,
+                  date: ev.date,
+                  time: ev.time,
+                  venue: ev.venue,
+                }))
                 : [],
               couplePhoto: null,
               couplePhotoScale: 1.0,
@@ -193,12 +193,12 @@ export default function InvitationPreviewScreen() {
             customAudioTitle: defaultFields.songTitle,
             sections: Array.isArray(defaultFields.events) && defaultFields.events.length > 0
               ? defaultFields.events.map((ev, idx) => ({
-                  id: `ev-${idx}`,
-                  title: ev.name,
-                  date: ev.date,
-                  time: ev.time,
-                  venue: ev.venue,
-                }))
+                id: `ev-${idx}`,
+                title: ev.name,
+                date: ev.date,
+                time: ev.time,
+                venue: ev.venue,
+              }))
               : [],
             couplePhoto: null,
             couplePhotoScale: 1.0,
@@ -283,7 +283,14 @@ export default function InvitationPreviewScreen() {
             <ChevronLeft size={22} color={Colors.textPrimary} />
           </TouchableOpacity>
 
-          <Text style={styles.headerTitle}>{draftData?.isDemo ? 'Live Demo' : 'Preview'}</Text>
+          <View style={styles.headerCenterBrand}>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.headerInlineLogo}
+              contentFit="contain"
+            />
+            <Text style={styles.headerTitle}>{draftData?.isDemo ? 'Live Demo' : 'Preview'}</Text>
+          </View>
 
           <TouchableOpacity
             style={styles.iconBtn}
@@ -321,8 +328,8 @@ export default function InvitationPreviewScreen() {
             (draftData?.occasion || '').toLowerCase().includes('birthday')
               ? 'ENTER BIRTHDAY PARTY'
               : (draftData?.occasion || '').toLowerCase().includes('valentine')
-              ? 'OPEN VALENTINE CELEBRATION'
-              : 'ENTER ROYAL CELEBRATION'
+                ? 'OPEN VALENTINE CELEBRATION'
+                : 'ENTER ROYAL CELEBRATION'
           }
           onGateOpened={() => setEnvelopeOpened(true)}
         />
@@ -422,9 +429,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  headerCenterBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  headerInlineLogo: {
+    width: 72,
+    height: 24,
+  },
   headerTitle: {
     fontFamily: 'serif',
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: '700',
     color: Colors.textPrimary,
   },

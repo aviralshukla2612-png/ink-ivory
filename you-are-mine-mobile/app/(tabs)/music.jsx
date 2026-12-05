@@ -234,7 +234,7 @@ export default function MusicScreen() {
         </View>
         <View style={styles.heroLogoIcon}>
           <Image
-            source={require('../../assets/logo-dark-bg.png')}
+            source={require('../../assets/logo.png')}
             style={styles.heroLogoImage}
             resizeMode="contain"
           />
@@ -402,14 +402,20 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   heroLogoIcon: {
-    width: 96,
-    height: 40,
+    width: 106,
+    height: 46,
+    borderRadius: 12,
+    backgroundColor: '#F8F4EC',
+    borderWidth: 1,
+    borderColor: 'rgba(216, 183, 123, 0.65)',
+    paddingHorizontal: 7,
+    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
   heroLogoImage: {
-    width: 94,
-    height: 36,
+    width: 90,
+    height: 34,
   },
   searchContainer: {
     paddingHorizontal: 16,

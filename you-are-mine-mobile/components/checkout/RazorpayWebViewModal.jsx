@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react';
-import { Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { X, Lock } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
+
+const ALLOWED_UPI_SCHEMES = ['upi:', 'tez:', 'phonepe:', 'paytmmp:', 'credpay:', 'bhim:'];
 
 export default function RazorpayWebViewModal({ visible, options, onSuccess, onCancel, onError }) {
   const html = useMemo(() => {
@@ -97,7 +99,23 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
           source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
-          originWhitelist={['*']}
+          allowFileAccess={false}
+          allowFileAccessFromFileURLs={false}
+          allowUniversalAccessFromFileURLs={false}
+          mixedContentMode="never"
+          originWhitelist={['https://*', 'about:blank']}
+          onShouldStartLoadWithRequest={(request) => {
+            const url = request?.url || '';
+            if (url.startsWith('https://') || url === 'about:blank') {
+              return true;
+            }
+            const lower = url.toLowerCase();
+            if (ALLOWED_UPI_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
+              Linking.openURL(url).catch(() => {});
+              return false;
+            }
+            return false;
+          }}
           onMessage={(event) => {
             try {
               const parsed = JSON.parse(event.nativeEvent.data);

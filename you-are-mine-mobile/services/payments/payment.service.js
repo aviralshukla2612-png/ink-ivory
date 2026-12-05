@@ -3,6 +3,7 @@
 
 import { Storage } from '../storage.service';
 import apiClient from '../api';
+import { Config } from '../../constants/config';
 import PaymentProviderFactory from './payment-provider.factory';
 
 const PENDING_ORDER_KEY = 'yam_active_checkout_pending';
@@ -44,6 +45,12 @@ export class PaymentService {
       }
       if (customerInfo.customerName) {
         payload.customerName = String(customerInfo.customerName);
+      }
+      const otpProof =
+        customerInfo.otpVerificationToken ||
+        (await Storage.getItemAsync(Config.STORAGE_KEYS.OTP_PROOF_TOKEN).catch(() => null));
+      if (otpProof) {
+        payload.otpVerificationToken = String(otpProof);
       }
 
       const response = await apiClient.post('/api/payments/create-order', payload);

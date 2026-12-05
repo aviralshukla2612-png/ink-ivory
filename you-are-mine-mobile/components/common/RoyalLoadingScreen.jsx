@@ -199,10 +199,10 @@ export function RoyalLoadingScreen({
 
       {/* TOP HEADER ROW: Brand Logo on Left, Big Counting Number on Right */}
       <View style={styles.topHeaderRow}>
-        {/* Official Luminous Gold Brand Logo Banner */}
+        {/* Official Website Cream Brand Logo Plaque */}
         <View style={styles.brandContainer}>
           <Image
-            source={require('../../assets/logo-dark-bg.png')}
+            source={require('../../assets/logo.png')}
             style={styles.logoBanner}
             contentFit="contain"
             priority="high"
@@ -347,11 +347,17 @@ const styles = StyleSheet.create({
   },
   brandContainer: {
     justifyContent: 'center',
-    paddingTop: 4,
+    alignItems: 'center',
+    backgroundColor: '#F8F4EC',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderWidth: 1,
+    borderColor: 'rgba(215, 184, 117, 0.6)',
   },
   logoBanner: {
-    width: 145,
-    height: 48,
+    width: 138,
+    height: 46,
   },
 
   /* Big Numeric Counter (Right Side, Exactly Like Zarvion) */

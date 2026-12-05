@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Share,
   Alert,
+  Image,
   StyleSheet,
   Platform,
 } from 'react-native';
@@ -77,6 +78,13 @@ export default function PublicationSuccessScreen({ params: propParams }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
+        {/* Official Brand Logo */}
+        <Image
+          source={require('../../assets/logo.png')}
+          style={styles.brandLogo}
+          resizeMode="contain"
+        />
+
         {/* Golden Celebration Icon */}
         <View style={styles.celebrationWrapper}>
           <View style={styles.outerGlow}>
@@ -173,6 +181,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
+  },
+  brandLogo: {
+    width: 165,
+    height: 52,
+    marginBottom: 14,
   },
   tagline: {
     fontSize: 11,

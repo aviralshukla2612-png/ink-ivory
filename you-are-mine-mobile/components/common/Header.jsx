@@ -98,7 +98,7 @@ export function Header({
 
 const styles = StyleSheet.create({
   container: {
-    height: 56,
+    height: 60,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -150,18 +150,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   brandLogoImage: {
-    width: 145,
-    height: 42,
+    width: 156,
+    height: 48,
   },
   headerInlineLogo: {
-    width: 28,
-    height: 28,
+    width: 72,
+    height: 24,
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
   },
   headerEmblemWrap: {
     marginRight: 2,
@@ -169,11 +169,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   titleText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.textPrimary,
     fontFamily: 'serif',
-    letterSpacing: 0.5,
+    letterSpacing: 0.3,
+    flexShrink: 1,
   },
   backButton: {
     width: 36,

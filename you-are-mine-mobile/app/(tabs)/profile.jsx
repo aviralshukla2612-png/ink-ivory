@@ -6,15 +6,15 @@ import { DltPhoneOtpCard } from '../../components/auth/DltPhoneOtpCard';
 import { Colors } from '../../constants/colors';
 import { Config } from '../../constants/config';
 import { useAuthStore } from '../../store/auth.store';
-import { 
-  User, 
-  Mail, 
-  Phone, 
-  ShieldCheck, 
-  FileText, 
-  RotateCcw, 
-  HelpCircle, 
-  ExternalLink, 
+import {
+  User,
+  Mail,
+  Phone,
+  ShieldCheck,
+  FileText,
+  RotateCcw,
+  HelpCircle,
+  ExternalLink,
   Smartphone,
   Trash2
 } from 'lucide-react-native';
@@ -48,8 +48,8 @@ export default function ProfileScreen() {
       'In accordance with our Privacy Policy and applicable data protection regulations, you may request full erasure of your account, drafts, and uploaded media.\n\nTo proceed, email privacy@youaremine.online with your registered email.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Send Request Email', 
+        {
+          text: 'Send Request Email',
           onPress: () => Linking.openURL('mailto:privacy@youaremine.online?subject=Data%20Erasure%20Request%20-%20YOU%20ARE%20MINE')
         }
       ]
@@ -64,7 +64,7 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.safeArea}>
       <Header title="Customer Profile" showNotification={false} />
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+
         {/* Customer Identity Card */}
         <View style={styles.card}>
           <View style={styles.avatarRow}>
@@ -143,8 +143,8 @@ export default function ProfileScreen() {
         </View>
 
         <View style={styles.menuCard}>
-          <TouchableOpacity 
-            style={styles.menuRow} 
+          <TouchableOpacity
+            style={styles.menuRow}
             onPress={() => openUrl('/privacy', 'Privacy Policy')}
             activeOpacity={0.7}
           >
@@ -157,8 +157,8 @@ export default function ProfileScreen() {
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity 
-            style={styles.menuRow} 
+          <TouchableOpacity
+            style={styles.menuRow}
             onPress={() => openUrl('/terms', 'Terms of Service')}
             activeOpacity={0.7}
           >
@@ -171,8 +171,8 @@ export default function ProfileScreen() {
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity 
-            style={styles.menuRow} 
+          <TouchableOpacity
+            style={styles.menuRow}
             onPress={() => openUrl('/refund-policy', 'Refund Policy')}
             activeOpacity={0.7}
           >
@@ -185,8 +185,8 @@ export default function ProfileScreen() {
 
           <View style={styles.menuDivider} />
 
-          <TouchableOpacity 
-            style={styles.menuRow} 
+          <TouchableOpacity
+            style={styles.menuRow}
             onPress={handleDataDeletionRequest}
             activeOpacity={0.7}
           >
@@ -208,7 +208,7 @@ export default function ProfileScreen() {
           <Text style={styles.supportDesc}>
             Need assistance or wish to provide closed-beta feedback on your invitation experience?
           </Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.supportButton}
             onPress={handleSupportContact}
             activeOpacity={0.8}

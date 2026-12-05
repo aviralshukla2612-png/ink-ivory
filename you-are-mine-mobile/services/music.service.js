@@ -1,6 +1,7 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { apiClient } from './api';
 import { Config } from '../constants/config';
+import { ALL_SONGS } from '../constants/songs.data';
 
 // Safe lazy loading of expo-av to prevent top-level module crash when ExponentAV is absent in client
 let cachedAudio = null;
@@ -36,6 +37,7 @@ let currentPlayingSource = null;
 export const MusicService = {
   /**
    * Fetches curated soundtrack library from existing GET /api/music endpoint.
+   * Gracefully falls back to bundled curated ALL_SONGS (116+ tracks) when offline or backend unreachable.
    */
   async getCuratedTracks(category = 'All', search = '') {
     try {
@@ -47,27 +49,54 @@ export const MusicService = {
       const tracks = Array.isArray(raw) ? raw : (raw?.data || []);
       const categories = raw?.categories || ['All', 'Wedding', 'Birthday', 'Proposal', 'Valentine'];
 
-      return {
-        categories,
-        total: raw?.total || tracks.length,
-        tracks: tracks.map((t) => ({
-          ...t,
-          fullAudioUrl: t.source?.startsWith('http')
-            ? t.source
-            : `${Config.API_BASE_URL}${t.source}`,
-          formattedDuration: t.duration
-            ? `${Math.floor(t.duration / 60)}:${String(t.duration % 60).padStart(2, '0')}`
-            : '3:45',
-        })),
-      };
+      if (tracks.length > 0) {
+        return {
+          categories,
+          total: raw?.total || tracks.length,
+          tracks: tracks.map((t) => ({
+            ...t,
+            fullAudioUrl: t.source?.startsWith('http')
+              ? t.source
+              : `${Config.API_BASE_URL}${t.source}`,
+            formattedDuration: t.duration
+              ? `${Math.floor(t.duration / 60)}:${String(t.duration % 60).padStart(2, '0')}`
+              : '3:45',
+          })),
+        };
+      }
     } catch (error) {
-      console.warn('Failed to load music tracks:', error.message);
-      return {
-        categories: ['All', 'Wedding', 'Birthday', 'Proposal', 'Valentine'],
-        total: 0,
-        tracks: [],
-      };
+      console.warn('API music fetch failed, using bundled soundtrack catalog:', error.message);
     }
+
+    // Bundled Fallback (116+ Royal Wedding, Romantic & Celebration Tracks)
+    let filtered = Array.isArray(ALL_SONGS) ? [...ALL_SONGS] : [];
+    if (category && category !== 'All') {
+      filtered = filtered.filter((s) => s.category?.toLowerCase() === category.toLowerCase());
+    }
+    if (search && search.trim()) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter(
+        (s) =>
+          s.title?.toLowerCase().includes(q) ||
+          s.movie?.toLowerCase().includes(q) ||
+          s.artist?.toLowerCase().includes(q) ||
+          s.tag?.toLowerCase().includes(q)
+      );
+    }
+
+    return {
+      categories: ['All', 'Wedding', 'Birthday', 'Proposal', 'Valentine'],
+      total: filtered.length,
+      tracks: filtered.map((t) => ({
+        ...t,
+        fullAudioUrl: t.source?.startsWith('http')
+          ? t.source
+          : `${Config.API_BASE_URL}${t.source}`,
+        formattedDuration: t.duration
+          ? `${Math.floor(t.duration / 60)}:${String(t.duration % 60).padStart(2, '0')}`
+          : '3:45',
+      })),
+    };
   },
 
   /**
@@ -157,7 +186,7 @@ export const MusicService = {
       if (activeSound) {
         await activeSound.pauseAsync();
       }
-    } catch (e) {}
+    } catch (e) { }
   },
 
   /**
@@ -208,7 +237,7 @@ export const MusicService = {
         await activeSound.playAsync();
         return { isPlaying: true, isLoaded: true };
       }
-    } catch (e) {}
+    } catch (e) { }
     return { isPlaying: false, isLoaded: false };
   },
 

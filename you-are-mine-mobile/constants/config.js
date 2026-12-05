@@ -20,6 +20,9 @@ function getDevApiBaseUrl() {
   if (process.env.EXPO_PUBLIC_API_URL) {
     return process.env.EXPO_PUBLIC_API_URL;
   }
+  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+    return 'https://youaremine.online';
+  }
   // When running on physical device via Expo Go, dynamically resolve computer's LAN IP
   const host =
     Constants.expoConfig?.hostUri ||
@@ -65,6 +68,7 @@ export const Config = {
   STORAGE_KEYS: {
     GUEST_TOKEN: 'yam_guest_token',
     CUSTOMER_SESSION: 'yam_customer_session',
+    OTP_PROOF_TOKEN: 'yam_otp_proof_token',
     ONBOARDING_COMPLETED: 'yam_onboarding_completed',
   },
   DEFAULT_CUSTOMER: {

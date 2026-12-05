@@ -197,10 +197,18 @@ export function SharedWebInvitationViewport({
   const syncDraftToWeb = useCallback(() => {
     if (Platform.OS === 'web') {
       try {
-        iframeRef.current?.contentWindow?.postMessage(
-          { type: 'INK_IVORY_CUSTOM_UPDATE', payload: customPayload },
-          '*'
-        );
+        let targetOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+        if (liveTemplateUrl && typeof window !== 'undefined') {
+          try {
+            targetOrigin = new URL(liveTemplateUrl, window.location.origin).origin;
+          } catch {}
+        }
+        if (targetOrigin) {
+          iframeRef.current?.contentWindow?.postMessage(
+            { type: 'INK_IVORY_CUSTOM_UPDATE', payload: customPayload },
+            targetOrigin
+          );
+        }
       } catch (err) {
         console.warn('[SharedWebInvitationViewport] Web iframe sync error:', err);
       }
@@ -299,7 +307,22 @@ export function SharedWebInvitationViewport({
   // Listen for child frame postMessage events on Web platform
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const expectedApiOrigin = (() => {
+      try {
+        return new URL(String(Config.API_BASE_URL || window.location.origin)).origin;
+      } catch {
+        return window.location.origin;
+      }
+    })();
     const onWebMessage = (event) => {
+      const isAllowedWebOrigin =
+        event.origin === window.location.origin ||
+        event.origin === expectedApiOrigin ||
+        (__DEV__ &&
+          /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(
+            event.origin || ''
+          ));
+      if (!isAllowedWebOrigin) return;
       const data = event?.data;
       if (!data || typeof data !== 'object') return;
       const { type, payload } = data;
@@ -324,37 +347,51 @@ export function SharedWebInvitationViewport({
     return () => window.removeEventListener('message', onWebMessage);
   }, [syncDraftToWeb, onCustomize, onClose, onPlaybackRequest, onRenderReady]);
 
-  // Navigation request safety interceptor
+  // Navigation request safety interceptor (strict origin/hostname matching)
   const handleShouldStartLoadWithRequest = useCallback((request) => {
     const url = request.url || '';
     const apiBase = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-    // Allow initial load, local bundle schemes, and configured website server origin
-    if (
-      url.startsWith('about:blank') ||
-      url.startsWith('data:') ||
-      url.startsWith('file:') ||
-      url.includes('localhost') ||
-      url.includes('127.0.0.1') ||
-      (apiBase && url.startsWith(apiBase))
-    ) {
+    if (url.startsWith('about:blank') || url.startsWith('data:text/html')) {
       return true;
     }
 
-    // External intent handlers (WhatsApp, Maps, Google Calendar)
-    if (
-      url.startsWith('https://wa.me/') ||
-      url.startsWith('whatsapp:') ||
-      url.startsWith('https://maps.google.com') ||
-      url.startsWith('https://calendar.google.com')
-    ) {
-      Linking.openURL(url).catch((err) =>
-        console.warn('[SharedWebInvitationViewport] Could not open external URL:', err)
-      );
+    try {
+      const parsed = new URL(url);
+      let apiOrigin = '';
+      let apiHost = '';
+      if (apiBase) {
+        const apiUrl = new URL(apiBase);
+        apiOrigin = apiUrl.origin;
+        apiHost = apiUrl.hostname;
+      }
+
+      if (apiOrigin && parsed.origin === apiOrigin) {
+        return true;
+      }
+
+      // Allow localhost / LAN only when API_BASE_URL itself is local/dev
+      const isLocalApi = ['localhost', '127.0.0.1'].includes(apiHost) || apiHost.startsWith('192.168.');
+      if (isLocalApi && (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')) {
+        return true;
+      }
+
+      // External vetted app intent handlers (WhatsApp, Google Maps, Google Calendar)
+      const allowedExternalHosts = ['wa.me', 'maps.google.com', 'www.google.com', 'calendar.google.com'];
+      if (
+        (parsed.protocol === 'https:' && allowedExternalHosts.includes(parsed.hostname)) ||
+        parsed.protocol === 'whatsapp:'
+      ) {
+        Linking.openURL(url).catch((err) =>
+          console.warn('[SharedWebInvitationViewport] Could not open external URL:', err)
+        );
+        return false;
+      }
+    } catch {
       return false;
     }
 
-    // Block unapproved external navigation
+    // Block unapproved external navigation & file/javascript schemes
     return false;
   }, []);
 
@@ -408,9 +445,16 @@ export function SharedWebInvitationViewport({
       <WebView
         ref={webViewRef}
         source={nativeSource}
-        originWhitelist={['*']}
+        originWhitelist={
+          __DEV__
+            ? ['https://*', 'http://*', 'about:blank', 'data:*']
+            : ['https://*', 'about:blank', 'data:*']
+        }
         javaScriptEnabled={true}
         domStorageEnabled={true}
+        allowFileAccess={false}
+        allowFileAccessFromFileURLs={false}
+        allowUniversalAccessFromFileURLs={false}
         scalesPageToFit={true}
         scrollEnabled={true}
         bounces={false}

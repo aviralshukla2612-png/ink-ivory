@@ -36,10 +36,10 @@ export function HeroBanner({ onCtaPress }) {
           </TouchableOpacity>
         </View>
 
-        {/* Right Column: Official Website Gold Logo */}
+        {/* Right Column: Official Website Cream Logo Badge */}
         <View style={styles.emblemWrapper}>
           <Image
-            source={require('../../assets/logo-dark-bg.png')}
+            source={require('../../assets/logo.png')}
             style={styles.emblemImage}
             resizeMode="contain"
           />
@@ -78,15 +78,21 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   emblemWrapper: {
-    width: 108,
-    height: 60,
+    width: 114,
+    height: 50,
+    borderRadius: 14,
+    backgroundColor: '#F8F4EC',
+    borderWidth: 1,
+    borderColor: 'rgba(216, 183, 123, 0.72)',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     opacity: 0.98,
   },
   emblemImage: {
-    width: 104,
-    height: 44,
+    width: 96,
+    height: 36,
   },
   sparkleBadge: {
     flexDirection: 'row',

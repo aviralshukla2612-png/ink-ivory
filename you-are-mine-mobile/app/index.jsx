@@ -1,24 +1,18 @@
-import React, { useEffect } from 'react';
-import { useRouter } from 'expo-router';
+import React from 'react';
+import { useRouter, Redirect } from 'expo-router';
 import { Platform } from 'react-native';
 import { RoyalLoadingScreen } from '../components/common/RoyalLoadingScreen';
 
 export default function AppEntryScreen() {
   const router = useRouter();
 
-  useEffect(() => {
-    if (Platform.OS === 'web') {
-      router.replace('/(tabs)/home');
-    }
-  }, [router]);
+  if (Platform.OS === 'web') {
+    return <Redirect href="/(tabs)/home" />;
+  }
 
   const handleFinished = () => {
     router.replace('/(tabs)/home');
   };
-
-  if (Platform.OS === 'web') {
-    return null;
-  }
 
   return (
     <RoyalLoadingScreen

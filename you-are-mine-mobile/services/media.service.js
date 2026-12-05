@@ -89,7 +89,24 @@ export const MediaService = {
    */
   async uploadImage(imageAsset, onProgress = null) {
     try {
-      const guestToken = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
+      let guestToken = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
+      const isSignedToken = (t) => typeof t === 'string' && t.startsWith('gst_') && t.includes('.');
+      if (!isSignedToken(guestToken)) {
+        try {
+          const bootRes = await fetch(`${Config.API_BASE_URL}/api/user/me`, {
+            method: 'GET',
+            headers: { Accept: 'application/json', 'x-platform': 'mobile-expo' },
+          });
+          const bootJson = await bootRes.json();
+          const signed = bootJson?.signedGuestToken || bootRes.headers?.get('x-guest-token') || '';
+          if (isSignedToken(signed)) {
+            guestToken = signed;
+            await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, signed);
+          }
+        } catch {
+          // Proceed cleanly; server rejects cleanly if session could not be initialized
+        }
+      }
 
       const formData = new FormData();
       const filename = imageAsset.fileName || `photo_${Date.now()}.jpg`;

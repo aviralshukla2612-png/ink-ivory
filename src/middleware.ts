@@ -91,11 +91,11 @@ export function middleware(request: NextRequest) {
     request.nextUrl.pathname
   );
 
-  // Content Security Policy (Strict with Razorpay, Meta Pixel, Google Analytics, SEO Master Tool, Google Fonts & Local Media)
+  // Content Security Policy (Strict with Razorpay, Meta Pixel, Google Analytics, Google Fonts & Local Media)
   const scriptSrc =
     process.env.NODE_ENV === "production"
-      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com https://seomastertool.emperorsmartsolutions.com"
-      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com https://seomastertool.emperorsmartsolutions.com";
+      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com";
 
   const cspHeader = [
     "default-src 'self'",
@@ -104,7 +104,7 @@ export function middleware(request: NextRequest) {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https://seomastertool.emperorsmartsolutions.com https:",
+    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https:",
     "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
     "object-src 'none'",
     isEmbeddableTemplate

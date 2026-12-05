@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Image,
   StyleSheet,
 } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -198,6 +199,7 @@ export default function PublicationCheckoutScreen({ draftId }) {
       setPhoneError('');
 
       // 0. Ensure DLT SMS OTP verification matches website checkout
+      let freshOtpProof = null;
       if (verifiedPhone !== cleanPhone) {
         const cleanOtp = otpCode.replace(/\D/g, '').slice(0, 4);
         if (cleanOtp.length < 4) {
@@ -211,6 +213,7 @@ export default function PublicationCheckoutScreen({ draftId }) {
           setSubmitting(false);
           return;
         }
+        freshOtpProof = otpRes.verificationToken || null;
         setVerifiedPhone(cleanPhone);
       }
 
@@ -230,6 +233,7 @@ export default function PublicationCheckoutScreen({ draftId }) {
         {
           customerPhone: `+91 ${cleanPhone}`,
           customerName,
+          otpVerificationToken: freshOtpProof,
         }
       );
 
@@ -310,7 +314,14 @@ export default function PublicationCheckoutScreen({ draftId }) {
         >
           <ArrowLeft size={20} color={Colors.textPrimary} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Checkout & Publish</Text>
+        <View style={styles.headerBrandRow}>
+          <Image
+            source={require('../../assets/logo.png')}
+            style={styles.headerInlineLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.headerTitle}>Checkout</Text>
+        </View>
         <View style={styles.headerRightPlaceholder} />
       </View>
 
@@ -436,9 +447,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
+  headerBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  headerInlineLogo: {
+    width: 72,
+    height: 24,
+  },
   headerTitle: {
     fontFamily: 'serif',
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     color: Colors.textPrimary,
   },

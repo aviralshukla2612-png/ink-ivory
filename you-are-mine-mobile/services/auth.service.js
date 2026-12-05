@@ -4,18 +4,23 @@ import { Config } from '../constants/config';
 
 export const AuthService = {
   /**
-   * Retrieves or initializes customer guest token from Storage.
+   * Retrieves or fetches a server-signed guest token from Storage / API.
    */
   async getOrCreateGuestToken() {
     try {
       let token = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
-      if (!token) {
-        token = 'gst_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 10);
-        await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, token);
+      if (token && token.startsWith('gst_') && token.includes('.')) {
+        return token;
       }
-      return token;
+      const res = await apiClient.get('/api/user/me');
+      if (res?.signedGuestToken) {
+        await Storage.setItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN, res.signedGuestToken);
+        return res.signedGuestToken;
+      }
+      token = await Storage.getItemAsync(Config.STORAGE_KEYS.GUEST_TOKEN);
+      return token || '';
     } catch (e) {
-      return 'gst_fallback_' + Date.now();
+      return '';
     }
   },
 
@@ -73,6 +78,12 @@ export const AuthService = {
           Config.STORAGE_KEYS.CUSTOMER_SESSION,
           JSON.stringify(sessionData)
         );
+        if (response.verificationToken) {
+          await Storage.setItemAsync(
+            Config.STORAGE_KEYS.OTP_PROOF_TOKEN,
+            response.verificationToken
+          );
+        }
       }
       return response;
     } catch (e) {
@@ -93,6 +104,7 @@ export const AuthService = {
   async logout() {
     try {
       await Storage.deleteItemAsync(Config.STORAGE_KEYS.CUSTOMER_SESSION);
+      await Storage.deleteItemAsync(Config.STORAGE_KEYS.OTP_PROOF_TOKEN);
     } catch (e) {
       console.warn('Logout cleanup notice:', e);
     }

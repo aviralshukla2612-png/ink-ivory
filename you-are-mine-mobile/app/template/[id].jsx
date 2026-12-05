@@ -120,15 +120,13 @@ export default function TemplateDetailsScreen() {
           <ChevronLeft size={22} color={Colors.textPrimary} />
         </TouchableOpacity>
 
-        {isTablet && (
-          <View style={styles.tabletHeaderCenter}>
-            <Image
-              source={require('../../assets/logo.png')}
-              style={styles.tabletHeaderLogo}
-              contentFit="contain"
-            />
-          </View>
-        )}
+        <View style={styles.tabletHeaderCenter}>
+          <Image
+            source={require('../../assets/logo.png')}
+            style={[styles.tabletHeaderLogo, !isTablet && styles.phoneHeaderLogo]}
+            contentFit="contain"
+          />
+        </View>
 
         <View style={styles.topRightGroup}>
           <TouchableOpacity
@@ -426,7 +424,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 16,
     paddingVertical: 10,
-    backgroundColor: '#FAF7F2',
+    backgroundColor: '#F8F4EC',
   },
   topNavTablet: {
     paddingHorizontal: 28,
@@ -439,6 +437,10 @@ const styles = StyleSheet.create({
   tabletHeaderLogo: {
     width: 170,
     height: 48,
+  },
+  phoneHeaderLogo: {
+    width: 124,
+    height: 38,
   },
   navButton: {
     width: 38,
