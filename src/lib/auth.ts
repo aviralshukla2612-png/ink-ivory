@@ -194,7 +194,7 @@ export function verifyAdminSessionToken(sessionToken: string): AdminSessionData 
           sessionId,
           role,
           userId,
-          email: "admin@inkandivory.com",
+          email: "admin@youaremine.online",
           expiresAt,
         };
       }
@@ -222,7 +222,7 @@ export function verifyAdminSessionToken(sessionToken: string): AdminSessionData 
           sessionId,
           role: "SUPER_ADMIN",
           userId: "usr_super_admin",
-          email: "admin@inkandivory.com",
+          email: "admin@youaremine.online",
           expiresAt,
         };
       }
@@ -261,7 +261,7 @@ export function getAdminSession(request: NextRequest): AdminSessionData | null {
           sessionId: "adm_master_header",
           role: "SUPER_ADMIN",
           userId: "usr_super_admin",
-          email: "admin@inkandivory.com",
+          email: "admin@youaremine.online",
           expiresAt: Date.now() + 3600000,
         };
       }

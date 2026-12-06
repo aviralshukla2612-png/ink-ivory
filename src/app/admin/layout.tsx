@@ -37,6 +37,9 @@ import {
   CreditCard,
   RotateCcw,
   TrendingUp,
+  Eye,
+  EyeOff,
+  KeyRound,
 } from 'lucide-react';
 import { AdminRole, AdminPermission } from '@/lib/security/rbac';
 import { AdminProvider, useAdmin } from '@/context/AdminContext';
@@ -105,7 +108,7 @@ const NAV_SECTIONS: NavSection[] = [
 
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { actor, isAuthenticated, loading, hasPermission, logout, checkSession } = useAdmin();
+  const { actor, isAuthenticated, loading, hasPermission, logout, refreshAuth } = useAdmin();
 
   // Shell UI state
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
@@ -113,9 +116,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [platformFilter, setPlatformFilter] = useState<'ALL' | 'WEB' | 'ANDROID'>('ALL');
 
-  // Login form state (Standard Email & Password)
+  // Login form state (Email & Password or Master Security Key)
+  const [loginMode, setLoginMode] = useState<'password' | 'key'>('password');
   const [emailInput, setEmailInput] = useState<string>('');
   const [passwordInput, setPasswordInput] = useState<string>('');
+  const [adminKeyInput, setAdminKeyInput] = useState<string>('');
+  const [showSecret, setShowSecret] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authenticating, setAuthenticating] = useState<boolean>(false);
 
@@ -126,17 +132,23 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     setAuthError(null);
 
     try {
+      const payload =
+        loginMode === 'key'
+          ? { adminKey: adminKeyInput.trim() }
+          : { email: emailInput.trim(), password: passwordInput.trim() };
+
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ email: emailInput.trim(), password: passwordInput.trim() }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
 
       if (res.ok && data.success) {
         setPasswordInput('');
-        await checkSession();
+        setAdminKeyInput('');
+        await refreshAuth();
       } else {
         setAuthError(data.error || 'Authentication rejected. Access denied.');
       }
@@ -185,7 +197,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           <div className="flex items-center justify-center mx-auto mb-6">
             <div className="px-5 py-3.5 bg-[#25201A] border border-[#3E3429] rounded-2xl shadow-lg">
               <NextImage
-                src="/logo.webp?v=3"
+                src="/logo-dark-bg.webp"
                 alt="You Are Mine"
                 width={220}
                 height={65}
@@ -201,40 +213,111 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[#FAF8F5] mb-2 tracking-tight">
             Executive Admin Access
           </h1>
-          <p className="text-xs text-[#A69B8D] leading-relaxed mb-6 font-normal">
+          <p className="text-xs text-[#A69B8D] leading-relaxed mb-5 font-normal">
             Sign in with your executive credentials to manage invitation templates, customer orders, and financial operations.
           </p>
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
-            <div>
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="admin@youaremine.online"
-                autoComplete="email"
-                required
-                className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-              />
-            </div>
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#25201A] border border-[#382E24] mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode('password');
+                setAuthError(null);
+              }}
+              className={`py-2 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                loginMode === 'password'
+                  ? 'bg-[#D4AF37] text-[#1C1814] shadow-sm'
+                  : 'text-[#A69B8D] hover:text-[#FAF8F5]'
+              }`}
+            >
+              Email &amp; Password
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMode('key');
+                setAuthError(null);
+              }}
+              className={`py-2 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                loginMode === 'key'
+                  ? 'bg-[#D4AF37] text-[#1C1814] shadow-sm'
+                  : 'text-[#A69B8D] hover:text-[#FAF8F5]'
+              }`}
+            >
+              Master Key
+            </button>
+          </div>
 
-            <div>
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                Password
-              </label>
-              <input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="••••••••••••"
-                autoComplete="current-password"
-                required
-                className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-              />
-            </div>
+          <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
+            {loginMode === 'password' ? (
+              <>
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
+                    Email Address
+                  </label>
+                  <input
+                    type="email"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="admin@youaremine.online"
+                    autoComplete="email"
+                    required
+                    className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
+                    Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showSecret ? 'text' : 'password'}
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="••••••••••••"
+                      autoComplete="current-password"
+                      required
+                      className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSecret((prev) => !prev)}
+                      aria-label={showSecret ? 'Hide password' : 'Show password'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A69B8D] hover:text-[#FAF8F5] p-1 cursor-pointer"
+                    >
+                      {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div>
+                <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
+                  Admin Master Security Key
+                </label>
+                <div className="relative">
+                  <KeyRound className="w-4 h-4 text-[#A69B8D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type={showSecret ? 'text' : 'password'}
+                    value={adminKeyInput}
+                    onChange={(e) => setAdminKeyInput(e.target.value)}
+                    placeholder="ADMIN_SECRET_KEY from server env"
+                    autoComplete="off"
+                    required
+                    className="w-full pl-10 pr-11 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowSecret((prev) => !prev)}
+                    aria-label={showSecret ? 'Hide key' : 'Show key'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A69B8D] hover:text-[#FAF8F5] p-1 cursor-pointer"
+                  >
+                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {authError && (
               <div className="p-3 rounded-xl bg-red-950/60 border border-red-800 text-red-200 text-xs flex items-center gap-2">
@@ -481,31 +564,37 @@ function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-6 space-y-6">
-              {NAV_SECTIONS.map((section) => (
-                <div key={section.title} className="space-y-1">
-                  <div className="px-3 pb-1 text-[10px] uppercase tracking-wider font-semibold text-[#827566]">
-                    {section.title}
+              {NAV_SECTIONS.map((section) => {
+                const visibleItems = section.items.filter(
+                  (item) => !item.permission || hasPermission(item.permission)
+                );
+                if (visibleItems.length === 0) return null;
+                return (
+                  <div key={section.title} className="space-y-1">
+                    <div className="px-3 pb-1 text-[10px] uppercase tracking-wider font-semibold text-[#827566]">
+                      {section.title}
+                    </div>
+                    {visibleItems.map((item) => {
+                      const isActive = pathname === item.href;
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMobileDrawerOpen(false)}
+                          className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium ${isActive
+                              ? 'bg-[#D4AF37] text-[#1C1814] font-semibold'
+                              : 'text-[#C7BCAD] hover:bg-[#28221B]'
+                            }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                          <span>{item.name}</span>
+                        </Link>
+                      );
+                    })}
                   </div>
-                  {section.items.map((item) => {
-                    const isActive = pathname === item.href;
-                    const Icon = item.icon;
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        onClick={() => setMobileDrawerOpen(false)}
-                        className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium ${isActive
-                            ? 'bg-[#D4AF37] text-[#1C1814] font-semibold'
-                            : 'text-[#C7BCAD] hover:bg-[#28221B]'
-                          }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                        <span>{item.name}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="p-4 border-t border-[#2B231B] flex items-center justify-between">
@@ -610,15 +699,15 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
             {/* Admin Profile Pill */}
             <div className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-[#EDE2CF]/60 border border-[#DFCEAF]/60">
-              <div className="w-6 h-6 rounded-full bg-[#D4AF37] text-[#1C1814] font-serif font-bold text-xs flex items-center justify-center">
-                S
+              <div className="w-6 h-6 rounded-full bg-[#D4AF37] text-[#1C1814] font-serif font-bold text-xs flex items-center justify-center uppercase">
+                {(actor?.email || 'A').charAt(0)}
               </div>
               <div className="hidden xl:flex flex-col text-left">
                 <span className="text-[11px] font-bold text-[#2C2114] leading-none">
-                  Srajan Shukla
+                  {actor?.email || 'admin@youaremine.online'}
                 </span>
-                <span className="text-[9px] font-medium text-[#7A634E] leading-none mt-0.5">
-                  Admin
+                <span className="text-[9px] font-medium text-[#7A634E] leading-none mt-0.5 uppercase">
+                  {actor?.role || 'ADMIN'}
                 </span>
               </div>
             </div>

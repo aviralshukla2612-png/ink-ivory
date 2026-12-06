@@ -99,6 +99,10 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     return permissions.includes(permission);
   };
 
+  const refreshAuth = useCallback(async () => {
+    await checkSession(true);
+  }, [checkSession]);
+
   return (
     <AdminContext.Provider
       value={{
@@ -107,7 +111,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         loading,
         hasPermission,
-        refreshAuth: checkSession,
+        refreshAuth,
         logout: handleLogout,
         checkSession,
       }}

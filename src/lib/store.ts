@@ -2986,7 +2986,7 @@ class StoreService {
   getDefaultStaff(): UserRecord[] {
     const now = new Date().toISOString();
     return [
-      { id: "usr_super_admin", email: "admin@inkandivory.com", name: "You Are Mine Master Admin", role: "SUPER_ADMIN" as any, isActive: true, createdAt: now, updatedAt: now },
+      { id: "usr_super_admin", email: "admin@youaremine.online", name: "You Are Mine Master Admin", role: "SUPER_ADMIN" as any, isActive: true, createdAt: now, updatedAt: now },
       { id: "usr_fin_1", email: "finance@inkandivory.com", name: "Ananya Roy", role: "FINANCE" as any, isActive: true, createdAt: now, updatedAt: now },
       { id: "usr_content_1", email: "content@inkandivory.com", name: "Devansh Mehta", role: "CONTENT_MANAGER" as any, isActive: true, createdAt: now, updatedAt: now },
       { id: "usr_support_1", email: "support@inkandivory.com", name: "Zara Khan", role: "SUPPORT" as any, isActive: true, createdAt: now, updatedAt: now },

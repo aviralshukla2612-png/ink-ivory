@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       ...d,
       templateTitle: tpl?.title || d.templateId,
       templateCategory: occasion,
-      thumbnail: tpl?.previewImage || '/images/templates/udaipur-royal-palace-card.jpg',
+      thumbnail: tpl?.previewImage || '/images/templates/udaipur-palace-wedding-card.webp',
       customerPhone: phone,
       customerPlatform: platform,
       previewUrl: `/customize/${d.templateId}?draftId=${d.id}`,

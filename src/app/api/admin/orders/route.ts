@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     return {
       ...o,
       orderId: o.orderId || o.id,
-      thumbnail: tpl?.previewImage || '/images/templates/udaipur-royal-palace-card.jpg',
+      thumbnail: tpl?.previewImage || '/images/templates/udaipur-palace-wedding-card.webp',
       occasionBadge: (tpl?.occasion || 'Wedding').toUpperCase().includes('WEDDING') ? '👑 WEDDING' : '💍 CELEBRATION',
       customerPhone: phone,
       customerPlatform: platform,

@@ -187,7 +187,7 @@ export async function GET(request: NextRequest) {
         id: t.id,
         slug: t.slug,
         title: t.title,
-        previewImage: t.previewImage || "/images/templates/udaipur-royal-palace-card.jpg",
+        previewImage: t.previewImage || "/images/templates/udaipur-palace-wedding-card.webp",
         category: t.occasion || "Wedding",
         price,
         draftsCount: tDrafts.length,

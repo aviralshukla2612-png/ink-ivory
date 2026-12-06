@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     return {
       ...p,
       customerPhone: phone,
-      thumbnail: tpl?.previewImage || '/images/templates/udaipur-royal-palace-card.jpg',
+      thumbnail: tpl?.previewImage || '/images/templates/udaipur-palace-wedding-card.webp',
       occasionBadge: occasion.includes('WEDDING') ? '👑 WEDDING' : '💍 CELEBRATION',
     };
   });
