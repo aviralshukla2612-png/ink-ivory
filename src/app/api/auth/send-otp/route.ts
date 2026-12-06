@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { getOtpCooldownRemainingSeconds, sendDltOtp, storeOtp } from "@/lib/dlt-sms";
+import {
+  createOtpChallengeToken,
+  getOtpCooldownRemainingSecondsAsync,
+  OTP_CHALLENGE_COOKIE_NAME,
+  sendDltOtp,
+  storeOtpAsync,
+} from "@/lib/dlt-sms";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
@@ -29,7 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const cooldownSec = getOtpCooldownRemainingSeconds(rawPhone, 55_000);
+    const cooldownSec = await getOtpCooldownRemainingSecondsAsync(rawPhone, 55_000);
     if (cooldownSec > 0) {
       return NextResponse.json(
         { success: false, error: `Please wait ${cooldownSec}s before requesting another OTP.` },
@@ -48,13 +54,22 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.success) {
-      // Store hashed OTP with 5-minute TTL only after SMS gateway accepts delivery
-      storeOtp(rawPhone, generatedOtp);
-      return NextResponse.json({
+      // Store hashed OTP persistently (RAM + disk + Redis) and attach signed HttpOnly challenge cookie backup
+      await storeOtpAsync(rawPhone, generatedOtp);
+      const challengeToken = createOtpChallengeToken(rawPhone, generatedOtp);
+      const response = NextResponse.json({
         success: true,
         message: `OTP sent successfully to +91 ${rawPhone} via SMS.`,
         messageId: result.messageId,
       });
+      response.cookies.set(OTP_CHALLENGE_COOKIE_NAME, challengeToken, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: 5 * 60,
+      });
+      return response;
     }
 
     return NextResponse.json(

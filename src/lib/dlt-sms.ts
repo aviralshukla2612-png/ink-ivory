@@ -1,6 +1,10 @@
 import https from "https";
 import querystring from "querystring";
 import crypto from "crypto";
+import fs from "fs";
+import os from "os";
+import path from "path";
+import { Redis } from "@upstash/redis";
 import { getHmacSecret } from "./auth";
 
 export interface DltConfig {
@@ -29,7 +33,7 @@ export function getDltConfig(): DltConfig {
   };
 }
 
-// In-Memory Secure OTP Store: phone -> { otpHash: string, expiresAt: number, attempts: number, createdAt: number }
+// Persistent + In-Memory Secure OTP Store: phone -> { otpHash, expiresAt, attempts, createdAt }
 interface OtpEntry {
   otpHash: string;
   expiresAt: number;
@@ -37,13 +41,122 @@ interface OtpEntry {
   createdAt: number;
 }
 
-// Global declaration to persist across all Next.js server route chunks
+interface PersistedOtpPayload {
+  otps: Record<string, OtpEntry>;
+  revokedChallenges: Record<string, number>;
+  challengeAttempts: Record<string, number>;
+}
+
+const PRIMARY_OTP_FILE = path.join(process.cwd(), "data", ".otp-store.json");
+const FALLBACK_OTP_FILE = path.join(os.tmpdir(), "yam-otp-store.json");
+export const OTP_CHALLENGE_COOKIE_NAME = "yam_otp_challenge";
+
+// Global declaration to persist across Next.js server route chunks
 const globalForOtp = globalThis as unknown as {
   __dltOtpStore?: Map<string, OtpEntry>;
+  __dltRevokedChallenges?: Map<string, number>;
+  __dltChallengeAttempts?: Map<string, number>;
+  __dltOtpRedis?: Redis | null;
 };
 
 const otpStore: Map<string, OtpEntry> = globalForOtp.__dltOtpStore || new Map<string, OtpEntry>();
 globalForOtp.__dltOtpStore = otpStore;
+
+const revokedChallenges: Map<string, number> = globalForOtp.__dltRevokedChallenges || new Map<string, number>();
+globalForOtp.__dltRevokedChallenges = revokedChallenges;
+
+const challengeAttempts: Map<string, number> = globalForOtp.__dltChallengeAttempts || new Map<string, number>();
+globalForOtp.__dltChallengeAttempts = challengeAttempts;
+
+function getOtpRedis(): Redis | null {
+  if (globalForOtp.__dltOtpRedis !== undefined) {
+    return globalForOtp.__dltOtpRedis;
+  }
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (url && token && !url.includes("placeholder") && !url.includes("your-upstash") && !url.includes("REPLACE_WITH")) {
+    try {
+      globalForOtp.__dltOtpRedis = new Redis({ url, token });
+      return globalForOtp.__dltOtpRedis;
+    } catch {
+      globalForOtp.__dltOtpRedis = null;
+      return null;
+    }
+  }
+  globalForOtp.__dltOtpRedis = null;
+  return null;
+}
+
+function hydrateOtpStoreFromDisk(): void {
+  const now = Date.now();
+  for (const filePath of [PRIMARY_OTP_FILE, FALLBACK_OTP_FILE]) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const raw = fs.readFileSync(filePath, "utf-8");
+      const parsed = JSON.parse(raw) as Partial<PersistedOtpPayload>;
+      if (parsed.otps && typeof parsed.otps === "object") {
+        for (const [phone, entry] of Object.entries(parsed.otps)) {
+          if (!entry || typeof entry.expiresAt !== "number" || now > entry.expiresAt) continue;
+          const current = otpStore.get(phone);
+          if (!current || entry.createdAt > current.createdAt || (entry.createdAt === current.createdAt && entry.attempts > current.attempts)) {
+            otpStore.set(phone, entry);
+          }
+        }
+      }
+      if (parsed.revokedChallenges && typeof parsed.revokedChallenges === "object") {
+        for (const [sig, exp] of Object.entries(parsed.revokedChallenges)) {
+          if (typeof exp === "number" && exp > now) {
+            revokedChallenges.set(sig, exp);
+          }
+        }
+      }
+      if (parsed.challengeAttempts && typeof parsed.challengeAttempts === "object") {
+        for (const [sig, count] of Object.entries(parsed.challengeAttempts)) {
+          if (typeof count === "number") {
+            challengeAttempts.set(sig, Math.max(challengeAttempts.get(sig) || 0, count));
+          }
+        }
+      }
+    } catch {
+      // Ignore unreadable or partially written store files
+    }
+  }
+}
+
+function pruneAndFlushOtpStore(): void {
+  const now = Date.now();
+  for (const [k, v] of otpStore.entries()) {
+    if (now > v.expiresAt) otpStore.delete(k);
+  }
+  for (const [sig, exp] of revokedChallenges.entries()) {
+    if (now > exp) {
+      revokedChallenges.delete(sig);
+      challengeAttempts.delete(sig);
+    }
+  }
+
+  const payload: PersistedOtpPayload = {
+    otps: Object.fromEntries(otpStore.entries()),
+    revokedChallenges: Object.fromEntries(revokedChallenges.entries()),
+    challengeAttempts: Object.fromEntries(challengeAttempts.entries()),
+  };
+  const serialized = JSON.stringify(payload);
+
+  for (const targetFile of [PRIMARY_OTP_FILE, FALLBACK_OTP_FILE]) {
+    try {
+      const dir = path.dirname(targetFile);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      const tmpPath = `${targetFile}.${process.pid}.${Date.now()}.tmp`;
+      fs.writeFileSync(tmpPath, serialized, "utf-8");
+      fs.renameSync(tmpPath, targetFile);
+      return;
+    } catch {
+      // Fall back to os.tmpdir() if data/ directory is read-only
+    }
+  }
+}
 
 function hashOtpCode(phone: string, otp: string): string {
   return crypto
@@ -52,10 +165,41 @@ function hashOtpCode(phone: string, otp: string): string {
     .digest("hex");
 }
 
+function signChallengePayload(payload: string): string {
+  return crypto
+    .createHmac("sha256", getHmacSecret())
+    .update(`otp_challenge:${payload}`)
+    .digest("hex")
+    .slice(0, 32);
+}
+
+/**
+ * Creates a stateless HMAC-signed OTP challenge cookie value (no plaintext OTP stored).
+ */
+export function createOtpChallengeToken(phone: string, otp: string, ttlMs: number = 5 * 60 * 1000): string {
+  const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+  const otpHash = hashOtpCode(cleanPhone, otp);
+  const expiresAt = Date.now() + ttlMs;
+  const payload = `${cleanPhone}.${otpHash}.${expiresAt}`;
+  const sig = signChallengePayload(payload);
+  return `${payload}.${sig}`;
+}
+
+function verifyOtpHashMatch(cleanPhone: string, cleanOtp: string, expectedHashHex: string): boolean {
+  try {
+    const candidateHash = Buffer.from(hashOtpCode(cleanPhone, cleanOtp), "hex");
+    const expectedHash = Buffer.from(expectedHashHex, "hex");
+    return candidateHash.length === expectedHash.length && crypto.timingSafeEqual(candidateHash, expectedHash);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Checks whether a new OTP request for the phone is still within the server resend cooldown window.
  */
 export function getOtpCooldownRemainingSeconds(phone: string, cooldownMs: number = 55_000): number {
+  hydrateOtpStoreFromDisk();
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   const existing = otpStore.get(cleanPhone);
   if (!existing) return 0;
@@ -66,14 +210,33 @@ export function getOtpCooldownRemainingSeconds(phone: string, cooldownMs: number
   return 0;
 }
 
+export async function getOtpCooldownRemainingSecondsAsync(phone: string, cooldownMs: number = 55_000): Promise<number> {
+  const localRemaining = getOtpCooldownRemainingSeconds(phone, cooldownMs);
+  if (localRemaining > 0) return localRemaining;
+
+  const redis = getOtpRedis();
+  if (!redis) return 0;
+  try {
+    const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+    const remote = await redis.get<OtpEntry>(`yam:dlt_otp:${cleanPhone}`);
+    if (remote && typeof remote.createdAt === "number" && Date.now() < remote.expiresAt) {
+      const elapsed = Date.now() - remote.createdAt;
+      if (elapsed < cooldownMs) {
+        return Math.ceil((cooldownMs - elapsed) / 1000);
+      }
+    }
+  } catch {
+    // Non-fatal Redis lookup fallback
+  }
+  return 0;
+}
+
 /**
- * Stores hashed OTP for 5 minutes (pruning expired entries).
+ * Stores hashed OTP for 5 minutes (persisted in RAM + atomic disk file).
  */
 export function storeOtp(phone: string, otp: string, ttlMs: number = 5 * 60 * 1000): void {
+  hydrateOtpStoreFromDisk();
   const now = Date.now();
-  for (const [k, v] of otpStore.entries()) {
-    if (now > v.expiresAt) otpStore.delete(k);
-  }
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   otpStore.set(cleanPhone, {
     otpHash: hashOtpCode(cleanPhone, otp),
@@ -81,12 +244,31 @@ export function storeOtp(phone: string, otp: string, ttlMs: number = 5 * 60 * 10
     attempts: 0,
     createdAt: now,
   });
+  pruneAndFlushOtpStore();
+}
+
+export async function storeOtpAsync(phone: string, otp: string, ttlMs: number = 5 * 60 * 1000): Promise<void> {
+  storeOtp(phone, otp, ttlMs);
+  const redis = getOtpRedis();
+  if (!redis) return;
+  try {
+    const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+    const entry = otpStore.get(cleanPhone);
+    if (entry) {
+      await redis.set(`yam:dlt_otp:${cleanPhone}`, entry, {
+        ex: Math.max(60, Math.ceil(ttlMs / 1000)),
+      });
+    }
+  } catch {
+    // Non-fatal; disk + RAM store already persisted
+  }
 }
 
 /**
  * Verifies OTP against stored SHA-256 hash in constant time (with strict attempt limit).
  */
-export function verifyOtp(phone: string, inputOtp: string): { success: boolean; message: string } {
+export function verifyOtp(phone: string, inputOtp: string): { success: boolean; message: string; notFound?: boolean } {
+  hydrateOtpStoreFromDisk();
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   const cleanOtp = inputOtp.trim();
 
@@ -96,33 +278,154 @@ export function verifyOtp(phone: string, inputOtp: string): { success: boolean; 
 
   const record = otpStore.get(cleanPhone);
   if (!record) {
-    return { success: false, message: "No OTP was requested for this mobile number or it has expired." };
+    return { success: false, notFound: true, message: "No OTP was requested for this mobile number or it has expired." };
   }
 
   if (Date.now() > record.expiresAt) {
     otpStore.delete(cleanPhone);
+    pruneAndFlushOtpStore();
     return { success: false, message: "OTP has expired. Please request a new code." };
   }
 
   if (record.attempts >= 5) {
     otpStore.delete(cleanPhone);
+    pruneAndFlushOtpStore();
     return { success: false, message: "Too many failed attempts. Please request a new OTP." };
   }
 
   record.attempts += 1;
 
-  const candidateHash = Buffer.from(hashOtpCode(cleanPhone, cleanOtp), "hex");
-  const expectedHash = Buffer.from(record.otpHash, "hex");
-  if (candidateHash.length === expectedHash.length && crypto.timingSafeEqual(candidateHash, expectedHash)) {
+  if (verifyOtpHashMatch(cleanPhone, cleanOtp, record.otpHash)) {
     otpStore.delete(cleanPhone);
+    pruneAndFlushOtpStore();
     return { success: true, message: "OTP verified successfully." };
   }
 
   if (record.attempts >= 5) {
     otpStore.delete(cleanPhone);
   }
+  pruneAndFlushOtpStore();
 
   return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };
+}
+
+function parseValidChallengeToken(
+  challengeToken: string | undefined,
+  cleanPhone: string
+): { sig: string; otpHash: string; expiresAt: number } | null {
+  if (!challengeToken) return null;
+  const parts = challengeToken.split(".");
+  if (parts.length !== 4) return null;
+  const [tokenPhone, tokenOtpHash, expiresAtStr, sig] = parts;
+  const expectedSig = signChallengePayload(`${tokenPhone}.${tokenOtpHash}.${expiresAtStr}`);
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  } catch {
+    return null;
+  }
+  const expiresAt = parseInt(expiresAtStr, 10);
+  if (tokenPhone !== cleanPhone || isNaN(expiresAt)) return null;
+  return { sig, otpHash: tokenOtpHash, expiresAt };
+}
+
+function revokeChallengeIfPresent(challengeToken: string | undefined, cleanPhone: string): void {
+  const parsed = parseValidChallengeToken(challengeToken, cleanPhone);
+  if (!parsed) return;
+  hydrateOtpStoreFromDisk();
+  revokedChallenges.set(parsed.sig, parsed.expiresAt);
+  pruneAndFlushOtpStore();
+}
+
+export async function verifyOtpAsync(
+  phone: string,
+  inputOtp: string,
+  challengeToken?: string
+): Promise<{ success: boolean; message: string }> {
+  const cleanPhone = phone.replace(/\D/g, "").slice(-10);
+  const cleanOtp = inputOtp.trim();
+
+  if (!/^\d{4,6}$/.test(cleanOtp)) {
+    return { success: false, message: "Invalid OTP format." };
+  }
+
+  const redis = getOtpRedis();
+  let localResult = verifyOtp(cleanPhone, cleanOtp);
+
+  if (localResult.success) {
+    revokeChallengeIfPresent(challengeToken, cleanPhone);
+    if (redis) {
+      redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+    }
+    return localResult;
+  }
+
+  // If local RAM/disk lacked record (e.g. multi-worker or restart), check Redis
+  if (localResult.notFound && redis) {
+    try {
+      const remote = await redis.get<OtpEntry>(`yam:dlt_otp:${cleanPhone}`);
+      if (remote) {
+        if (Date.now() > remote.expiresAt) {
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          return { success: false, message: "OTP has expired. Please request a new code." };
+        }
+        if (remote.attempts >= 5) {
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          return { success: false, message: "Too many failed attempts. Please request a new OTP." };
+        }
+        remote.attempts += 1;
+        if (verifyOtpHashMatch(cleanPhone, cleanOtp, remote.otpHash)) {
+          revokeChallengeIfPresent(challengeToken, cleanPhone);
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          return { success: true, message: "OTP verified successfully." };
+        }
+        const remSec = Math.max(1, Math.ceil((remote.expiresAt - Date.now()) / 1000));
+        if (remote.attempts >= 5) {
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+        } else {
+          await redis.set(`yam:dlt_otp:${cleanPhone}`, remote, { ex: remSec }).catch(() => {});
+        }
+        return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };
+      }
+    } catch {
+      // Fall through to signed challenge cookie backup if configured
+    }
+  }
+
+  // Fallback: verify against HMAC-signed HttpOnly challenge cookie if server store lost record across workers/restart
+  if (localResult.notFound && challengeToken) {
+    const parsedChallenge = parseValidChallengeToken(challengeToken, cleanPhone);
+    if (parsedChallenge) {
+      const { sig, otpHash, expiresAt } = parsedChallenge;
+      hydrateOtpStoreFromDisk();
+      if (Date.now() > expiresAt) {
+        return { success: false, message: "OTP has expired. Please request a new code." };
+      }
+      if (revokedChallenges.has(sig)) {
+        return { success: false, message: "This OTP has already been used or invalidated. Please request a new code." };
+      }
+      const prevAttempts = challengeAttempts.get(sig) || 0;
+      if (prevAttempts >= 5) {
+        revokedChallenges.set(sig, expiresAt);
+        pruneAndFlushOtpStore();
+        return { success: false, message: "Too many failed attempts. Please request a new OTP." };
+      }
+      if (verifyOtpHashMatch(cleanPhone, cleanOtp, otpHash)) {
+        revokedChallenges.set(sig, expiresAt);
+        pruneAndFlushOtpStore();
+        return { success: true, message: "OTP verified successfully." };
+      }
+      challengeAttempts.set(sig, prevAttempts + 1);
+      if (prevAttempts + 1 >= 5) {
+        revokedChallenges.set(sig, expiresAt);
+      }
+      pruneAndFlushOtpStore();
+      return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };
+    }
+  }
+
+  return { success: false, message: localResult.message };
 }
 
 /**

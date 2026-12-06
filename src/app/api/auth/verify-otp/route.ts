@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyOtp } from "@/lib/dlt-sms";
+import { OTP_CHALLENGE_COOKIE_NAME, verifyOtpAsync } from "@/lib/dlt-sms";
 import {
   createOtpVerificationToken,
   getOrCreateGuestToken,
@@ -43,7 +43,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const verification = verifyOtp(rawPhone, inputOtp);
+    const challengeToken = request.cookies.get(OTP_CHALLENGE_COOKIE_NAME)?.value;
+    const verification = await verifyOtpAsync(rawPhone, inputOtp, challengeToken);
     if (!verification.success) {
       return NextResponse.json(
         { success: false, error: verification.message },
@@ -85,6 +86,13 @@ export async function POST(request: NextRequest) {
     });
     setGuestTokenCookie(response, guestToken);
     setOtpVerifiedCookie(response, verificationToken);
+    response.cookies.set(OTP_CHALLENGE_COOKIE_NAME, "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0,
+    });
     return response;
   } catch (error: any) {
     console.error("verify-otp route error:", error);
