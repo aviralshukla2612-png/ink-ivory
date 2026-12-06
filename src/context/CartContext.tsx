@@ -15,6 +15,7 @@ interface CartContextType {
     customizedId?: string
   ) => void;
   removeFromCart: (customizedId: string) => void;
+  updateItemDraftId: (customizedId: string | undefined, draftId: string, templateId?: string) => void;
   clearCart: () => void;
   totalPrice: number;
   totalItems: number;
@@ -193,6 +194,23 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  const updateItemDraftId = (customizedId: string | undefined, draftId: string, templateId?: string) => {
+    if (!draftId) return;
+    setCart((prev) => {
+      const nextCart = prev.map((item) =>
+        (customizedId && item.customizedId === customizedId) ||
+        (!customizedId && templateId && item.template.id === templateId)
+          ? { ...item, draftId }
+          : item
+      );
+      try {
+        localStorage.setItem('you_are_mine_cart', JSON.stringify(nextCart));
+        localStorage.setItem('ink_ivory_cart', JSON.stringify(nextCart));
+      } catch {}
+      return nextCart;
+    });
+  };
+
   const clearCart = () => {
     setCart([]);
     try {
@@ -233,6 +251,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         cart,
         addToCart,
         removeFromCart,
+        updateItemDraftId,
         clearCart,
         totalPrice,
         totalItems,

@@ -23,7 +23,7 @@ import {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, totalPrice, discount, clearCart } = useCart();
+  const { cart, totalPrice, discount, clearCart, updateItemDraftId } = useCart();
 
   const [customerPhone, setCustomerPhone] = useState('');
   const [otpDigits, setOtpDigits] = useState(['', '', '', '']);
@@ -213,8 +213,9 @@ export default function CheckoutPage() {
       const customerName = primaryItem?.customization?.names || 'Valued Customer';
       let dId = primaryItem?.draftId;
 
-      // 1. Ensure draft is saved on server if draftId wasn't stored
-      if (!dId && primaryItem) {
+      // 1. Helper to persist/recover draft on server (recovers transparently if localStorage draftId is stale/missing)
+      const saveFreshServerDraft = async (): Promise<string> => {
+        if (!primaryItem) return '';
         try {
           const draftRes = await fetch('/api/drafts', {
             method: 'POST',
@@ -222,18 +223,26 @@ export default function CheckoutPage() {
             body: JSON.stringify({
               templateId: primaryItem.template.id,
               title: primaryItem.customization?.names || primaryItem.template.title,
-              fields: primaryItem.customization || primaryItem.template.defaultFields,
-              design: primaryItem.designConfig || primaryItem.template.designConfig,
+              fields: primaryItem.customization || primaryItem.template.defaultFields || {},
+              design: primaryItem.designConfig || primaryItem.template.designConfig || {},
+              customAudioUrl: primaryItem.customization?.audioSource || undefined,
+              customAudioTitle: primaryItem.customization?.songTitle || undefined,
               status: 'READY_TO_PUBLISH',
             }),
           });
           const draftData = await draftRes.json();
-          if (draftData.success && draftData.draft) {
-            dId = draftData.draft.id;
+          if (draftData.success && draftData.draft?.id) {
+            updateItemDraftId(primaryItem.customizedId, draftData.draft.id, primaryItem.template.id);
+            return draftData.draft.id;
           }
         } catch (err) {
           console.warn('Draft save fallback:', err);
         }
+        return '';
+      };
+
+      if (!dId && primaryItem) {
+        dId = await saveFreshServerDraft();
       }
 
       // 2. Create Order on Server
@@ -257,21 +266,42 @@ export default function CheckoutPage() {
       let serverOrderCreated = false;
       let paymentOrderData: any = null;
 
+      const requestCreateOrder = async (targetDraftId: string) => {
+        const orderRes = await fetch('/api/payments/create-order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            draftId: targetDraftId,
+            customerPhone,
+            customerName,
+            otpVerificationToken: verifiedProofToken || otpVerificationToken,
+            amount: totalPrice,
+            marketingAttribution: clientAttribution,
+          }),
+        });
+        const orderData = await orderRes.json();
+        return { orderRes, orderData };
+      };
+
       if (dId) {
         try {
-          const orderRes = await fetch('/api/payments/create-order', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              draftId: dId,
-              customerPhone,
-              customerName,
-              otpVerificationToken: verifiedProofToken || otpVerificationToken,
-              amount: totalPrice,
-              marketingAttribution: clientAttribution,
-            }),
-          });
-          const orderData = await orderRes.json();
+          let { orderRes, orderData } = await requestCreateOrder(dId);
+
+          // Auto-recover if cart holds a stale draftId (e.g. after server rebuild or session rotation)
+          const isMissingOrUnownedDraft =
+            orderRes.status === 404 ||
+            (orderRes.status === 403 && /draft/i.test(String(orderData?.error || '')));
+
+          if (isMissingOrUnownedDraft && primaryItem) {
+            const recoveredDraftId = await saveFreshServerDraft();
+            if (recoveredDraftId) {
+              dId = recoveredDraftId;
+              const retryResult = await requestCreateOrder(dId);
+              orderRes = retryResult.orderRes;
+              orderData = retryResult.orderData;
+            }
+          }
+
           if (orderData.success && orderData.orderId) {
             orderId = orderData.orderId;
             serverOrderCreated = true;
