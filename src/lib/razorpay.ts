@@ -1,6 +1,18 @@
 import crypto from "crypto";
 import { logSecurityEvent } from "./security/logger";
 
+export class RazorpayGatewayError extends Error {
+  readonly httpStatus: number;
+  readonly gatewayStatus: number;
+
+  constructor(message: string, httpStatus = 502, gatewayStatus = 502) {
+    super(message);
+    this.name = "RazorpayGatewayError";
+    this.httpStatus = httpStatus;
+    this.gatewayStatus = gatewayStatus;
+  }
+}
+
 export function getRazorpayKeyId(): string {
   return (process.env.RAZORPAY_KEY_ID || "").trim();
 }
@@ -17,7 +29,8 @@ export function hasConfiguredRazorpayKeys(): boolean {
     keySecret &&
     !keyId.includes("test_inkivory") &&
     !keyId.includes("PLEASE_PASTE") &&
-    !keyId.includes("placeholder")
+    !keyId.includes("placeholder") &&
+    !keySecret.includes("REPLACE_WITH")
   );
 }
 
@@ -63,17 +76,42 @@ export async function createRazorpayOrder(params: {
     }
 
     const errText = await res.text().catch(() => "Unknown Razorpay error");
+    let gatewayDescription = "";
+    try {
+      const parsedErr = JSON.parse(errText);
+      gatewayDescription = String(parsedErr?.error?.description || parsedErr?.error?.code || "");
+    } catch {
+      gatewayDescription = errText.slice(0, 120);
+    }
+
     logSecurityEvent({
       event: "RAZORPAY_ORDER_API_FAILED",
       level: "CRITICAL",
-      details: { status: res.status, message: errText.slice(0, 200) },
+      details: {
+        status: res.status,
+        keyIdPrefix: activeKeyId.slice(0, 12),
+        secretLength: activeKeySecret.length,
+        gatewayDescription: gatewayDescription.slice(0, 160),
+        message: errText.slice(0, 200),
+      },
     });
 
     if (!allowDevMock) {
-      throw new Error(`Payment gateway rejected order creation (${res.status}).`);
+      if (res.status === 401) {
+        throw new RazorpayGatewayError(
+          "Payment gateway rejected order creation (401). Server Razorpay live keys are invalid or truncated — verify RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.",
+          502,
+          401
+        );
+      }
+      throw new RazorpayGatewayError(
+        `Payment gateway rejected order creation (${res.status}).`,
+        502,
+        res.status
+      );
     }
   } else if (!allowDevMock) {
-    throw new Error("Razorpay credentials are not configured on the server.");
+    throw new RazorpayGatewayError("Razorpay credentials are not configured on the server.", 503, 503);
   }
 
   // Strictly isolated local development mock order fallback

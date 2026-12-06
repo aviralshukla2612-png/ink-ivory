@@ -213,14 +213,15 @@ export default function CheckoutPage() {
       const customerName = primaryItem?.customization?.names || 'Valued Customer';
       let dId = primaryItem?.draftId;
 
-      // 1. Helper to persist/recover draft on server (recovers transparently if localStorage draftId is stale/missing)
-      const saveFreshServerDraft = async (): Promise<string> => {
+      // 1. Helper to persist/recover draft on server (prevents stale localStorage draftId 404s)
+      const saveFreshServerDraft = async (preferredDraftId?: string): Promise<string> => {
         if (!primaryItem) return '';
-        try {
+        const attemptSave = async (draftIdToUse?: string) => {
           const draftRes = await fetch('/api/drafts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              ...(draftIdToUse ? { id: draftIdToUse } : {}),
               templateId: primaryItem.template.id,
               title: primaryItem.customization?.names || primaryItem.template.title,
               fields: primaryItem.customization || primaryItem.template.defaultFields || {},
@@ -230,8 +231,20 @@ export default function CheckoutPage() {
               status: 'READY_TO_PUBLISH',
             }),
           });
-          const draftData = await draftRes.json();
-          if (draftData.success && draftData.draft?.id) {
+          const draftData = await draftRes.json().catch(() => ({}));
+          return { draftRes, draftData };
+        };
+
+        try {
+          let { draftRes, draftData } = await attemptSave(preferredDraftId);
+          // If caller no longer owns preferredDraftId (e.g. rotated session) or it's already published, mint a clean draft
+          if (
+            preferredDraftId &&
+            (!draftRes.ok || !draftData?.success || draftData?.draft?.status === 'PUBLISHED')
+          ) {
+            ({ draftRes, draftData } = await attemptSave(undefined));
+          }
+          if (draftData?.success && draftData?.draft?.id) {
             updateItemDraftId(primaryItem.customizedId, draftData.draft.id, primaryItem.template.id);
             return draftData.draft.id;
           }
@@ -241,8 +254,11 @@ export default function CheckoutPage() {
         return '';
       };
 
-      if (!dId && primaryItem) {
-        dId = await saveFreshServerDraft();
+      if (primaryItem) {
+        const syncedDraftId = await saveFreshServerDraft(dId);
+        if (syncedDraftId) {
+          dId = syncedDraftId;
+        }
       }
 
       // 2. Create Order on Server

@@ -22,12 +22,15 @@ export function validateEnvironment(): EnvValidationReport {
     warnings.push("DATABASE_URL is not set. Using JSON fallback store in production is not recommended.");
   }
 
-  const rzpKey = process.env.RAZORPAY_KEY_ID;
-  const rzpSecret = process.env.RAZORPAY_KEY_SECRET;
+  const rzpKey = (process.env.RAZORPAY_KEY_ID || "").trim();
+  const rzpSecret = (process.env.RAZORPAY_KEY_SECRET || "").trim();
   const isRazorpayTestMode = !rzpKey || rzpKey.includes("test_inkivory") || rzpKey.startsWith("rzp_test_");
 
   if (isProduction && isRazorpayTestMode) {
     warnings.push("CRITICAL: Production deployment is running with test/mock Razorpay credentials!");
+  }
+  if (isProduction && (!rzpSecret || rzpSecret.length < 24 || rzpSecret.includes("REPLACE_WITH"))) {
+    warnings.push("CRITICAL: RAZORPAY_KEY_SECRET is missing, placeholder, or shorter than 24 characters.");
   }
 
   const adminSecret = process.env.ADMIN_SECRET_KEY;

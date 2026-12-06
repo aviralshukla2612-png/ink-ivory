@@ -57,6 +57,11 @@ export async function POST(request: NextRequest) {
           { status: 403 }
         );
       }
+      if (existing && existing.status === "PUBLISHED") {
+        const response = NextResponse.json({ success: true, draft: existing, guestToken });
+        setGuestTokenCookie(response, guestToken);
+        return response;
+      }
     }
 
     const draft = await store.saveDraft({

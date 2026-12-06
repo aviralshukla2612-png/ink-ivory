@@ -244,6 +244,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error: any) {
     console.error("Create order error:", error);
-    return NextResponse.json({ success: false, error: error.message || "Internal server error" }, { status: 500 });
+    const status = typeof error?.httpStatus === "number" ? error.httpStatus : 500;
+    return NextResponse.json({ success: false, error: error.message || "Internal server error" }, { status });
   }
 }
