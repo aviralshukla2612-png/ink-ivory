@@ -40,10 +40,7 @@ export async function POST(request: NextRequest) {
     // Cryptographically secure 4-digit OTP generation
     const generatedOtp = crypto.randomInt(1000, 10000).toString();
 
-    // Store hashed OTP with 5-minute TTL
-    storeOtp(rawPhone, generatedOtp);
-
-    // Send real DLT SMS message to recipient phone
+    // Send real DLT SMS message to recipient phone before persisting cooldown/OTP
     const result = await sendDltOtp({
       phone: rawPhone,
       name: customerName,
@@ -51,6 +48,8 @@ export async function POST(request: NextRequest) {
     });
 
     if (result.success) {
+      // Store hashed OTP with 5-minute TTL only after SMS gateway accepts delivery
+      storeOtp(rawPhone, generatedOtp);
       return NextResponse.json({
         success: true,
         message: `OTP sent successfully to +91 ${rawPhone} via SMS.`,
@@ -60,7 +59,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(
       { success: false, error: result.error || "Unable to deliver OTP via SMS gateway." },
-      { status: 502 }
+      { status: result.notConfigured ? 503 : 502 }
     );
   } catch (error: any) {
     console.error("send-otp route error:", error);

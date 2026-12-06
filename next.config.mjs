@@ -17,6 +17,15 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/images/templates/udaipur-royal-palace-card.jpg',
+        destination: '/images/templates/udaipur-palace-wedding-card.webp',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

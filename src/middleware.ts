@@ -94,8 +94,8 @@ export function middleware(request: NextRequest) {
   // Content Security Policy (Strict with Razorpay, Meta Pixel, Google Analytics, Google Fonts & Local Media)
   const scriptSrc =
     process.env.NODE_ENV === "production"
-      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com"
-      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://connect.facebook.net https://www.googletagmanager.com";
+      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com"
+      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com";
 
   const cspHeader = [
     "default-src 'self'",
@@ -104,8 +104,8 @@ export function middleware(request: NextRequest) {
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https:",
     "media-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https:",
-    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+    "connect-src 'self' https://api.razorpay.com https://cdn.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https:",
+    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.facebook.com",
     "object-src 'none'",
     isEmbeddableTemplate
       ? process.env.NODE_ENV === "production"
@@ -113,7 +113,7 @@ export function middleware(request: NextRequest) {
         : "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
       : "frame-ancestors 'self'",
     "base-uri 'self'",
-    "form-action 'self'",
+    "form-action 'self' https://www.facebook.com https://api.razorpay.com https://checkout.razorpay.com",
   ].join("; ");
 
   response.headers.set("Content-Security-Policy", cspHeader);

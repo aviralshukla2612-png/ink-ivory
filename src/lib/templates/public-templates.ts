@@ -45,7 +45,11 @@ export async function getPublicTemplates(): Promise<Template[]> {
           description: storeTpl.description || base.description,
           tier: storeTpl.tier || base.tier,
           badge: storeTpl.badge || base.badge,
-          previewImage: storeTpl.previewImage || base.previewImage,
+          previewImage:
+            storeTpl.previewImage &&
+            storeTpl.previewImage !== "/images/templates/udaipur-royal-palace-card.jpg"
+              ? storeTpl.previewImage
+              : base.previewImage,
           price: priceINR,
           originalPrice: storeTpl.originalPriceINR || base.originalPrice || 999,
           originalPriceINR: storeTpl.originalPriceINR || base.originalPrice || 999,

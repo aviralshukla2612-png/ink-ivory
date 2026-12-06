@@ -563,7 +563,7 @@ function getDefaultData(): DBStore {
         occasion: "Wedding",
         rendererId: "wedding-paper-palace",
         description: "A royal Rajasthani palace wedding celebration with ornate archways, regal music, interactive RSVP, and elegant venue directions.",
-        previewImage: "/images/templates/udaipur-royal-palace-card.jpg",
+        previewImage: "/images/templates/udaipur-palace-wedding-card.webp",
         liveDemoUrl: "/template-04",
         badge: "🏰 ROYAL PALACE",
         tier: "SIGNATURE",
@@ -659,6 +659,17 @@ class StoreService {
         if (!this.data!.webhookEvents) this.data!.webhookEvents = [];
         if (!this.data!.publicationJobs) this.data!.publicationJobs = [];
         if (!this.data!.prices) this.data!.prices = [];
+        // Repair legacy broken previewImage path in persisted store files so cards never 404
+        let repairedStaleImage = false;
+        for (const tpl of this.data!.templates || []) {
+          if (tpl.previewImage === "/images/templates/udaipur-royal-palace-card.jpg") {
+            tpl.previewImage = "/images/templates/udaipur-palace-wedding-card.webp";
+            repairedStaleImage = true;
+          }
+        }
+        if (repairedStaleImage) {
+          this.save();
+        }
         // Ensure every core template has a backing price record without overriding admin edits
         for (const tpl of this.data!.templates || []) {
           const hasPrice = this.data!.prices.some((p) => p.templateId === tpl.id && p.isActive);

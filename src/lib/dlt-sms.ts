@@ -17,13 +17,13 @@ export interface DltConfig {
 
 export function getDltConfig(): DltConfig {
   return {
-    uri: process.env.DLT_SMS_URI || "https://allsmssolution.in/sms-panel/api/http/index.php",
-    username: process.env.DLT_USERNAME || "",
-    apikey: process.env.DLT_APIKEY || "",
-    sender_id: process.env.DLT_SENDER_ID || "",
-    template_id: process.env.DLT_TEMPLATE_ID || "",
-    entity_id: process.env.DLT_ENTITY_ID || "",
-    route: process.env.DLT_ROUTE || "TRANS",
+    uri: (process.env.DLT_SMS_URI || "https://allsmssolution.in/sms-panel/api/http/index.php").trim(),
+    username: (process.env.DLT_USERNAME || "").trim(),
+    apikey: (process.env.DLT_APIKEY || "").trim(),
+    sender_id: (process.env.DLT_SENDER_ID || "").trim(),
+    template_id: (process.env.DLT_TEMPLATE_ID || "").trim(),
+    entity_id: (process.env.DLT_ENTITY_ID || "").trim(),
+    route: (process.env.DLT_ROUTE || "TRANS").trim(),
     apirequest: "Text",
     format: "JSON",
   };
@@ -132,7 +132,7 @@ export async function sendDltOtp(params: {
   phone: string;
   name?: string;
   otp: string;
-}): Promise<{ success: boolean; messageId?: string; error?: string }> {
+}): Promise<{ success: boolean; messageId?: string; error?: string; notConfigured?: boolean }> {
   const cleanPhone = params.phone.replace(/\D/g, "").slice(-10);
   if (cleanPhone.length !== 10) {
     return { success: false, error: "Please enter a valid 10-digit Indian mobile number." };
@@ -142,6 +142,7 @@ export async function sendDltOtp(params: {
   if (!dltConfig.username || !dltConfig.apikey || !dltConfig.sender_id || !dltConfig.template_id || !dltConfig.entity_id) {
     return {
       success: false,
+      notConfigured: true,
       error: "DLT SMS gateway credentials are not configured on the server.",
     };
   }
@@ -189,20 +190,23 @@ export async function sendDltOtp(params: {
           res.on("end", () => {
             try {
               const parsed = JSON.parse(responseBody);
+              const rawStatus = String(parsed.status ?? parsed.status_code ?? parsed.response ?? "").toLowerCase();
+              const hasSuccessStatus = ["success", "queued", "submitted", "1", "200", "ok", "sent"].includes(rawStatus);
+              const msgIdRaw = parsed["message-id"] || parsed.msgid;
               if (
-                parsed.status === "success" ||
-                (parsed["message-id"] && parsed["message-id"].length > 0) ||
+                hasSuccessStatus ||
+                (msgIdRaw && String(msgIdRaw).length > 0) ||
                 parsed.message?.toLowerCase().includes("success")
               ) {
-                const messageId = Array.isArray(parsed["message-id"])
-                  ? parsed["message-id"][0]
-                  : parsed["message-id"] || "dlt_queued";
+                const messageId = Array.isArray(msgIdRaw)
+                  ? msgIdRaw[0]
+                  : msgIdRaw || "dlt_queued";
                 resolve({ success: true, messageId });
               } else {
                 console.warn("DLT SMS Gateway response:", responseBody);
                 resolve({
                   success: false,
-                  error: parsed.message || "Failed to deliver SMS from gateway.",
+                  error: parsed.message || parsed.desc || parsed.error || "Failed to deliver SMS from gateway.",
                 });
               }
             } catch (jsonErr) {
