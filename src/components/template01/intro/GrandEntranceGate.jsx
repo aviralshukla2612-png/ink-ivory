@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import gsap from 'gsap';
 import { Sparkles, ArrowRight } from 'lucide-react';
+import { getCardStrings } from '@/lib/i18n/card-languages';
+import FormattedCoupleNames from '../ui/FormattedCoupleNames';
 
 /**
  * Sections 02 & 03: Grand Entrance & Physical Gate Opening Transition
@@ -143,7 +145,12 @@ export const GrandEntranceGate = ({
   const couple = {
     ...weddingData?.couple,
     names: coupleNames,
+    firstName: liveUpdate?.firstName ?? weddingData?.couple?.firstName,
+    secondName: liveUpdate?.secondName ?? weddingData?.couple?.secondName,
+    nameJoiner: liveUpdate?.nameJoiner ?? weddingData?.couple?.nameJoiner,
+    cardLanguage: liveUpdate?.cardLanguage ?? weddingData?.couple?.cardLanguage,
   };
+  const t = getCardStrings(couple.cardLanguage);
 
   return (
     <div
@@ -156,7 +163,7 @@ export const GrandEntranceGate = ({
         {/* Left Gate Panel */}
         <div
           ref={leftDoorRef}
-          className="relative w-1/2 h-full overflow-hidden origin-left"
+          className="relative w-1/2 shrink-0 h-full overflow-hidden origin-left"
           style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
         >
           <div className="absolute top-0 left-0 w-[200%] h-full">
@@ -176,7 +183,7 @@ export const GrandEntranceGate = ({
         {/* Right Gate Panel */}
         <div
           ref={rightDoorRef}
-          className="relative w-1/2 h-full overflow-hidden origin-right"
+          className="relative w-1/2 shrink-0 h-full overflow-hidden origin-right"
           style={{ transformStyle: 'preserve-3d', willChange: 'transform, opacity' }}
         >
           <div className="absolute top-0 right-0 w-[200%] h-full">
@@ -206,29 +213,35 @@ export const GrandEntranceGate = ({
       {/* Central Royal Invitation Badge & Gate Opener CTA */}
       <div
         ref={contentRef}
-        className="relative z-30 flex flex-col items-center justify-center h-full px-4 text-center select-none"
+        className="relative z-30 w-full flex flex-col items-center justify-center h-full px-4 text-center select-none"
       >
-        <div className="max-w-[340px] sm:max-w-xl w-full flex flex-col items-center p-6 sm:p-10 rounded-2xl bg-[#091321]/85 backdrop-blur-md border border-[#D6B477]/40 shadow-[0_20px_60px_rgba(0,0,0,0.9),inset_0_0_30px_rgba(214,180,119,0.15)] animate-in fade-in zoom-in-95 duration-700">
-          <div className="flex items-center gap-2 px-3 py-1 rounded-full border border-[#D6B477]/30 bg-[#D6B477]/10 text-[#E7CEA0] text-[10px] sm:text-[11px] font-manrope font-semibold tracking-[0.25em] uppercase mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-[#D6B477]" />
-            <span>Royal Palace Invitation</span>
+        <div className="mx-auto max-w-[310px] sm:max-w-[410px] w-full flex flex-col items-center p-5 sm:p-7 rounded-2xl bg-[#091321]/82 backdrop-blur-md border border-[#D6B477]/40 shadow-[0_18px_50px_rgba(0,0,0,0.85),inset_0_0_24px_rgba(214,180,119,0.12)]">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-[#D6B477]/30 bg-[#D6B477]/10 text-[#E7CEA0] text-[9px] sm:text-[10px] font-manrope font-semibold tracking-[0.2em] uppercase mb-2.5">
+            <Sparkles className="w-3 h-3 text-[#D6B477]" />
+            <span>{t.royalInvitationEyebrow}</span>
           </div>
 
-          <p className="font-serif italic text-xs sm:text-sm text-[#D6B477] tracking-widest uppercase mb-1.5">
-            The Wedding Celebration of
+          <p className="font-serif italic text-[11px] sm:text-xs text-[#D6B477] tracking-widest uppercase mb-1">
+            {t.weddingCelebrationOf}
           </p>
 
-          <h2 className="font-cormorant text-3xl sm:text-5xl md:text-6xl text-[#FAF5ED] font-medium leading-[1.0] tracking-tight mb-3 drop-shadow-md">
-            {couple.names}
+          <h2 className="font-cormorant text-2xl sm:text-3xl md:text-[38px] text-[#FAF5ED] font-medium leading-[1.12] tracking-tight mb-2.5 drop-shadow-md flex flex-wrap items-baseline justify-center">
+            <FormattedCoupleNames
+              names={couple.names}
+              firstName={couple.firstName}
+              secondName={couple.secondName}
+              nameJoiner={couple.nameJoiner}
+              joinerClassName="text-[#D6B477]"
+            />
           </h2>
 
-          <div className="flex items-center justify-center gap-3 my-2 mb-4 sm:mb-6">
-            <div className="h-[1px] w-12 sm:w-16 bg-gradient-to-r from-transparent to-[#D6B477]" />
-            <span className="text-xs text-[#D6B477]">✦</span>
-            <div className="h-[1px] w-12 sm:w-16 bg-gradient-to-l from-transparent to-[#D6B477]" />
+          <div className="flex items-center justify-center gap-2.5 my-1.5 mb-3.5 sm:mb-4">
+            <div className="h-[1px] w-10 sm:w-12 bg-gradient-to-r from-transparent to-[#D6B477]" />
+            <span className="text-[10px] text-[#D6B477]">✦</span>
+            <div className="h-[1px] w-10 sm:w-12 bg-gradient-to-l from-transparent to-[#D6B477]" />
           </div>
 
-          <p className="font-manrope text-[11px] sm:text-sm text-[#EFE3CD] leading-relaxed mb-6 sm:mb-8 max-w-xs sm:max-w-md">
+          <p className="font-manrope text-[11px] sm:text-xs text-[#EFE3CD]/90 leading-relaxed mb-5 max-w-[270px] sm:max-w-xs">
             Step through the royal palace gates to immerse in sacred Vedic rituals, riverside festivities, and joyous wedding ceremonies.
           </p>
 
@@ -236,19 +249,19 @@ export const GrandEntranceGate = ({
           <button
             type="button"
             onClick={handleOpenGate}
-            className="group relative inline-flex items-center justify-center gap-2.5 px-6 sm:px-10 py-3 sm:py-4 rounded-full bg-gradient-to-r from-[#D6B477] via-[#E7CEA0] to-[#D6B477] text-[#091321] font-manrope text-xs sm:text-sm font-bold tracking-widest uppercase shadow-[0_10px_30px_rgba(214,180,119,0.4)] hover:shadow-[0_15px_40px_rgba(214,180,119,0.6)] transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer focus:outline-none"
+            className="group relative inline-flex items-center justify-center gap-2 px-5 sm:px-7 py-2.5 sm:py-3 rounded-full bg-gradient-to-r from-[#D6B477] via-[#E7CEA0] to-[#D6B477] text-[#091321] font-manrope text-[11px] sm:text-xs font-bold tracking-[0.16em] uppercase shadow-[0_8px_24px_rgba(214,180,119,0.35)] hover:shadow-[0_12px_32px_rgba(214,180,119,0.55)] transition-all duration-300 hover:scale-[1.03] active:scale-95 cursor-pointer focus:outline-none"
           >
-            <span>Enter Royal Celebration</span>
-            <ArrowRight className="w-4 h-4 text-[#091321] group-hover:translate-x-1 transition-transform" />
+            <span>{t.openInvitation}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-[#091321] group-hover:translate-x-1 transition-transform" />
           </button>
 
           {/* Quick Skip button */}
           <button
             type="button"
             onClick={handleSkip}
-            className="mt-4 text-[10px] sm:text-[11px] font-manrope text-[#D6B477]/70 hover:text-[#FFFDF7] tracking-widest uppercase transition-colors underline underline-offset-4 cursor-pointer focus:outline-none"
+            className="mt-3 text-[10px] font-manrope text-[#D6B477]/75 hover:text-[#FFFDF7] tracking-widest uppercase transition-colors underline underline-offset-4 cursor-pointer focus:outline-none"
           >
-            Direct Access (Skip)
+            {t.continueBtn} →
           </button>
         </div>
       </div>

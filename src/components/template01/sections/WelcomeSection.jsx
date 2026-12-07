@@ -4,6 +4,7 @@ import React from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { weddingData } from '@/data/weddingData';
+import FormattedCoupleNames from '../ui/FormattedCoupleNames';
 
 /**
  * Section 04: Welcome / Introduction
@@ -72,11 +73,11 @@ export const WelcomeSection = () => {
         </p>
 
         {/* You are Cordially Invited */}
-        <h2 className="font-cormorant text-2xl sm:text-5xl md:text-6xl font-medium text-[#26180E] leading-[0.98] tracking-tight mb-1 drop-shadow-[0_2px_4px_rgba(255,255,255,0.9)]">
+        <h2 className="font-cormorant text-2xl sm:text-4xl md:text-[42px] font-medium text-[#26180E] leading-[1.02] tracking-tight mb-1 drop-shadow-[0_2px_4px_rgba(255,255,255,0.9)]">
           You are <br />
           <span className="italic font-serif text-[#3E2512]">Cordially Invited</span>
         </h2>
-        <p className="font-serif text-[11px] sm:text-lg md:text-xl text-[#7B5927] my-1 sm:my-1.5 italic drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]">
+        <p className="font-serif text-[11px] sm:text-base md:text-lg text-[#7B5927] my-1 sm:my-1.5 italic drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)]">
           to celebrate the wedding celebration of
         </p>
 
@@ -88,8 +89,14 @@ export const WelcomeSection = () => {
         </div>
 
         {/* Couple Names — Grand, prominent, royal typography */}
-        <h1 className="font-cormorant text-3xl sm:text-6xl md:text-7xl lg:text-8xl font-semibold text-[#1C120A] tracking-tight my-0.5 sm:my-1 drop-shadow-[0_2px_4px_rgba(255,255,255,0.95)]">
-          {coupleNames}
+        <h1 className="font-cormorant text-2xl sm:text-4xl md:text-[48px] font-semibold text-[#1C120A] tracking-tight leading-[1.15] my-0.5 sm:my-1 drop-shadow-[0_2px_4px_rgba(255,255,255,0.95)] flex flex-wrap items-baseline justify-center">
+          <FormattedCoupleNames
+            names={coupleNames}
+            firstName={couple?.firstName}
+            secondName={couple?.secondName}
+            nameJoiner={couple?.nameJoiner}
+            joinerClassName="text-[#8C6527]"
+          />
         </h1>
 
         {/* Date & City */}

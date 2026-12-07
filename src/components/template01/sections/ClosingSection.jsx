@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { weddingData } from '@/data/weddingData';
 import WishLanterns from '../effects/WishLanterns';
+import FormattedCoupleNames from '../ui/FormattedCoupleNames';
 
 /**
  * Section 15: Closing / Thank You
@@ -54,11 +55,11 @@ export const ClosingSection = () => {
       {/* Pure Floating Typography — Snugly centered within viewport */}
       <div className="relative z-10 max-w-2xl w-full mx-auto text-center flex flex-col items-center">
         {/* Title: Thank You */}
-        <h2 className="font-cormorant text-3xl sm:text-6xl md:text-7xl font-medium text-[#FFFDF7] leading-[0.95] tracking-tight mb-1 sm:mb-2 drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+        <h2 className="font-cormorant text-3xl sm:text-5xl md:text-6xl font-medium text-[#FFFDF7] leading-[0.95] tracking-tight mb-1 sm:mb-2 drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
           Thank You
         </h2>
 
-        <p className="font-serif italic text-xs sm:text-2xl md:text-3xl text-[#D6B477] mb-2 sm:mb-4 drop-shadow-md">
+        <p className="font-serif italic text-xs sm:text-xl md:text-2xl text-[#D6B477] mb-2 sm:mb-4 drop-shadow-md">
           for being a part of our celebration
         </p>
 
@@ -98,8 +99,14 @@ export const ClosingSection = () => {
         </div>
 
         {/* Couple Names */}
-        <p className="font-cormorant text-xl sm:text-3xl md:text-4xl text-[#FAF5ED] font-semibold mt-1 sm:mt-2 mb-3 sm:mb-6 tracking-wide drop-shadow-md">
-          {coupleNames}
+        <p className="font-cormorant text-xl sm:text-3xl text-[#FAF5ED] font-semibold mt-1 sm:mt-2 mb-3 sm:mb-6 tracking-wide drop-shadow-md flex flex-wrap items-baseline justify-center">
+          <FormattedCoupleNames
+            names={coupleNames}
+            firstName={couple?.firstName}
+            secondName={couple?.secondName}
+            nameJoiner={couple?.nameJoiner}
+            joinerClassName="text-[#D6B477]"
+          />
         </p>
 
         {/* Release a Wish Lantern */}

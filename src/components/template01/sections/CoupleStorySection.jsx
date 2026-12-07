@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { weddingData } from '@/data/weddingData';
+import FormattedCoupleNames from '../ui/FormattedCoupleNames';
 
 /**
  * Section 05: Meet the Couple / Our Story
@@ -56,8 +57,14 @@ export const CoupleStorySection = () => {
           <div className="h-[1px] w-12 bg-gradient-to-l from-[#A87B36] to-transparent" />
         </div>
 
-        <h3 className="font-cormorant text-2xl sm:text-3xl text-[#1C120A] font-semibold mb-3">
-          {couple?.firstName !== undefined ? couple.names : `${groom.name} ${couple?.nameJoiner || '&'} ${bride.name}`}
+        <h3 className="font-cormorant text-2xl sm:text-3xl text-[#1C120A] font-semibold mb-3 flex flex-wrap items-baseline">
+          <FormattedCoupleNames
+            names={couple?.names}
+            firstName={couple?.firstName !== undefined ? couple.firstName : groom.name}
+            secondName={couple?.firstName !== undefined ? couple.secondName : bride.name}
+            nameJoiner={couple?.nameJoiner}
+            joinerClassName="text-[#8C6527]"
+          />
         </h3>
 
         <p className="font-serif italic text-base sm:text-lg text-[#5A3C21] leading-relaxed mb-4 max-w-md">

@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { GatePanel } from './GatePanel';
 import { createGateOpeningTimeline } from '@/animations/gateTimeline';
 import { Sparkles, ArrowRight } from 'lucide-react';
-import { parseCoupleNames } from '@/utils/coupleNames';
+import FormattedCoupleNames from '../ui/FormattedCoupleNames';
 
 /**
  * WeddingGate Component
@@ -127,32 +127,19 @@ export const WeddingGate = ({ weddingData, onGateOpened, onGateInteraction = () 
           <span className="w-6 h-px bg-gradient-to-l from-transparent to-[#C5A46D]" />
         </div>
 
-        {/* Couple Names in Cormorant Garamond with Script Ampersand */}
-        {(() => {
-          const { first, second, joiner } = parseCoupleNames(weddingData?.couple?.names, {
-            firstName: weddingData?.couple?.firstName,
-            secondName: weddingData?.couple?.secondName,
-            nameJoiner: weddingData?.couple?.nameJoiner,
-            fallbackFirst: 'Aarav',
-            fallbackSecond: 'Riya',
-          });
-          return (
-            <h1
-              ref={namesRef}
-              className="font-cormorant text-4xl sm:text-5xl md:text-[56px] text-[#FAF5ED] font-light tracking-wide leading-tight mb-3 drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] flex items-center justify-center gap-2"
-            >
-              <span>{first}</span>
-              {second ? (
-                <>
-                  <span className="font-script text-3xl sm:text-4xl md:text-5xl text-[#C5A46D] inline-block -rotate-6 mx-1">
-                    {joiner}
-                  </span>
-                  <span>{second}</span>
-                </>
-              ) : null}
-            </h1>
-          );
-        })()}
+        {/* Couple Names in Cormorant Garamond with proportionally scaled joiner */}
+        <h1
+          ref={namesRef}
+          className="font-cormorant text-3xl sm:text-4xl md:text-[42px] text-[#FAF5ED] font-light tracking-wide leading-tight mb-3 drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)] flex flex-wrap items-baseline justify-center"
+        >
+          <FormattedCoupleNames
+            names={weddingData?.couple?.names}
+            firstName={weddingData?.couple?.firstName}
+            secondName={weddingData?.couple?.secondName}
+            nameJoiner={weddingData?.couple?.nameJoiner}
+            joinerClassName="text-[#C5A46D]"
+          />
+        </h1>
 
         {/* Subtitle */}
         <p className="font-playfair italic text-xs sm:text-sm text-[#D8C39A] max-w-sm mb-5 leading-relaxed">
