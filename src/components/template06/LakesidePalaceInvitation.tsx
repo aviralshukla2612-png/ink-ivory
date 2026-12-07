@@ -4,40 +4,30 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCardStrings } from '@/lib/i18n/card-languages';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
-const WEBP_BASE = '/lakeside-palace-assets/webp';
 const ZIP_BASE = '/lakeside-palace-assets/zip';
+const WEBP_BASE = '/lakeside-palace-assets/webp';
 
 export const LAKESIDE_ASSETS = {
-  terraceBg: `${WEBP_BASE}/bg/terrace-bg.webp`,
-  garlandMarigold: `${WEBP_BASE}/garlands/garland-marigold.webp`,
-  garlandPinkWhite: `${WEBP_BASE}/garlands/garland-pink-white.webp`,
-  garlandPeachDrapes: `${WEBP_BASE}/garlands/garland-peach-drapes.webp`,
-  cornerHaldiLeft: `${WEBP_BASE}/corners/corner-haldi-left.webp`,
-  cornerHaldiRight: `${WEBP_BASE}/corners/corner-haldi-right.webp`,
-  cornerMehendiLeft: `${WEBP_BASE}/corners/corner-mehendi-left.webp`,
-  cornerMehendiRight: `${WEBP_BASE}/corners/corner-mehendi-right.webp`,
-  cornerRosesLeft: `${WEBP_BASE}/corners/corner-roses-left.webp`,
-  cornerRosesRight: `${WEBP_BASE}/corners/corner-roses-right.webp`,
-  waxSeal: `${WEBP_BASE}/props/wax-seal.webp`,
-  easelCard: `${WEBP_BASE}/props/easel-card.webp`,
-  groomDefault: `${WEBP_BASE}/characters/groom-ivory-sherwani.webp`,
-  brideDefault: `${WEBP_BASE}/characters/bride-blush-lehenga.webp`,
-  haldiGroom: `${WEBP_BASE}/characters/haldi-groom.webp`,
-  haldiBride: `${WEBP_BASE}/characters/haldi-bride.webp`,
-  mehendiGroom: `${WEBP_BASE}/characters/mehendi-groom.webp`,
-  mehendiBride: `${WEBP_BASE}/characters/mehendi-bride.webp`,
-  sangeetGroom: `${WEBP_BASE}/characters/sangeet-dancer-male.webp`,
-  sangeetBride: `${WEBP_BASE}/characters/sangeet-dancer-female.webp`,
-  receptionGroom: `${WEBP_BASE}/characters/reception-groom.webp`,
-  receptionBride: `${WEBP_BASE}/characters/reception-bride.webp`,
-  thankyouGroom: `${WEBP_BASE}/characters/thankyou-groom-namaste.webp`,
-  thankyouBride: `${WEBP_BASE}/characters/thankyou-bride-namaste.webp`,
   gateSilk: `${ZIP_BASE}/gate.webp`,
   gateBow: `${ZIP_BASE}/bow.webp`,
+  coverV: `${ZIP_BASE}/v.webp`,
+  sceneA: `${ZIP_BASE}/a.webp`,
+  sceneB: `${ZIP_BASE}/b.webp`,
+  sceneC: `${ZIP_BASE}/c.webp`,
+  sceneD: `${ZIP_BASE}/d.webp`,
+  sceneE: `${ZIP_BASE}/e.webp`,
+  sceneF: `${ZIP_BASE}/f.webp`,
+  sceneG: `${ZIP_BASE}/g.webp`,
+  sceneH: `${ZIP_BASE}/h.webp`,
+  sceneI: `${ZIP_BASE}/i.webp`,
+  oval: `${ZIP_BASE}/oval.jpg`,
+  toran: `${ZIP_BASE}/toran.webp`,
   paperTexture: `${ZIP_BASE}/paper.jpg`,
+  groomDefault: `${WEBP_BASE}/characters/groom-ivory-sherwani.webp`,
+  brideDefault: `${WEBP_BASE}/characters/bride-blush-lehenga.webp`,
 };
 
-const MONTH_INDEX = {
+const MONTH_INDEX: Record<string, number> = {
   january: 0, jan: 0, february: 1, feb: 1, march: 2, mar: 2,
   april: 3, apr: 3, may: 4, june: 5, jun: 5, july: 6, jul: 6,
   august: 7, aug: 7, september: 8, sep: 8, sept: 8, october: 9, oct: 9,
@@ -51,21 +41,17 @@ const MONTHS = [
 ];
 
 function parseDateSafe(dateStr?: string, timeStr?: string, fallbackIso?: string): Date {
-  if (fallbackIso) {
-    const iso = new Date(fallbackIso);
-    if (!Number.isNaN(iso.getTime())) return iso;
-  }
   if (dateStr) {
     const clean = String(dateStr)
       .replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s*/i, '')
       .replace(/\d+\s*[–-]\s*(?=\d+)/g, '')
       .trim();
     const m = clean.match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-    if (m && MONTH_INDEX[m[2].toLowerCase() as keyof typeof MONTH_INDEX] !== undefined) {
-      const month = MONTH_INDEX[m[2].toLowerCase() as keyof typeof MONTH_INDEX];
+    if (m && MONTH_INDEX[m[2].toLowerCase()] !== undefined) {
+      const month = MONTH_INDEX[m[2].toLowerCase()];
       const day = parseInt(m[1], 10);
       const year = parseInt(m[3], 10);
-      let hours = 19;
+      let hours = 8;
       let mins = 30;
       if (timeStr) {
         const tm = String(timeStr).match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?/i);
@@ -84,82 +70,28 @@ function parseDateSafe(dateStr?: string, timeStr?: string, fallbackIso?: string)
     const direct = new Date(clean);
     if (!Number.isNaN(direct.getTime())) return direct;
   }
-  return new Date('2027-02-13T19:30:00+05:30');
+  if (fallbackIso) {
+    const iso = new Date(fallbackIso);
+    if (!Number.isNaN(iso.getTime())) return iso;
+  }
+  return new Date('2027-02-13T08:30:00+05:30');
 }
 
-function getCeremonyVisuals(keyOrName: string) {
-  const k = String(keyOrName || '').toLowerCase();
-  if (k.includes('haldi')) {
-    return {
-      key: 'haldi',
-      garland: LAKESIDE_ASSETS.garlandMarigold,
-      cornerL: LAKESIDE_ASSETS.cornerHaldiLeft,
-      cornerR: LAKESIDE_ASSETS.cornerHaldiRight,
-      groom: LAKESIDE_ASSETS.haldiGroom,
-      bride: LAKESIDE_ASSETS.haldiBride,
-      skyOverlay: 'linear-gradient(180deg, rgba(255,244,206,0.34) 0%, rgba(255,228,158,0.12) 55%, rgba(246,204,132,0.32) 100%)',
-      scrimColor: 'rgba(255, 245, 218, 0.94)',
-    };
-  }
-  if (k.includes('mehendi') || k.includes('mehndi') || k.includes('henna')) {
-    return {
-      key: 'mehendi',
-      garland: LAKESIDE_ASSETS.garlandMarigold,
-      cornerL: LAKESIDE_ASSETS.cornerMehendiLeft,
-      cornerR: LAKESIDE_ASSETS.cornerMehendiRight,
-      groom: LAKESIDE_ASSETS.mehendiGroom,
-      bride: LAKESIDE_ASSETS.mehendiBride,
-      skyOverlay: 'linear-gradient(180deg, rgba(214,242,226,0.34) 0%, rgba(244,248,236,0.10) 55%, rgba(220,238,214,0.34) 100%)',
-      scrimColor: 'rgba(244, 250, 240, 0.94)',
-    };
-  }
-  if (k.includes('sangeet') || k.includes('dance') || k.includes('cocktail') || k.includes('music')) {
-    return {
-      key: 'sangeet',
-      garland: LAKESIDE_ASSETS.garlandPeachDrapes,
-      cornerL: LAKESIDE_ASSETS.cornerHaldiLeft,
-      cornerR: LAKESIDE_ASSETS.cornerHaldiRight,
-      groom: LAKESIDE_ASSETS.sangeetGroom,
-      bride: LAKESIDE_ASSETS.sangeetBride,
-      skyOverlay: 'linear-gradient(180deg, rgba(162,118,176,0.28) 0%, rgba(235,162,174,0.14) 52%, rgba(250,214,194,0.34) 100%)',
-      scrimColor: 'rgba(253, 236, 228, 0.94)',
-    };
-  }
-  if (k.includes('reception') || k.includes('evening') || k.includes('gala') || k.includes('dinner')) {
-    return {
-      key: 'reception',
-      garland: LAKESIDE_ASSETS.garlandPeachDrapes,
-      cornerL: LAKESIDE_ASSETS.cornerMehendiLeft,
-      cornerR: LAKESIDE_ASSETS.cornerRosesRight,
-      groom: LAKESIDE_ASSETS.receptionGroom,
-      bride: LAKESIDE_ASSETS.receptionBride,
-      skyOverlay: 'linear-gradient(180deg, rgba(84,64,124,0.34) 0%, rgba(182,126,162,0.18) 54%, rgba(242,216,222,0.36) 100%)',
-      scrimColor: 'rgba(252, 240, 244, 0.94)',
-    };
-  }
-  if (k.includes('thank') || k.includes('closing') || k.includes('blessing')) {
-    return {
-      key: 'thankyou',
-      garland: LAKESIDE_ASSETS.garlandPinkWhite,
-      cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
-      cornerR: LAKESIDE_ASSETS.cornerRosesRight,
-      groom: LAKESIDE_ASSETS.thankyouGroom,
-      bride: LAKESIDE_ASSETS.thankyouBride,
-      skyOverlay: 'linear-gradient(180deg, rgba(253,242,232,0.32) 0%, rgba(248,214,220,0.10) 60%, rgba(251,238,224,0.28) 100%)',
-      scrimColor: 'rgba(253, 245, 238, 0.94)',
-    };
-  }
-  // Default / Wedding / Intro
-  return {
-    key: 'wedding',
-    garland: LAKESIDE_ASSETS.garlandPinkWhite,
-    cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
-    cornerR: LAKESIDE_ASSETS.cornerRosesRight,
-    groom: LAKESIDE_ASSETS.groomDefault,
-    bride: LAKESIDE_ASSETS.brideDefault,
-    skyOverlay: 'linear-gradient(180deg, rgba(253,240,236,0.32) 0%, rgba(252,226,220,0.08) 56%, rgba(250,228,220,0.32) 100%)',
-    scrimColor: 'rgba(253, 240, 236, 0.94)',
-  };
+function getEventSceneKey(iconOrName: string | undefined, idx: number): { scene: string; late?: boolean } {
+  const k = String(iconOrName || '').toLowerCase();
+  if (k.includes('haldi')) return { scene: LAKESIDE_ASSETS.sceneD };
+  if (k.includes('mehendi') || k.includes('mehndi') || k.includes('henna')) return { scene: LAKESIDE_ASSETS.sceneE };
+  if (k.includes('sangeet') || k.includes('dance') || k.includes('cocktail') || k.includes('music')) return { scene: LAKESIDE_ASSETS.sceneF };
+  if (k.includes('wedding') || k.includes('phera') || k.includes('muhurtham') || k.includes('shaadi')) return { scene: LAKESIDE_ASSETS.sceneG, late: true };
+  if (k.includes('reception') || k.includes('dinner') || k.includes('gala')) return { scene: LAKESIDE_ASSETS.sceneH };
+  const fallbackOrder = [
+    LAKESIDE_ASSETS.sceneD,
+    LAKESIDE_ASSETS.sceneE,
+    LAKESIDE_ASSETS.sceneF,
+    LAKESIDE_ASSETS.sceneG,
+    LAKESIDE_ASSETS.sceneH,
+  ];
+  return { scene: fallbackOrder[idx % fallbackOrder.length], late: idx === 3 };
 }
 
 export interface LakesideEventItem {
@@ -221,300 +153,731 @@ interface LakesidePalaceInvitationProps {
   navRequest?: { dir: 'prev' | 'next'; nonce: number } | null;
 }
 
-const PETALS = Array.from({ length: 16 }, (_, i) => ({
+const PETALS = Array.from({ length: 14 }, (_, i) => ({
   id: i,
   left: ((i * 37 + 13) % 94) + 3,
-  size: 7 + (i % 5) * 1.8,
-  dur: 6.5 + (i % 4) * 1.6,
-  delay: -(i * 0.8),
-  drift: ((i % 2 === 0 ? 1 : -1) * (24 + (i % 5) * 14)),
+  size: 8 + (i % 5) * 1.6,
+  dur: 6 + (i % 4) * 1.5,
+  delay: -(i * 0.7),
+  drift: (i % 2 === 0 ? 1 : -1) * (20 + (i % 5) * 14),
   color: ['#e5497f', '#f06292', '#f59e0b', '#fbd34b', '#f7b6c8'][i % 5],
 }));
+
+const BURST_PETALS = Array.from({ length: 32 }, (_, i) => ({
+  id: i,
+  left: ((i * 29 + 7) % 96) + 2,
+  size: 8 + (i % 5) * 1.8,
+  dur: 2.8 + (i % 4) * 0.65,
+  delay: (i % 7) * 0.1,
+  drift: (i % 2 === 0 ? 1 : -1) * (18 + (i % 6) * 12),
+  color: ['#e5497f', '#f06292', '#f59e0b', '#fbd34b', '#f7b6c8'][i % 5],
+}));
+
+const OVAL_WREATH = Array.from({ length: 30 }, (_, i) => {
+  const a = (i / 30) * Math.PI * 2;
+  const x = 150 + 125 * Math.cos(a);
+  const y = 185 + 160 * Math.sin(a);
+  const deg = a * 57.2958 + 90;
+  const fill = i % 3 === 2 ? '#b3245f' : i % 2 ? '#f59e0b' : '#e8780e';
+  return { i, x, y, deg, fill };
+});
 
 const SCOPED_CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap');
 
-.lp-root {
-  --lp-pk: #b3245f;
-  --lp-or: #e8962e;
-  --lp-gd: #c9a24b;
-  --lp-cr: #fbf6ec;
-  --lp-pl: #3a1f2b;
-  --lp-sans: 'Baloo 2', system-ui, sans-serif;
-  --lp-serif: 'Cormorant Garamond', Georgia, serif;
+.ym6-root {
+  --pk: #b3245f;
+  --or: #e8962e;
+  --gd: #c9a24b;
+  --cr: #fbf6ec;
+  --pl: #3a1f2b;
+  --tl: #3fa7a3;
+  --sans: 'Baloo 2', system-ui, sans-serif;
+  --serif: 'Cormorant Garamond', Georgia, serif;
   position: fixed;
   inset: 0;
   width: 100%;
   height: 100%;
+  background: radial-gradient(circle at 50% 40%, #4a2a3a, #1d0f18);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--lp-sans);
-  color: var(--lp-pl);
+  font-family: var(--sans);
+  color: var(--pl);
   overflow: hidden;
   user-select: none;
-  background: radial-gradient(circle at 50% 40%, #4b2b3b, #1d0f18);
 }
 
-.lp-ambient-bg {
-  position: fixed;
-  inset: -24px;
-  background-size: cover;
-  background-position: center;
-  filter: blur(18px) saturate(0.88) brightness(0.42);
-  pointer-events: none;
-  z-index: 0;
+.ym6-root button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
-.lp-stage-wrap {
+.ym6-app {
   position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 24px;
-  width: 100%;
-  height: 100%;
-}
-
-.lp-phone-shell {
-  position: relative;
-  width: min(100vw, calc(100dvh * 9 / 16));
   height: min(100dvh, calc(100vw * 16 / 9));
   aspect-ratio: 9 / 16;
   overflow: hidden;
   container-type: size;
-  background: #f6e7df;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.58);
+  background: #f4c9cf;
+  box-shadow: 0 20px 80px rgba(0, 0, 0, 0.53);
+  user-select: none;
 }
 
-.lp-root.lp-laptop .lp-phone-shell {
-  height: min(93dvh, calc(100vw * 16 / 9));
-  width: min(44vw, calc(93dvh * 9 / 16));
-  max-width: 450px;
-  border-radius: 26px;
-  border: 2px solid rgba(201, 162, 75, 0.45);
-  box-shadow: 0 28px 90px rgba(10, 4, 8, 0.72), 0 0 0 8px rgba(255, 255, 255, 0.04);
-}
-
-.lp-root.lp-phone .lp-phone-shell {
+.ym6-root.ym6-phone .ym6-app {
   width: 100%;
   height: 100%;
-  max-width: none;
-  border-radius: 0;
-  border: 0;
   aspect-ratio: auto;
+  box-shadow: none;
 }
 
 @media (max-width: 700px) {
-  .lp-root .lp-phone-shell {
+  .ym6-root .ym6-app {
     width: 100%;
     height: 100%;
-    border-radius: 0;
-    border: 0;
     aspect-ratio: auto;
+    box-shadow: none;
   }
 }
 
-.lp-desktop-arrow {
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgba(58, 31, 43, 0.85);
-  border: 1.5px solid rgba(201, 162, 75, 0.55);
-  color: #fbf6ec;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
-  transition: transform 0.2s, background 0.2s;
-  z-index: 6;
-}
-.lp-desktop-arrow:hover {
-  transform: scale(1.08);
-  background: rgba(179, 36, 95, 0.92);
-}
-
-.lp-desktop-aside {
-  width: 280px;
-  max-height: 82dvh;
-  background: rgba(251, 246, 236, 0.94);
-  border: 1.5px solid rgba(201, 162, 75, 0.55);
-  border-radius: 22px;
-  padding: 20px;
-  color: #3a1f2b;
-  box-shadow: 0 24px 60px rgba(10, 4, 8, 0.45);
-  backdrop-filter: blur(12px);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  z-index: 5;
-}
-
-@media (max-width: 960px) {
-  .lp-desktop-aside {
-    display: none !important;
-  }
-}
-
-.lp-studio-portrait-hint {
+.ym6-scr {
   position: absolute;
-  top: -5.2cqw;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0.9cqw 2.4cqw;
-  border-radius: 4cqw;
-  background: rgba(58, 31, 43, 0.86);
-  border: 1px solid rgba(201, 162, 75, 0.78);
-  color: #fff8ec;
-  font: 600 2.15cqw var(--lp-sans);
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0.94;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  inset: 0;
 }
 
-.lp-petal {
+/* Falling petals */
+.ym6-petal {
   position: absolute;
   top: -24px;
   border-radius: 50% 0 50% 0;
   pointer-events: none;
-  animation: lpPetalFall var(--d) linear infinite;
-  z-index: 25;
+  animation: ym6Fall var(--d) linear infinite;
+  z-index: 30;
 }
 
-@keyframes lpPetalFall {
+.ym6-petal.burst {
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+
+@keyframes ym6Fall {
   to {
-    transform: translate(var(--x), 115vh) rotate(520deg);
+    transform: translate(var(--x), 115vh) rotate(540deg);
   }
 }
 
-@keyframes lpRise {
+@keyframes ym6Rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    filter: blur(8px);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    filter: none;
+    transform: none;
   }
 }
 
-@keyframes lpSway {
-  0%, 100% { transform: translateX(-50%) rotate(0deg); }
-  50% { transform: translateX(-50%) rotate(-3.5deg); }
+@keyframes ym6Sway {
+  50% {
+    transform: translateX(-50%) rotate(-4deg);
+  }
 }
 
-@keyframes lpPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+@keyframes ym6Pulse {
+  50% {
+    opacity: 0.4;
+  }
 }
 
-@keyframes lpCharLeft {
-  from { opacity: 0; transform: translateX(-28px) translateY(8px); }
-  to { opacity: 1; transform: translateX(0) translateY(0); }
+@keyframes ym6Kb {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.07);
+  }
 }
 
-@keyframes lpCharRight {
-  from { opacity: 0; transform: translateX(28px) translateY(8px); }
-  to { opacity: 1; transform: translateX(0) translateY(0); }
+@keyframes ym6Eq {
+  to {
+    height: 100%;
+  }
 }
 
-@keyframes lpEqBar {
-  from { height: 28%; }
-  to { height: 100%; }
-}
-
-.lp-char-left {
-  animation: lpCharLeft 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.lp-char-right {
-  animation: lpCharRight 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
-}
-
-.lp-gate {
-  position: absolute;
-  inset: 0;
-  z-index: 20;
+/* Gate — exact you-are-mine-code.zip */
+.ym6-gate {
+  z-index: 5;
   background-size: cover;
   background-position: center;
-  transition: transform 1.45s cubic-bezier(0.7, 0, 0.2, 1) 0.35s, opacity 0.6s ease 1.4s;
+  transition: transform 1.5s cubic-bezier(0.7, 0, 0.2, 1) 0.45s;
 }
-.lp-gate.open {
-  transform: translateY(-105%);
+
+.ym6-gate.open {
+  transform: translateY(-104%);
   pointer-events: none;
 }
 
-.lp-gate-bow {
+.ym6-bow {
   position: absolute;
   left: 50%;
-  top: 11%;
-  width: 37cqw;
+  top: 27%;
+  width: 42cqw;
   transform: translateX(-50%);
   cursor: pointer;
-  filter: drop-shadow(0 8px 14px rgba(0,0,0,0.35));
-  animation: lpSway 3.2s ease-in-out infinite;
-  transition: transform 0.55s, opacity 0.55s;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.33));
+  animation: ym6Sway 3s ease-in-out infinite;
+  transition: transform 0.6s, opacity 0.6s;
 }
-.lp-gate.open .lp-gate-bow {
-  transform: translateX(-50%) scale(1.4) rotate(10deg);
+
+.ym6-gate.open .ym6-bow {
+  transform: translateX(-50%) scale(1.5) rotate(12deg);
   opacity: 0;
   animation: none;
 }
 
-.lp-gate-seal {
+.ym6-gtxt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  text-align: center;
+  color: var(--pl);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.6);
+  transition: opacity 0.5s;
+}
+
+.ym6-gate.open .ym6-gtxt {
+  opacity: 0;
+}
+
+.ym6-mono {
+  width: 15cqw;
+  height: 15cqw;
+  margin: 0 auto 2cqw;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid rgba(58, 31, 43, 0.53);
+  display: grid;
+  place-items: center;
+  font: 600 5cqw var(--serif);
+  letter-spacing: 0.1em;
+  backdrop-filter: blur(3px);
+}
+
+.ym6-nm {
+  font: 600 3.4cqw var(--sans);
+  letter-spacing: 0.3em;
+}
+
+.ym6-cd {
+  display: flex;
+  justify-content: center;
+  gap: 5cqw;
+  margin: 4cqw 0 3cqw;
+}
+
+.ym6-cd div {
+  font: 600 7cqw/1 var(--serif);
+  min-width: 12cqw;
+}
+
+.ym6-cd small {
+  display: block;
+  font: 500 2.2cqw var(--sans);
+  letter-spacing: 0.15em;
+  margin-top: 1cqw;
+}
+
+.ym6-hint {
+  font: 500 3.6cqw var(--sans);
+  letter-spacing: 0.08em;
+  animation: ym6Pulse 2s infinite;
+}
+
+.ym6-gl {
+  display: flex;
+  justify-content: center;
+  gap: 5cqw;
+  margin-top: 4cqw;
+  font: 500 2.8cqw var(--sans);
+  opacity: 0.85;
+}
+
+.ym6-gl button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Cover — exact you-are-mine-code.zip */
+.ym6-cover {
+  z-index: 1;
+}
+
+.ym6-cvbg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.ym6-ring {
+  position: absolute;
+  inset: 3.5cqw;
+  border: 1.5px solid var(--gd);
+  border-radius: 6cqw;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 4px rgba(201, 162, 75, 0.27);
+  z-index: 2;
+}
+
+.ym6-pill {
+  display: inline-block;
+  margin: 3cqw 0 2cqw;
+  padding: 2cqw 6cqw;
+  border: 1px solid var(--gd);
+  border-radius: 5cqw;
+  background: rgba(251, 246, 236, 0.72);
+  font: 600 3.4cqw var(--sans);
+  letter-spacing: 0.14em;
+}
+
+.ym6-cont {
+  position: absolute;
+  right: 7cqw;
+  bottom: 6cqw;
+  padding: 2.4cqw 5cqw;
+  border-radius: 5cqw;
+  background: rgba(58, 31, 43, 0.7);
+  color: #fff;
+  font: 600 3cqw var(--sans);
+  letter-spacing: 0.14em;
+  z-index: 4;
+}
+
+.ym6-cover-snd {
+  position: absolute;
+  left: 7cqw;
+  bottom: 6cqw;
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  background: rgba(58, 31, 43, 0.6);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(4px);
+  z-index: 4;
+}
+
+/* Story — exact you-are-mine-code.zip */
+.ym6-story {
+  background: #222;
+  z-index: 6;
+}
+
+.ym6-bg {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+.ym6-bg.on {
+  opacity: 1;
+}
+
+.ym6-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: ym6Kb 14s ease-out forwards;
+}
+
+.ym6-txt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  padding: 0 8cqw;
+  z-index: 3;
+}
+
+.ym6-txt.top { top: 15%; }
+.ym6-txt.mid { top: 24%; }
+.ym6-txt.bot { bottom: 8.8%; }
+
+.ym6-txt.bot::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12cqw;
+  bottom: -12cqw;
+  background: linear-gradient(rgba(251, 232, 220, 0), rgba(251, 232, 220, 0.93) 28%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.ym6-txt.bot small {
+  display: inline-block;
+  margin-bottom: 1.5cqw;
+  padding: 0.8cqw 3.2cqw;
+  border-radius: 4cqw;
+  background: #fffaf2;
+  border: 1px solid #c9a24b;
+  color: #9c1c52;
+  font-size: 3cqw;
+  font-weight: 700;
+  line-height: 1.5;
+  box-shadow: 0 2px 8px rgba(58, 31, 43, 0.13);
+}
+
+.ym6-txt.bot h2 { font-size: 9cqw; line-height: 1; }
+.ym6-txt.bot b { font-size: 4.2cqw; line-height: 1.3; }
+.ym6-txt.bot p { font-size: 3.7cqw; line-height: 1.4; }
+.ym6-txt.bot .ym6-dots { margin: 1cqw auto; }
+
+.ym6-txt > * {
+  display: block;
+  animation: ym6Rise 0.9s both;
+}
+
+.ym6-txt > :nth-child(2) { animation-delay: 0.25s; }
+.ym6-txt > :nth-child(3) { animation-delay: 0.5s; }
+.ym6-txt > :nth-child(4) { animation-delay: 0.75s; }
+.ym6-txt > :nth-child(5) { animation-delay: 1s; }
+.ym6-txt > :nth-child(6) { animation-delay: 1.2s; }
+
+.ym6-txt small {
+  font: 600 3.1cqw/1.7 var(--sans);
+  letter-spacing: 0.2em;
+  color: var(--pk);
+  text-transform: uppercase;
+}
+
+.ym6-txt h1 {
+  font: 700 14cqw/0.95 var(--sans);
+  margin: 2cqw 0;
+}
+
+.ym6-txt h1 i {
+  display: block;
+  font: italic 600 6cqw/1.2 var(--serif);
+  color: var(--pk);
+}
+
+.ym6-txt.xl h1 {
+  font-size: 18cqw;
+}
+
+.ym6-txt h2 {
+  font: 700 13cqw/1.05 var(--sans);
+}
+
+.ym6-txt b {
+  font: 700 5.2cqw/1.4 var(--sans);
+}
+
+.ym6-txt p {
+  font: 500 4.6cqw/1.55 var(--sans);
+}
+
+.ym6-txt p em {
+  font: italic 600 4.4cqw var(--serif);
+}
+
+.ym6-dots {
+  width: 10cqw;
+  margin: 2cqw auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gd), transparent);
+  position: relative;
+}
+
+.ym6-dots::after {
+  content: '';
   position: absolute;
   left: 50%;
-  top: 33%;
-  width: 15.5cqw;
-  height: 15.5cqw;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(0 6px 14px rgba(45, 10, 20, 0.42));
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
-.lp-gate-seal:hover {
-  transform: translate(-50%, -50%) scale(1.06);
+  top: -1.2cqw;
+  width: 2cqw;
+  height: 2cqw;
+  background: var(--gd);
+  transform: translateX(-50%) rotate(45deg);
 }
 
-.lp-txt-rise > * {
-  animation: lpRise 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+.ym6-late > * {
+  animation-delay: 1.8s !important;
 }
-.lp-txt-rise > *:nth-child(2) { animation-delay: 0.08s; }
-.lp-txt-rise > *:nth-child(3) { animation-delay: 0.16s; }
-.lp-txt-rise > *:nth-child(4) { animation-delay: 0.24s; }
-.lp-txt-rise > *:nth-child(5) { animation-delay: 0.32s; }
 
-.lp-eq-on i {
-  animation: lpEqBar 0.8s ease-in-out infinite alternate;
+.ym6-dir {
+  position: absolute;
+  left: 50%;
+  bottom: 3.5cqw;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  padding: 2cqw 4.5cqw;
+  border-radius: 6cqw;
+  background: rgba(58, 31, 43, 0.8);
+  backdrop-filter: blur(4px);
+  font: 600 3.2cqw var(--sans);
+  color: #fff;
+  white-space: nowrap;
 }
-.lp-eq-on i:nth-child(2) { animation-delay: 0.2s; }
-.lp-eq-on i:nth-child(3) { animation-delay: 0.4s; }
 
-.lp-inv-scroll {
+.ym6-dir u {
+  text-decoration: none;
+}
+
+.ym6-gold {
+  margin-top: 5cqw;
+  padding: 3cqw 7cqw;
+  border-radius: 6cqw;
+  background: var(--gd);
+  font: 600 4.4cqw var(--sans);
+  color: var(--pl);
+  box-shadow: 0 6px 18px rgba(201, 162, 75, 0.53);
+  display: inline-block !important;
+}
+
+.ym6-bars {
+  position: absolute;
+  top: 2cqw;
+  left: 3cqw;
+  right: 3cqw;
+  display: flex;
+  gap: 0.8cqw;
+  z-index: 6;
+}
+
+.ym6-bars .b {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.44);
+  overflow: hidden;
+}
+
+.ym6-bars i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--gd);
+}
+
+.ym6-ic {
+  position: absolute;
+  top: 6cqw;
+  right: 3cqw;
+  display: flex;
+  gap: 2.5cqw;
+  z-index: 6;
+}
+
+.ym6-ic button {
+  width: 9cqw;
+  height: 9cqw;
+  border-radius: 50%;
+  background: rgba(58, 31, 43, 0.53);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(4px);
+  font-size: 3.4cqw;
+}
+
+.ym6-eq {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  height: 4cqw;
+}
+
+.ym6-eq i {
+  width: 1.1cqw;
+  background: #fff;
+  height: 30%;
+  display: block;
+}
+
+.ym6-eq.mon i {
+  animation: ym6Eq 0.8s ease-in-out infinite alternate;
+}
+
+.ym6-eq.mon i:nth-child(2) { animation-delay: 0.2s; }
+.ym6-eq.mon i:nth-child(3) { animation-delay: 0.4s; }
+
+/* Desktop Prev/Next Arrows ONLY — exact you-are-mine-code.zip */
+.ym6-nav {
   position: fixed;
-  inset: 0;
-  z-index: 40;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-bottom: 56px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.lp-inv-scroll::-webkit-scrollbar {
-  display: none;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(58, 31, 43, 0.8);
+  color: #fff;
+  font-size: 20px;
+  z-index: 9;
+  display: grid;
+  place-items: center;
 }
 
-.lp-arch-frame {
+.ym6-pv {
+  left: calc(50% - min(100dvh * 9 / 32, 50vw) - 64px);
+}
+
+.ym6-nx {
+  right: calc(50% - min(100dvh * 9 / 32, 50vw) - 64px);
+}
+
+@media (max-width: 700px) {
+  .ym6-nav {
+    display: none !important;
+  }
+}
+
+/* Replaceable Groom & Bride Arched Portrait Frame */
+.ym6-portrait-arch {
   position: relative;
   border-radius: 50% 50% 16% 16% / 36% 36% 12% 12%;
-  border: 2.5px solid #c9a24b;
-  box-shadow: 0 12px 28px rgba(58, 31, 43, 0.28), inset 0 0 0 2px rgba(255, 250, 240, 0.78);
+  border: 2px solid var(--gd);
+  box-shadow: 0 10px 24px rgba(58, 31, 43, 0.22), inset 0 0 0 2px rgba(255, 250, 240, 0.78);
   background: #fbf3e6;
   overflow: hidden;
+}
+
+/* Full Invite Page — exact you-are-mine-code.zip */
+.ym6-inv {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: auto;
+  background: radial-gradient(circle at 20% 10%, #fff, #fbf6ec 50%, #f3e6d0);
+  padding: 0 4vw 8vh;
+}
+
+.ym6-tor {
+  width: calc(100% + 8vw);
+  margin: 0 -4vw;
+  height: clamp(90px, 15vw, 200px);
+  background-repeat: repeat-x;
+  background-position: top center;
+  background-size: auto 100%;
+}
+
+.ym6-wrap {
+  max-width: 1000px;
+  margin: 14px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  justify-content: center;
+}
+
+.ym6-oval-wrap {
+  position: relative;
+  z-index: 2;
+  width: clamp(190px, 40vw, 300px);
+  flex: none;
+  filter: drop-shadow(0 12px 18px rgba(58, 31, 43, 0.2));
+  animation: ym6Rise 1.2s 0.3s both;
+}
+
+.ym6-card {
+  flex: 1 1 320px;
+  max-width: 480px;
+  padding: 52px 32px 34px;
+  text-align: center;
+  background: #fffaf5;
+  border: 1px solid var(--gd);
+  border-radius: 50% 50% 24px 24px / 120px 120px 24px 24px;
+  position: relative;
+  z-index: 2;
+  outline: 1px solid var(--gd);
+  outline-offset: -9px;
+  box-shadow: 0 14px 40px rgba(58, 31, 43, 0.13);
+  animation: ym6Rise 1.2s 0.6s both;
+}
+
+.ym6-card small {
+  font: 500 12px var(--sans);
+  letter-spacing: 0.28em;
+  color: #6b3b4d;
+  text-transform: uppercase;
+}
+
+.ym6-card h3 {
+  font: 500 clamp(54px, 9vw, 84px)/0.95 var(--serif);
+  margin: 14px 0 6px;
+  font-variant-numeric: lining-nums;
+}
+
+.ym6-card h3 i {
+  display: block;
+  font-size: 0.5em;
+  line-height: 1.1;
+  margin: 4px 0;
+  color: var(--pk);
+}
+
+.ym6-card p {
+  font: 500 17px/1.7 var(--sans);
+  color: #5a3a46;
+}
+
+.ym6-card .dt {
+  margin: 16px 0;
+  padding: 10px;
+  border-block: 1px solid var(--gd);
+  font: 600 clamp(18px, 2.9vw, 24px) var(--serif);
+  font-variant-numeric: lining-nums;
+}
+
+.ym6-evl {
+  margin: 18px 0;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.ym6-evl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #f6e9d6;
+  font: 500 14px var(--sans);
+}
+
+.ym6-evl b {
+  font-family: var(--serif);
+  font-size: 20px;
+  font-variant-numeric: lining-nums;
+}
+
+.ym6-evl span {
+  text-align: right;
+  line-height: 1.35;
+}
+
+.ym6-rp {
+  display: block;
+  margin: 26px auto 0;
+  text-decoration: underline;
+  font: 500 14px var(--sans);
+  color: #6b3b4d;
 }
 `;
 
@@ -544,6 +907,7 @@ export default function LakesidePalaceInvitation({
     isStudio ? 'cover' : 'gate'
   );
   const [gateOpening, setGateOpening] = useState(false);
+  const [coverAnimated, setCoverAnimated] = useState(isStudio);
   const [stepIndex, setStepIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [progressPct, setProgressPct] = useState(0);
@@ -558,15 +922,16 @@ export default function LakesidePalaceInvitation({
   const stepElapsedRef = useRef(0);
   const lastFrameRef = useRef(0);
 
-  // Ticking Countdown
+  // Live Countdown
   useEffect(() => {
     const updateCd = () => {
       const diff = Math.max(0, wedDate.getTime() - Date.now());
-      const d = Math.floor(diff / 86400000);
-      const h = Math.floor((diff % 86400000) / 3600000);
-      const m = Math.floor((diff % 3600000) / 60000);
-      const s = Math.floor((diff % 60000) / 1000);
-      setCountdown({ d, h, m, s });
+      setCountdown({
+        d: Math.floor(diff / 86400000),
+        h: Math.floor((diff % 86400000) / 3600000),
+        m: Math.floor((diff % 3600000) / 60000),
+        s: Math.floor((diff % 60000) / 1000),
+      });
     };
     updateCd();
     const timer = setInterval(updateCd, 1000);
@@ -584,88 +949,38 @@ export default function LakesidePalaceInvitation({
     return `${WEEKDAYS[wedDate.getDay()]}, ${wedDate.getDate()} ${MONTHS[wedDate.getMonth()]} ${wedDate.getFullYear()}`;
   }, [customState.mainDate, wedDate]);
 
-  // Dynamic Story Chapters mapped 1:1 from editable fields + zip flow
+  // Exact 12-chapter story sequence from you-are-mine-code.zip
   const chapters = useMemo(() => {
     const list: Array<{
       id: string;
       kind: 'blessing' | 'names' | 'elders' | 'parents' | 'hosts' | 'save-date' | 'event' | 'closing';
-      label: string;
-      visualKey: string;
+      scene: string;
       position: 'top' | 'mid' | 'bot';
       durationMs: number;
-      showEasel?: boolean;
+      late?: boolean;
       eventIndex?: number;
       event?: LakesideEventItem;
     }> = [
-      {
-        id: 'blessing',
-        kind: 'blessing',
-        label: 'Blessings',
-        visualKey: 'wedding',
-        position: 'top',
-        durationMs: 5500,
-        showEasel: true,
-      },
-      {
-        id: 'names',
-        kind: 'names',
-        label: 'The Couple',
-        visualKey: 'wedding',
-        position: 'mid',
-        durationMs: 5500,
-      },
-      {
-        id: 'elders',
-        kind: 'elders',
-        label: 'Elders',
-        visualKey: 'wedding',
-        position: 'top',
-        durationMs: 5500,
-        showEasel: true,
-      },
-      {
-        id: 'parents',
-        kind: 'parents',
-        label: 'Families',
-        visualKey: 'wedding',
-        position: 'top',
-        durationMs: 6000,
-      },
-      {
-        id: 'hosts',
-        kind: 'hosts',
-        label: 'Hosts',
-        visualKey: 'wedding',
-        position: 'top',
-        durationMs: 5500,
-        showEasel: true,
-      },
-      {
-        id: 'save-date',
-        kind: 'save-date',
-        label: 'Save the Date',
-        visualKey: 'wedding',
-        position: 'top',
-        durationMs: 5500,
-      },
-      ...(customState.events || []).map((ev, idx) => ({
-        id: `event-${idx}`,
-        kind: 'event' as const,
-        label: ev.name || `Event ${idx + 1}`,
-        visualKey: ev.icon || ev.name || 'wedding',
-        position: 'bot' as const,
-        durationMs: 6500,
-        eventIndex: idx,
-        event: ev,
-      })),
-      {
-        id: 'closing',
-        kind: 'closing',
-        label: 'Namaste',
-        visualKey: 'thankyou',
-        position: 'top',
-        durationMs: 6500,
-      },
+      { id: 'blessing', kind: 'blessing', scene: LAKESIDE_ASSETS.sceneA, position: 'top', durationMs: 5500 },
+      { id: 'names', kind: 'names', scene: LAKESIDE_ASSETS.sceneB, position: 'mid', durationMs: 5500 },
+      { id: 'elders', kind: 'elders', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
+      { id: 'parents', kind: 'parents', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 6000 },
+      { id: 'hosts', kind: 'hosts', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
+      { id: 'save-date', kind: 'save-date', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
+      ...(customState.events || []).map((ev, idx) => {
+        const mapped = getEventSceneKey(ev.icon || ev.name, idx);
+        return {
+          id: `event-${idx}`,
+          kind: 'event' as const,
+          scene: mapped.scene,
+          position: 'bot' as const,
+          durationMs: 6500,
+          late: mapped.late,
+          eventIndex: idx,
+          event: ev,
+        };
+      }),
+      { id: 'closing', kind: 'closing', scene: LAKESIDE_ASSETS.sceneI, position: 'top', durationMs: 6500 },
     ];
     return list;
   }, [customState.events]);
@@ -703,12 +1018,13 @@ export default function LakesidePalaceInvitation({
     return () => cancelAnimationFrame(rafId);
   }, [phase, paused, safeStepIndex, chapters.length, activeChapter]);
 
-  // Respond to Customize Studio focus requests seamlessly
+  // Smooth Studio focus synchronization
   useEffect(() => {
     if (!focusRequest || !focusRequest.section) return;
     suppressStudioReverseSync(950);
     const sec = focusRequest.section;
     setGateOpening(false);
+    setCoverAnimated(true);
     stepElapsedRef.current = 0;
     setProgressPct(0);
 
@@ -726,31 +1042,31 @@ export default function LakesidePalaceInvitation({
       focusRequest.eventName === 'bridePhotoUrl'
     ) {
       setPhase('story');
-      setStepIndex(1); // Couple spotlight stage!
+      setStepIndex(1); // Slide 2 (b.webp): Couple spotlight with Groom & Bride portraits
       setPaused(true);
       return;
     }
     if (sec === 'family-elders') {
       setPhase('story');
-      setStepIndex(2); // Elders stage
+      setStepIndex(2);
       setPaused(true);
       return;
     }
     if (sec === 'family') {
       setPhase('story');
-      setStepIndex(3); // Parents stage
+      setStepIndex(3);
       setPaused(true);
       return;
     }
     if (sec === 'family-hosts') {
       setPhase('story');
-      setStepIndex(4); // Hosts / Loving Memory / Little Ones stage
+      setStepIndex(4);
       setPaused(true);
       return;
     }
     if (sec === 'when_where' || sec === 'details') {
       setPhase('story');
-      setStepIndex(5); // Save the date
+      setStepIndex(5);
       setPaused(true);
       return;
     }
@@ -777,7 +1093,7 @@ export default function LakesidePalaceInvitation({
     }
   }, [focusRequest, chapters]);
 
-  // Respond to external LiveDemoModal prevSlide / nextSlide navigation
+  // LiveDemoModal prev/next slide controls
   useEffect(() => {
     if (!navRequest) return;
     stepElapsedRef.current = 0;
@@ -785,17 +1101,15 @@ export default function LakesidePalaceInvitation({
     if (navRequest.dir === 'next') {
       if (phase === 'gate') {
         setGateOpening(false);
+        setCoverAnimated(true);
         setPhase('cover');
       } else if (phase === 'cover') {
         setStepIndex(0);
         setPaused(false);
         setPhase('story');
       } else if (phase === 'story') {
-        if (safeStepIndex + 1 >= chapters.length) {
-          setPhase('invite');
-        } else {
-          setStepIndex(safeStepIndex + 1);
-        }
+        if (safeStepIndex + 1 >= chapters.length) setPhase('invite');
+        else setStepIndex(safeStepIndex + 1);
       }
     } else {
       if (phase === 'invite') {
@@ -803,11 +1117,8 @@ export default function LakesidePalaceInvitation({
         setPaused(true);
         setPhase('story');
       } else if (phase === 'story') {
-        if (safeStepIndex <= 0) {
-          setPhase('cover');
-        } else {
-          setStepIndex(safeStepIndex - 1);
-        }
+        if (safeStepIndex <= 0) setPhase('cover');
+        else setStepIndex(safeStepIndex - 1);
       } else if (phase === 'cover') {
         setPhase('gate');
       }
@@ -820,10 +1131,11 @@ export default function LakesidePalaceInvitation({
     onUserInteractAudio();
     setGateOpening(true);
     setBurstKey((k) => k + 1);
+    setTimeout(() => setCoverAnimated(true), 1450);
     setTimeout(() => {
       setPhase('cover');
       setGateOpening(false);
-    }, 1500);
+    }, 2150);
   }, [gateOpening, onUserInteractAudio]);
 
   const handleContinueToStory = useCallback(() => {
@@ -855,244 +1167,13 @@ export default function LakesidePalaceInvitation({
     setStepIndex(0);
     setPaused(false);
     setGateOpening(false);
+    setCoverAnimated(false);
     setPhase('gate');
   }, []);
 
   const handleStudioSelectSlot = (section: any, slotId?: string, eventIndex?: number) => {
     if (!isStudio) return;
-    reportStudioActiveSection(true, {
-      section,
-      slotId,
-      eventIndex,
-    });
-  };
-
-  // Render either our custom uploaded Portrait OR the matching generated Groom/Bride illustration
-  const renderTerraceCouple = (
-    visualKey: string,
-    compactTop?: boolean
-  ) => {
-    const visuals = getCeremonyVisuals(visualKey);
-    const hasCustomGroom = Boolean(customState.groomPhotoUrl);
-    const hasCustomBride = Boolean(customState.bridePhotoUrl);
-    const bottomOffset = compactTop ? '44cqw' : '15.5cqw';
-    const figHeight = compactTop ? '46cqw' : '49cqw';
-    const frameHeight = compactTop ? '40cqw' : '42cqw';
-
-    return (
-      <>
-        {/* Groom Position (Left of Center) */}
-        <div
-          key={`g-${visualKey}-${hasCustomGroom ? 'custom' : 'art'}`}
-          onClick={(e) => {
-            if (!isStudio) return;
-            e.stopPropagation();
-            handleStudioSelectSlot('photo', 'groomPhotoUrl');
-          }}
-          style={{
-            position: 'absolute',
-            bottom: bottomOffset,
-            left: hasCustomGroom ? '8cqw' : '4cqw',
-            height: figHeight,
-            width: hasCustomGroom ? '36cqw' : '42cqw',
-            zIndex: 6,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-            cursor: isStudio ? 'pointer' : 'default',
-          }}
-          className="lp-char-left"
-        >
-          {hasCustomGroom ? (
-            <div className="lp-arch-frame" style={{ width: '100%', height: frameHeight, position: 'relative' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={customState.groomPhotoUrl}
-                alt={customState.firstName || 'Groom'}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`,
-                  transform: `scale(${customState.groomPhotoScale ?? 1})`,
-                  transition: 'transform 0.15s ease-out',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  padding: '1.2cqw 2cqw',
-                  background: 'linear-gradient(transparent, rgba(58,31,43,0.86))',
-                  color: '#fff8ec',
-                  fontSize: '2.7cqw',
-                  fontWeight: 600,
-                  textAlign: 'center',
-                }}
-              >
-                {customState.firstName}
-              </div>
-            </div>
-          ) : (
-            <div style={{ position: 'relative', height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={visuals.groom}
-                alt="Groom"
-                style={{ height: '100%', width: 'auto', maxWidth: '100%', objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))' }}
-              />
-              {isStudio ? <span className="lp-studio-portrait-hint">Tap to change Groom</span> : null}
-            </div>
-          )}
-        </div>
-
-        {/* Bride Position (Right of Center) */}
-        <div
-          key={`b-${visualKey}-${hasCustomBride ? 'custom' : 'art'}`}
-          onClick={(e) => {
-            if (!isStudio) return;
-            e.stopPropagation();
-            handleStudioSelectSlot('photo', 'bridePhotoUrl');
-          }}
-          style={{
-            position: 'absolute',
-            bottom: bottomOffset,
-            right: hasCustomBride ? '8cqw' : '3cqw',
-            height: figHeight,
-            width: hasCustomBride ? '36cqw' : '44cqw',
-            zIndex: 6,
-            display: 'flex',
-            alignItems: 'flex-end',
-            justifyContent: 'center',
-            cursor: isStudio ? 'pointer' : 'default',
-          }}
-          className="lp-char-right"
-        >
-          {hasCustomBride ? (
-            <div className="lp-arch-frame" style={{ width: '100%', height: frameHeight, position: 'relative' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={customState.bridePhotoUrl}
-                alt={customState.secondName || 'Bride'}
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`,
-                  transform: `scale(${customState.bridePhotoScale ?? 1})`,
-                  transition: 'transform 0.15s ease-out',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
-                  padding: '1.2cqw 2cqw',
-                  background: 'linear-gradient(transparent, rgba(58,31,43,0.86))',
-                  color: '#fff8ec',
-                  fontSize: '2.7cqw',
-                  fontWeight: 600,
-                  textAlign: 'center',
-                }}
-              >
-                {customState.secondName}
-              </div>
-            </div>
-          ) : (
-            <div style={{ position: 'relative', height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={visuals.bride}
-                alt="Bride"
-                style={{ height: '100%', width: 'auto', maxWidth: '100%', objectFit: 'contain', filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))' }}
-              />
-              {isStudio ? <span className="lp-studio-portrait-hint">Tap to change Bride</span> : null}
-            </div>
-          )}
-        </div>
-      </>
-    );
-  };
-
-  // Layered generated stage background for active scene
-  const renderTerraceBackdrop = (visualKey: string) => {
-    const v = getCeremonyVisuals(visualKey);
-    return (
-      <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 1 }}>
-        {/* Base Terrace Palace Gouache Art */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={LAKESIDE_ASSETS.terraceBg}
-          alt=""
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-          }}
-        />
-        {/* Gentle Atmospheric Palette Wash per Ceremony */}
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: v.skyOverlay,
-            pointerEvents: 'none',
-          }}
-        />
-        {/* Top Hanging Garland + Lanterns */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={v.garland}
-          alt=""
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: 'auto',
-            objectFit: 'cover',
-            objectPosition: 'top center',
-            zIndex: 4,
-            pointerEvents: 'none',
-          }}
-        />
-        {/* Bottom-Left & Bottom-Right Diya/Flower Clusters */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={v.cornerL}
-          alt=""
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            left: 0,
-            width: '40cqw',
-            height: 'auto',
-            zIndex: 5,
-            pointerEvents: 'none',
-          }}
-        />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={v.cornerR}
-          alt=""
-          style={{
-            position: 'absolute',
-            bottom: 0,
-            right: 0,
-            width: '40cqw',
-            height: 'auto',
-            zIndex: 5,
-            pointerEvents: 'none',
-          }}
-        />
-      </div>
-    );
+    reportStudioActiveSection(true, { section, slotId, eventIndex });
   };
 
   const computeDaysTo = (dStr?: string, tStr?: string) => {
@@ -1116,7 +1197,7 @@ export default function LakesidePalaceInvitation({
   const submitRsvpWhatsApp = () => {
     const phoneDigits = String(customState.rsvp || '').replace(/[^\d]/g, '');
     const msg = encodeURIComponent(
-      `Namaste! ${guestName || 'Warm wishes'} (${guestCount}) joyfully confirms presence for ${customState.firstName} & ${customState.secondName}'s Wedding Celebration on ${formattedWedDate} at ${customState.mainVenue}!`
+      `Namaste! ${guestName || 'Warm wishes'} (${guestCount}) joyfully confirms presence for ${customState.firstName} ${customState.joiner || '&'} ${customState.secondName}'s Wedding Celebration on ${formattedWedDate} at ${customState.mainVenue}!`
     );
     setRsvpSent(true);
     if (phoneDigits.length >= 10) {
@@ -1124,40 +1205,250 @@ export default function LakesidePalaceInvitation({
     }
   };
 
-  const isDesktopLayout = viewMode === 'laptop';
+  const hasCustomGroom = Boolean(customState.groomPhotoUrl);
+  const hasCustomBride = Boolean(customState.bridePhotoUrl);
+  const hasAnyCustomPortrait = hasCustomGroom || hasCustomBride;
 
   return (
-    <div className={`lp-root ${isDesktopLayout ? 'lp-laptop' : 'lp-phone'}`}>
+    <div className={`ym6-root ${viewMode === 'phone' ? 'ym6-phone' : 'ym6-laptop'}`}>
       <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />
 
-      {/* Desktop Ambient Lakeside Backdrop */}
-      <div
-        className="lp-ambient-bg"
-        style={{ backgroundImage: `url(${LAKESIDE_ASSETS.terraceBg})` }}
-      />
+      <div className="ym6-app">
+        {/* Petal Burst on Gate Open */}
+        {burstKey > 0 &&
+          BURST_PETALS.map((p) => (
+            <i
+              key={`burst-${burstKey}-${p.id}`}
+              className="ym6-petal burst"
+              style={
+                {
+                  left: `${p.left}%`,
+                  width: `${p.size}px`,
+                  height: `${p.size}px`,
+                  background: p.color,
+                  '--d': `${p.dur}s`,
+                  '--x': `${p.drift}px`,
+                  animationDelay: `${p.delay}s`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
 
-      {/* Main Responsive Stage Container */}
-      <div className="lp-stage-wrap">
-        {/* Desktop Left Nav Arrow in Story Mode */}
-        {isDesktopLayout && phase === 'story' && (
-          <button
-            type="button"
-            className="lp-desktop-arrow"
-            aria-label="Previous story"
-            onClick={() => goStep(safeStepIndex - 1)}
-          >
-            ‹
-          </button>
+        {/* ================== STAGE 1: COVER CARD (v.webp) ================== */}
+        {(phase === 'cover' || phase === 'gate') && (
+          <section className="ym6-scr ym6-cover">
+            <div className="ym6-scr ym6-cvbg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={LAKESIDE_ASSETS.coverV} alt="" />
+            </div>
+            <div className="ym6-ring" />
+
+            <div
+              className="ym6-txt"
+              onClick={() => handleStudioSelectSlot('hero')}
+              style={{
+                top: hasAnyCustomPortrait ? '22%' : '28%',
+                cursor: isStudio ? 'pointer' : 'default',
+                opacity: coverAnimated ? 1 : 0,
+                transition: 'opacity 0.6s ease',
+              }}
+            >
+              <small>{customState.eyebrow || ui.ganeshBlessing}</small>
+              <h1>
+                {customState.firstName}
+                <i>{customState.joiner || '&'}</i>
+                {customState.secondName}
+              </h1>
+              <p>{customState.headline || ui.inviteCelebrate}</p>
+              <span className="ym6-pill">{formattedWedDate.toUpperCase()}</span>
+              <p style={{ fontSize: '3.6cqw', color: '#6b3b4d' }}>{customState.mainVenue}</p>
+
+              {/* Show clean gold portrait medallions on Cover when user replaces Groom/Bride photos */}
+              {hasAnyCustomPortrait && (
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'center',
+                    gap: '4cqw',
+                    marginTop: '3.2cqw',
+                  }}
+                >
+                  <div
+                    onClick={(e) => {
+                      if (!isStudio) return;
+                      e.stopPropagation();
+                      handleStudioSelectSlot('photo', 'groomPhotoUrl');
+                    }}
+                    className="ym6-portrait-arch"
+                    style={{
+                      width: '24cqw',
+                      height: '28cqw',
+                      cursor: isStudio ? 'pointer' : 'default',
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
+                      alt={customState.firstName}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: hasCustomGroom ? 'cover' : 'contain',
+                        objectPosition: hasCustomGroom
+                          ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
+                          : 'center bottom',
+                        transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
+                      }}
+                    />
+                  </div>
+                  <div
+                    onClick={(e) => {
+                      if (!isStudio) return;
+                      e.stopPropagation();
+                      handleStudioSelectSlot('photo', 'bridePhotoUrl');
+                    }}
+                    className="ym6-portrait-arch"
+                    style={{
+                      width: '24cqw',
+                      height: '28cqw',
+                      cursor: isStudio ? 'pointer' : 'default',
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={customState.bridePhotoUrl || LAKESIDE_ASSETS.brideDefault}
+                      alt={customState.secondName}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: hasCustomBride ? 'cover' : 'contain',
+                        objectPosition: hasCustomBride
+                          ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
+                          : 'center bottom',
+                        transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              className="ym6-cover-snd"
+              aria-label="Toggle music"
+              onClick={onToggleSound}
+            >
+              <span className={`ym6-eq ${!isMuted && isPlaying ? 'mon' : ''}`}>
+                <i />
+                <i />
+                <i />
+              </span>
+            </button>
+
+            <button type="button" className="ym6-cont" onClick={handleContinueToStory}>
+              {ui.continueBtn.toUpperCase()}
+            </button>
+          </section>
         )}
 
-        {/* 9:16 Stage Frame (Full-Bleed on Phone, Framed Jewel Box on Desktop) */}
-        <div className="lp-phone-shell">
-          {/* Falling Petals on Cover / Story / Burst */}
-          {(phase === 'cover' || phase === 'story' || burstKey > 0) &&
-            PETALS.map((p) => (
+        {/* ================== STAGE 0: SILK RIBBON GATE (Exact zip) ================== */}
+        {(phase === 'gate' || gateOpening) && (
+          <section
+            onClick={handleOpenGate}
+            className={`ym6-scr ym6-gate ${gateOpening ? 'open' : ''}`}
+            style={{ backgroundImage: `url(${LAKESIDE_ASSETS.gateSilk})` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={LAKESIDE_ASSETS.gateBow}
+              alt="Open the invitation"
+              className="ym6-bow"
+            />
+            <div className="ym6-gtxt">
+              <div className="ym6-mono">{initials}</div>
+              <div className="ym6-nm">
+                {`${customState.firstName} ${customState.joiner || '&'} ${customState.secondName}`.toUpperCase()}
+              </div>
+              <div className="ym6-cd">
+                {[
+                  [countdown.d, ui.days.toUpperCase()],
+                  [countdown.h, ui.hours.toUpperCase()],
+                  [countdown.m, ui.minutes.toUpperCase()],
+                  [countdown.s, ui.seconds.toUpperCase()],
+                ].map(([val, lbl]) => (
+                  <div key={String(lbl)}>
+                    {String(val).padStart(2, '0')}
+                    <small>{lbl}</small>
+                  </div>
+                ))}
+              </div>
+              <div className="ym6-hint">{ui.tapBowOpen}</div>
+              <div className="ym6-gl">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUserInteractAudio();
+                    setRsvpModalOpen(true);
+                  }}
+                >
+                  {ui.replyInvitation}
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onUserInteractAudio();
+                    setPhase('invite');
+                  }}
+                >
+                  {ui.seeDetails}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ================== STAGE 2: 12-CHAPTER STORY DECK ================== */}
+        {phase === 'story' && activeChapter && (
+          <section
+            className="ym6-scr ym6-story"
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              heldActiveRef.current = false;
+              heldTimerRef.current = setTimeout(() => {
+                heldActiveRef.current = true;
+                setPaused(true);
+              }, 220);
+            }}
+            onPointerUp={(e) => {
+              if ((e.target as HTMLElement).closest('button')) return;
+              if (heldTimerRef.current) clearTimeout(heldTimerRef.current);
+              if (heldActiveRef.current) {
+                heldActiveRef.current = false;
+                setPaused(false);
+                return;
+              }
+              const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+              if (e.clientX - rect.left < rect.width * 0.3) {
+                goStep(safeStepIndex - 1);
+              } else {
+                goStep(safeStepIndex + 1);
+              }
+            }}
+          >
+            {/* Scene background with Ken Burns motion */}
+            <div key={activeChapter.scene} className="ym6-bg on">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={activeChapter.scene} alt="" />
+            </div>
+
+            {/* Ambient falling petals */}
+            {PETALS.map((p) => (
               <i
-                key={`${p.id}-${burstKey}`}
-                className="lp-petal"
+                key={`story-p-${p.id}`}
+                className="ym6-petal"
                 style={
                   {
                     left: `${p.left}%`,
@@ -1172,1073 +1463,492 @@ export default function LakesidePalaceInvitation({
               />
             ))}
 
-          {/* ================== STAGE 1: COVER CARD ================== */}
-          {phase === 'cover' && (
-            <section style={{ position: 'absolute', inset: 0, zIndex: 10 }}>
-              {renderTerraceBackdrop('wedding')}
-              {renderTerraceCouple('wedding', false)}
-
-              {/* Easel card prop on terrace floor */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={LAKESIDE_ASSETS.easelCard}
-                alt=""
-                style={{
-                  position: 'absolute',
-                  bottom: '13cqw',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  height: '20cqw',
-                  width: 'auto',
-                  zIndex: 4,
-                  opacity: 0.96,
-                  filter: 'drop-shadow(0 6px 10px rgba(58,31,43,0.22))',
-                  pointerEvents: 'none',
-                }}
-              />
-
-              {/* Double Gold Ring Border */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: '3.2cqw',
-                  border: '1.5px solid var(--lp-gd)',
-                  borderRadius: '6cqw',
-                  pointerEvents: 'none',
-                  boxShadow: 'inset 0 0 0 4px rgba(201,162,75,0.28)',
-                  zIndex: 6,
-                }}
-              />
-
-              {/* Center Sky Text Panel (Crystal clear readability in sky zone) */}
-              <div
-                className="lp-txt-rise"
-                onClick={() => handleStudioSelectSlot('hero')}
-                style={{
-                  position: 'absolute',
-                  top: '13.5%',
-                  left: '6cqw',
-                  right: '6cqw',
-                  textAlign: 'center',
-                  zIndex: 8,
-                  padding: '3.2cqw 4.2cqw',
-                  borderRadius: '5cqw',
-                  background: 'radial-gradient(circle, rgba(253,246,238,0.88) 45%, rgba(253,246,238,0) 100%)',
-                  cursor: isStudio ? 'pointer' : 'default',
-                }}
-              >
-                <small
-                  style={{
-                    display: 'block',
-                    font: '600 3cqw var(--lp-sans)',
-                    letterSpacing: '0.16em',
-                    color: 'var(--lp-pk)',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {customState.eyebrow || ui.ganeshBlessing}
-                </small>
-                <h1
-                  style={{
-                    font: '700 13.5cqw / 0.96 var(--lp-serif)',
-                    margin: '1.8cqw 0',
-                    color: 'var(--lp-pl)',
-                  }}
-                >
-                  {customState.firstName}
+            {/* Progress Bars */}
+            <div className="ym6-bars">
+              {chapters.map((ch, idx) => (
+                <div key={ch.id} className="b">
                   <i
                     style={{
-                      display: 'block',
-                      fontStyle: 'italic',
-                      fontWeight: 600,
-                      fontSize: '5.5cqw',
-                      lineHeight: 1.15,
-                      color: 'var(--lp-pk)',
+                      width:
+                        idx < safeStepIndex
+                          ? '100%'
+                          : idx === safeStepIndex
+                          ? `${progressPct}%`
+                          : '0%',
                     }}
-                  >
-                    {customState.joiner || '&'}
-                  </i>
-                  {customState.secondName}
-                </h1>
-                <p style={{ font: '500 3.4cqw var(--lp-sans)', color: '#5a3a46' }}>
-                  {customState.headline || ui.inviteCelebrate}
-                </p>
-                <span
-                  style={{
-                    display: 'inline-block',
-                    margin: '2.4cqw 0 1.6cqw',
-                    padding: '1.7cqw 5.5cqw',
-                    border: '1px solid var(--lp-gd)',
-                    borderRadius: '5cqw',
-                    background: 'rgba(251,246,236,0.9)',
-                    font: '600 3.1cqw var(--lp-sans)',
-                    letterSpacing: '0.13em',
-                    color: 'var(--lp-pl)',
-                  }}
-                >
-                  {formattedWedDate.toUpperCase()}
-                </span>
-                <p style={{ font: '600 3.3cqw var(--lp-sans)', color: '#4a2b37' }}>
-                  {customState.mainVenue}
-                </p>
-              </div>
+                  />
+                </div>
+              ))}
+            </div>
 
-              {/* Sound + Continue CTA */}
+            {/* Top-Right Controls: Music / Pause / Close */}
+            <div className="ym6-ic">
               <button
                 type="button"
-                aria-label="Toggle music"
-                onClick={onToggleSound}
-                style={{
-                  position: 'absolute',
-                  left: '5.5cqw',
-                  bottom: '4cqw',
-                  zIndex: 9,
-                  width: '9cqw',
-                  height: '9cqw',
-                  borderRadius: '50%',
-                  background: 'rgba(58,31,43,0.82)',
-                  color: '#fff',
-                  display: 'grid',
-                  placeItems: 'center',
-                  backdropFilter: 'blur(4px)',
+                aria-label="Music"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleSound();
                 }}
               >
-                <span
-                  className={!isMuted && isPlaying ? 'lp-eq-on' : ''}
-                  style={{ display: 'flex', gap: '2px', alignItems: 'flex-end', height: '3.8cqw' }}
-                >
-                  <i style={{ width: '1cqw', background: '#fff', height: '32%', display: 'block' }} />
-                  <i style={{ width: '1cqw', background: '#fff', height: '60%', display: 'block' }} />
-                  <i style={{ width: '1cqw', background: '#fff', height: '42%', display: 'block' }} />
+                <span className={`ym6-eq ${!isMuted && isPlaying ? 'mon' : ''}`}>
+                  <i />
+                  <i />
+                  <i />
                 </span>
               </button>
-
               <button
                 type="button"
-                onClick={handleContinueToStory}
-                style={{
-                  position: 'absolute',
-                  right: '5.5cqw',
-                  bottom: '4cqw',
-                  zIndex: 9,
-                  padding: '2.1cqw 5cqw',
-                  borderRadius: '6cqw',
-                  background: 'rgba(58,31,43,0.9)',
-                  border: '1px solid rgba(201,162,75,0.68)',
-                  color: '#fff',
-                  font: '600 2.9cqw var(--lp-sans)',
-                  letterSpacing: '0.14em',
-                  boxShadow: '0 8px 20px rgba(0,0,0,0.28)',
+                aria-label={paused ? 'Play' : 'Pause'}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPaused((p) => !p);
                 }}
               >
-                {ui.continueBtn.toUpperCase()} ›
+                {paused ? '▶' : '❚❚'}
               </button>
-            </section>
-          )}
-
-          {/* ================== STAGE 0: SILK RIBBON & WAX SEAL GATE ================== */}
-          {(phase === 'gate' || gateOpening) && (
-            <section
-              onClick={handleOpenGate}
-              className={`lp-gate ${gateOpening ? 'open' : ''}`}
-              style={{ backgroundImage: `url(${LAKESIDE_ASSETS.gateSilk})` }}
-            >
-              {/* Striped Pink & Gold Silk Bow from Uploaded Zip */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={LAKESIDE_ASSETS.gateBow}
-                alt="Tap the bow to open"
-                className="lp-gate-bow"
-              />
-
-              {/* Glossy Red Lotus Wax Seal Generated Prop */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={LAKESIDE_ASSETS.waxSeal}
-                alt="Wax seal"
-                className="lp-gate-seal"
-              />
-
-              <div
-                style={{
-                  position: 'absolute',
-                  left: '5.5cqw',
-                  right: '5.5cqw',
-                  top: '46%',
-                  textAlign: 'center',
-                  color: 'var(--lp-pl)',
-                  opacity: gateOpening ? 0 : 1,
-                  transition: 'opacity 0.45s ease',
-                  padding: '3.6cqw 3.8cqw 3.4cqw',
-                  borderRadius: '5.5cqw',
-                  background: 'rgba(255, 250, 242, 0.86)',
-                  border: '1px solid rgba(201, 162, 75, 0.74)',
-                  boxShadow: '0 14px 36px rgba(38, 14, 24, 0.32)',
-                  backdropFilter: 'blur(6px)',
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPhase('invite');
                 }}
               >
-                <div
-                  style={{
-                    width: '14cqw',
-                    height: '14cqw',
-                    margin: '0 auto 2cqw',
-                    borderRadius: '50%',
-                    background: 'rgba(255,250,242,0.72)',
-                    border: '1.5px solid rgba(58,31,43,0.45)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    font: '600 4.8cqw var(--lp-serif)',
-                    letterSpacing: '0.1em',
-                    backdropFilter: 'blur(4px)',
-                  }}
-                >
-                  {initials}
-                </div>
+                ✕
+              </button>
+            </div>
 
-                <div style={{ font: '700 3.6cqw var(--lp-sans)', letterSpacing: '0.26em' }}>
-                  {`${customState.firstName} ${customState.joiner || '&'} ${customState.secondName}`.toUpperCase()}
-                </div>
-
-                {/* Live Countdown */}
-                <div style={{ display: 'flex', justifyContent: 'center', gap: '4.5cqw', margin: '3.8cqw 0 2.8cqw' }}>
-                  {[
-                    [countdown.d, ui.days.toUpperCase()],
-                    [countdown.h, ui.hours.toUpperCase()],
-                    [countdown.m, ui.minutes.toUpperCase()],
-                    [countdown.s, ui.seconds.toUpperCase()],
-                  ].map(([val, lbl]) => (
-                    <div key={String(lbl)} style={{ font: '700 6.8cqw/1 var(--lp-serif)', minWidth: '11cqw' }}>
-                      {String(val).padStart(2, '0')}
-                      <small style={{ display: 'block', font: '600 2cqw var(--lp-sans)', letterSpacing: '0.14em', marginTop: '0.8cqw' }}>
-                        {lbl}
-                      </small>
-                    </div>
-                  ))}
-                </div>
-
-                <div
-                  style={{
-                    display: 'inline-block',
-                    padding: '1cqw 3.8cqw',
-                    borderRadius: '4cqw',
-                    background: 'rgba(255,250,242,0.72)',
-                    font: '600 3.2cqw var(--lp-sans)',
-                    letterSpacing: '0.06em',
-                    animation: 'lpPulse 2s infinite',
-                  }}
-                >
-                  {ui.tapBowOpen}
-                </div>
-
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: '3cqw',
-                    marginTop: '3.2cqw',
-                    font: '600 2.8cqw var(--lp-sans)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onUserInteractAudio();
-                      setRsvpModalOpen(true);
-                    }}
-                    style={{ background: 'rgba(255,250,242,0.78)', borderRadius: '4cqw', padding: '1.2cqw 3.2cqw', textDecoration: 'underline', textUnderlineOffset: '3px' }}
-                  >
-                    {ui.replyInvitation}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onUserInteractAudio();
-                      setPhase('invite');
-                    }}
-                    style={{ background: 'rgba(255,250,242,0.78)', borderRadius: '4cqw', padding: '1.2cqw 3.2cqw', textDecoration: 'underline', textUnderlineOffset: '3px' }}
-                  >
-                    {ui.seeDetails}
-                  </button>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* ================== STAGE 2: ANIMATED WATERCOLOR STORY DECK ================== */}
-          {phase === 'story' && activeChapter && (
-            <section
-              onPointerDown={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
-                heldActiveRef.current = false;
-                heldTimerRef.current = setTimeout(() => {
-                  heldActiveRef.current = true;
-                  setPaused(true);
-                }, 220);
-              }}
-              onPointerUp={(e) => {
-                if ((e.target as HTMLElement).closest('button')) return;
-                if (heldTimerRef.current) clearTimeout(heldTimerRef.current);
-                if (heldActiveRef.current) {
-                  heldActiveRef.current = false;
-                  setPaused(false);
-                  return;
-                }
-                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                if (e.clientX - rect.left < rect.width * 0.32) {
-                  goStep(safeStepIndex - 1);
-                } else {
-                  goStep(safeStepIndex + 1);
-                }
-              }}
-              style={{ position: 'absolute', inset: 0, zIndex: 12, cursor: 'pointer' }}
+            {/* Story Slide Content */}
+            <div
+              key={activeChapter.id}
+              className={`ym6-txt ${activeChapter.position} ${activeChapter.kind === 'names' ? 'xl' : ''}`}
             >
-              {renderTerraceBackdrop(activeChapter.visualKey)}
-              {renderTerraceCouple(
-                activeChapter.visualKey,
-                activeChapter.position === 'bot'
+              {activeChapter.kind === 'blessing' && (
+                <div onClick={() => handleStudioSelectSlot('hero')}>
+                  <small>{customState.eyebrow || ui.ganeshBlessing}</small>
+                  <h1>
+                    {customState.firstName}
+                    <i>{customState.joiner || '&'}</i>
+                    {customState.secondName}
+                  </h1>
+                </div>
               )}
 
-              {/* Easel card prop on selected story scenes */}
-              {activeChapter.showEasel && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={LAKESIDE_ASSETS.easelCard}
-                  alt=""
-                  style={{
-                    position: 'absolute',
-                    bottom: '13cqw',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    height: '21cqw',
-                    width: 'auto',
-                    zIndex: 4,
-                    filter: 'drop-shadow(0 6px 10px rgba(58,31,43,0.22))',
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
+              {activeChapter.kind === 'names' && (
+                <div>
+                  <h1 onClick={() => handleStudioSelectSlot('names')}>
+                    {customState.firstName}
+                    <i>{customState.joiner || '&'}</i>
+                    {customState.secondName}
+                  </h1>
 
-              {/* Story Progress Bars */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '2.2cqw',
-                  left: '3cqw',
-                  right: '3cqw',
-                  display: 'flex',
-                  gap: '0.8cqw',
-                  zIndex: 10,
-                }}
-              >
-                {chapters.map((ch, idx) => (
+                  {/* Replaceable Groom & Bride Portraits — Watercolor Art by default or User Uploaded Photos */}
                   <div
-                    key={ch.id}
                     style={{
-                      flex: 1,
-                      height: '3px',
-                      borderRadius: '2px',
-                      background: 'rgba(255,255,255,0.65)',
-                      overflow: 'hidden',
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'flex-end',
+                      gap: '5cqw',
+                      marginTop: '5cqw',
                     }}
                   >
-                    <i
-                      style={{
-                        display: 'block',
-                        height: '100%',
-                        background: 'var(--lp-gd)',
-                        width:
-                          idx < safeStepIndex
-                            ? '100%'
-                            : idx === safeStepIndex
-                            ? `${progressPct}%`
-                            : '0%',
+                    <div
+                      onClick={(e) => {
+                        if (!isStudio) return;
+                        e.stopPropagation();
+                        handleStudioSelectSlot('photo', 'groomPhotoUrl');
                       }}
-                    />
-                  </div>
-                ))}
-              </div>
-
-              {/* Top Right Control Pills: Music / Pause / Close to Full Invite */}
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '5.5cqw',
-                  right: '3cqw',
-                  display: 'flex',
-                  gap: '2cqw',
-                  zIndex: 10,
-                }}
-              >
-                <button
-                  type="button"
-                  aria-label="Toggle music"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleSound();
-                  }}
-                  style={{
-                    width: '8.8cqw',
-                    height: '8.8cqw',
-                    borderRadius: '50%',
-                    background: 'rgba(58,31,43,0.72)',
-                    color: '#fff',
-                    display: 'grid',
-                    placeItems: 'center',
-                    backdropFilter: 'blur(4px)',
-                  }}
-                >
-                  <span
-                    className={!isMuted && isPlaying ? 'lp-eq-on' : ''}
-                    style={{ display: 'flex', gap: '2px', alignItems: 'flex-end', height: '3.6cqw' }}
-                  >
-                    <i style={{ width: '1cqw', background: '#fff', height: '30%', display: 'block' }} />
-                    <i style={{ width: '1cqw', background: '#fff', height: '65%', display: 'block' }} />
-                    <i style={{ width: '1cqw', background: '#fff', height: '42%', display: 'block' }} />
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={paused ? 'Play story' : 'Pause story'}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPaused((p) => !p);
-                  }}
-                  style={{
-                    width: '8.8cqw',
-                    height: '8.8cqw',
-                    borderRadius: '50%',
-                    background: 'rgba(58,31,43,0.72)',
-                    color: '#fff',
-                    fontSize: '3.2cqw',
-                    display: 'grid',
-                    placeItems: 'center',
-                    backdropFilter: 'blur(4px)',
-                  }}
-                >
-                  {paused ? '▶' : '❚❚'}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Open full invitation"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setPhase('invite');
-                  }}
-                  style={{
-                    width: '8.8cqw',
-                    height: '8.8cqw',
-                    borderRadius: '50%',
-                    background: 'rgba(58,31,43,0.72)',
-                    color: '#fff',
-                    fontSize: '3.5cqw',
-                    display: 'grid',
-                    placeItems: 'center',
-                    backdropFilter: 'blur(4px)',
-                  }}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {/* Chapter Content Typography Layer */}
-              {activeChapter.position === 'bot' && activeChapter.event ? (
-                <>
-                  {/* Frosted Cream Scrim Bottom Card */}
-                  <div
-                    className="lp-txt-rise"
-                    onClick={() => handleStudioSelectSlot('event', undefined, activeChapter.eventIndex)}
-                    style={{
-                      position: 'absolute',
-                      left: '5cqw',
-                      right: '5cqw',
-                      bottom: '10.2cqw',
-                      padding: '2.8cqw 4.5cqw',
-                      borderRadius: '4.5cqw',
-                      border: '1px solid rgba(201,162,75,0.55)',
-                      background: getCeremonyVisuals(activeChapter.visualKey).scrimColor,
-                      boxShadow: '0 10px 26px rgba(58,31,43,0.14)',
-                      textAlign: 'center',
-                      zIndex: 8,
-                    }}
-                  >
-                    <small
                       style={{
-                        display: 'inline-block',
-                        marginBottom: '1.2cqw',
-                        padding: '0.8cqw 3.4cqw',
-                        borderRadius: '4cqw',
-                        background: '#fffaf2',
-                        border: '1px solid var(--lp-gd)',
-                        color: '#9c1c52',
-                        fontSize: '2.9cqw',
-                        fontWeight: 700,
+                        width: '34cqw',
+                        height: '42cqw',
+                        cursor: isStudio ? 'pointer' : 'default',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'center',
                       }}
                     >
-                      {ui.inDays(computeDaysTo(activeChapter.event.date, activeChapter.event.time))}
-                    </small>
-                    <h2 style={{ font: '700 8.8cqw/1.05 var(--lp-serif)', color: 'var(--lp-pl)', margin: '0.8cqw 0' }}>
-                      {activeChapter.event.name}
-                    </h2>
-                    <b style={{ display: 'block', font: '700 4cqw/1.3 var(--lp-sans)', color: 'var(--lp-pl)' }}>
-                      {activeChapter.event.date || formattedWedDate}
-                    </b>
-                    <p style={{ font: '600 3.6cqw/1.35 var(--lp-sans)', color: '#5a3a46', marginTop: '0.4cqw' }}>
-                      {activeChapter.event.time}
-                    </p>
+                      {hasCustomGroom ? (
+                        <div className="ym6-portrait-arch" style={{ width: '100%', height: '100%' }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={customState.groomPhotoUrl}
+                            alt={customState.firstName}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              objectPosition: `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`,
+                              transform: `scale(${customState.groomPhotoScale ?? 1})`,
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={LAKESIDE_ASSETS.groomDefault}
+                          alt={customState.firstName}
+                          style={{
+                            height: '100%',
+                            width: 'auto',
+                            maxWidth: '100%',
+                            objectFit: 'contain',
+                            filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))',
+                          }}
+                        />
+                      )}
+                    </div>
+
                     <div
-                      style={{
-                        width: '10cqw',
-                        height: '2px',
-                        margin: '1.4cqw auto',
-                        background: 'linear-gradient(90deg, transparent, var(--lp-gd), transparent)',
+                      onClick={(e) => {
+                        if (!isStudio) return;
+                        e.stopPropagation();
+                        handleStudioSelectSlot('photo', 'bridePhotoUrl');
                       }}
-                    />
-                    <p style={{ font: '500 3.5cqw/1.35 var(--lp-sans)', color: '#4a2b37' }}>
-                      {activeChapter.event.venue || customState.mainVenue}
-                    </p>
+                      style={{
+                        width: '34cqw',
+                        height: '42cqw',
+                        cursor: isStudio ? 'pointer' : 'default',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      {hasCustomBride ? (
+                        <div className="ym6-portrait-arch" style={{ width: '100%', height: '100%' }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={customState.bridePhotoUrl}
+                            alt={customState.secondName}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              objectPosition: `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`,
+                              transform: `scale(${customState.bridePhotoScale ?? 1})`,
+                            }}
+                          />
+                        </div>
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={LAKESIDE_ASSETS.brideDefault}
+                          alt={customState.secondName}
+                          style={{
+                            height: '100%',
+                            width: 'auto',
+                            maxWidth: '100%',
+                            objectFit: 'contain',
+                            filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))',
+                          }}
+                        />
+                      )}
+                    </div>
                   </div>
-
-                  {/* Directions Pill Button */}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openDirections(activeChapter.event?.venue);
-                    }}
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      bottom: '3.2cqw',
-                      transform: 'translateX(-50%)',
-                      zIndex: 10,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '1.8cqw',
-                      padding: '1.8cqw 4.4cqw',
-                      borderRadius: '6cqw',
-                      background: 'rgba(58,31,43,0.88)',
-                      color: '#fff',
-                      font: '600 3.1cqw var(--lp-sans)',
-                      backdropFilter: 'blur(4px)',
-                    }}
-                  >
-                    <span>📍 Directions</span>
-                  </button>
-                </>
-              ) : (
-                <div
-                  key={activeChapter.id}
-                  className="lp-txt-rise"
-                  style={{
-                    position: 'absolute',
-                    left: '5.5cqw',
-                    right: '5.5cqw',
-                    top: activeChapter.position === 'mid' ? '26%' : '15.5%',
-                    textAlign: 'center',
-                    zIndex: 8,
-                    padding: '3.6cqw 4cqw',
-                    borderRadius: '5cqw',
-                    background: 'radial-gradient(circle, rgba(253,246,238,0.88) 45%, rgba(253,246,238,0) 100%)',
-                  }}
-                >
-                  {activeChapter.kind === 'blessing' && (
-                    <>
-                      <small style={{ display: 'block', font: '600 3cqw var(--lp-sans)', letterSpacing: '0.18em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {customState.eyebrow || ui.ganeshBlessing}
-                      </small>
-                      <h1 style={{ font: '700 13.5cqw/0.96 var(--lp-serif)', margin: '2cqw 0' }}>
-                        {customState.firstName}
-                        <i style={{ display: 'block', fontStyle: 'italic', fontSize: '5.5cqw', color: 'var(--lp-pk)' }}>
-                          {customState.joiner || '&'}
-                        </i>
-                        {customState.secondName}
-                      </h1>
-                    </>
-                  )}
-
-                  {activeChapter.kind === 'names' && (
-                    <>
-                      <small style={{ display: 'block', font: '600 2.9cqw var(--lp-sans)', letterSpacing: '0.2em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {ui.weddingCelebrationOf}
-                      </small>
-                      <h1 style={{ font: '700 17cqw/0.92 var(--lp-serif)', margin: '2cqw 0' }}>
-                        {customState.firstName}
-                        <i style={{ display: 'block', fontStyle: 'italic', fontSize: '6.2cqw', color: 'var(--lp-pk)' }}>
-                          {customState.joiner || '&'}
-                        </i>
-                        {customState.secondName}
-                      </h1>
-                    </>
-                  )}
-
-                  {activeChapter.kind === 'elders' && (
-                    <div onClick={() => handleStudioSelectSlot('family')}>
-                      <p style={{ font: '500 4cqw var(--lp-sans)', color: '#7a5865' }}>
-                        {ui.togetherFamilies}
-                      </p>
-                      <small style={{ display: 'block', marginTop: '2.2cqw', font: '600 3cqw var(--lp-sans)', letterSpacing: '0.18em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {ui.divineBlessings}
-                      </small>
-                      <p style={{ font: '600 4.8cqw/1.4 var(--lp-serif)', marginTop: '1cqw' }}>
-                        {customState.eldersBlessing}
-                      </p>
-                    </div>
-                  )}
-
-                  {activeChapter.kind === 'parents' && (
-                    <div onClick={() => handleStudioSelectSlot('family')}>
-                      <small style={{ display: 'block', font: '700 3.2cqw var(--lp-sans)', letterSpacing: '0.2em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {customState.firstName}
-                      </small>
-                      <p style={{ font: '500 4.1cqw/1.45 var(--lp-sans)', marginBottom: '2.5cqw' }}>
-                        {customState.groomParents}
-                      </p>
-                      <small style={{ display: 'block', font: '700 3.2cqw var(--lp-sans)', letterSpacing: '0.2em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {customState.secondName}
-                      </small>
-                      <p style={{ font: '500 4.1cqw/1.45 var(--lp-sans)' }}>
-                        {customState.brideParents}
-                      </p>
-                    </div>
-                  )}
-
-                  {activeChapter.kind === 'hosts' && (
-                    <div onClick={() => handleStudioSelectSlot('family')}>
-                      {customState.lovingMemory ? (
-                        <>
-                          <small style={{ display: 'block', font: '600 2.8cqw var(--lp-sans)', letterSpacing: '0.16em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                            In loving memory of
-                          </small>
-                          <p style={{ font: '600 4cqw/1.35 var(--lp-sans)', marginBottom: '2cqw' }}>
-                            {customState.lovingMemory}
-                          </p>
-                        </>
-                      ) : null}
-                      <small style={{ display: 'block', font: '600 2.8cqw var(--lp-sans)', letterSpacing: '0.16em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {ui.hostedBy}
-                      </small>
-                      <p style={{ font: '600 4.1cqw/1.35 var(--lp-sans)', marginBottom: '2cqw' }}>
-                        {customState.host}
-                      </p>
-                      {customState.littleOnes ? (
-                        <>
-                          <small style={{ display: 'block', font: '600 2.7cqw var(--lp-sans)', letterSpacing: '0.16em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                            From the little ones
-                          </small>
-                          <p style={{ font: 'italic 600 3.8cqw/1.35 var(--lp-serif)', color: '#5a3a46' }}>
-                            {customState.littleOnes}
-                          </p>
-                        </>
-                      ) : null}
-                    </div>
-                  )}
-
-                  {activeChapter.kind === 'save-date' && (
-                    <div onClick={() => handleStudioSelectSlot('when_where')}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={LAKESIDE_ASSETS.waxSeal}
-                        alt=""
-                        style={{ width: '11cqw', height: '11cqw', margin: '0 auto 1.2cqw' }}
-                      />
-                      <p style={{ font: '500 4.2cqw/1.4 var(--lp-sans)' }}>
-                        {customState.headline || ui.inviteCelebrate}
-                      </p>
-                      <small style={{ display: 'block', marginTop: '1.5cqw', font: '700 3cqw var(--lp-sans)', letterSpacing: '0.2em', color: 'var(--lp-pk)', textTransform: 'uppercase' }}>
-                        {ui.saveTheDate}
-                      </small>
-                      <div style={{ width: '10cqw', height: '2px', margin: '1.6cqw auto', background: 'var(--lp-gd)' }} />
-                      <b style={{ display: 'block', font: '700 5.4cqw var(--lp-serif)' }}>
-                        {formattedWedDate}
-                      </b>
-                      <p style={{ font: '500 3.6cqw var(--lp-sans)', color: '#5a3a46', marginTop: '1cqw' }}>
-                        {customState.mainVenue}
-                      </p>
-                    </div>
-                  )}
-
-                  {activeChapter.kind === 'closing' && (
-                    <div onClick={() => handleStudioSelectSlot('words')}>
-                      <h2 style={{ font: '700 8.8cqw/1.05 var(--lp-serif)', color: 'var(--lp-pl)' }}>
-                        {customState.closingHeading || ui.presenceBlessing}
-                      </h2>
-                      <p style={{ font: '600 3.9cqw/1.45 var(--lp-sans)', color: 'var(--lp-pk)', marginTop: '1.6cqw' }}>
-                        {customState.closingNote || ui.waitingWelcome}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPhase('invite');
-                        }}
-                        style={{
-                          marginTop: '3.6cqw',
-                          padding: '2.6cqw 6.5cqw',
-                          borderRadius: '6cqw',
-                          background: 'var(--lp-gd)',
-                          color: 'var(--lp-pl)',
-                          font: '700 3.8cqw var(--lp-sans)',
-                          boxShadow: '0 8px 20px rgba(201,162,75,0.55)',
-                        }}
-                      >
-                        {ui.seeDetails} ⌄
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
-            </section>
-          )}
-        </div>
 
-        {/* Desktop Right Panel & Next Arrow in Story Mode */}
-        {isDesktopLayout && phase === 'story' && (
+              {activeChapter.kind === 'elders' && (
+                <div onClick={() => handleStudioSelectSlot('family')}>
+                  <p style={{ color: '#8a6a78' }}>{ui.togetherFamilies}</p>
+                  <small>{ui.divineBlessings}</small>
+                  <p>{customState.eldersBlessing}</p>
+                </div>
+              )}
+
+              {activeChapter.kind === 'parents' && (
+                <div onClick={() => handleStudioSelectSlot('family')}>
+                  <small>{customState.firstName}</small>
+                  <p style={{ marginBottom: '2.5cqw' }}>{customState.groomParents}</p>
+                  <small>{customState.secondName}</small>
+                  <p>{customState.brideParents}</p>
+                </div>
+              )}
+
+              {activeChapter.kind === 'hosts' && (
+                <div onClick={() => handleStudioSelectSlot('family')}>
+                  {customState.lovingMemory ? (
+                    <>
+                      <small>In loving memory of</small>
+                      <p style={{ marginBottom: '2cqw' }}>{customState.lovingMemory}</p>
+                    </>
+                  ) : null}
+                  <small>{ui.hostedBy}</small>
+                  <p style={{ marginBottom: '2cqw' }}>{customState.host}</p>
+                  {customState.littleOnes ? (
+                    <>
+                      <small>From the little ones</small>
+                      <p>
+                        <em>{customState.littleOnes}</em>
+                      </p>
+                    </>
+                  ) : null}
+                </div>
+              )}
+
+              {activeChapter.kind === 'save-date' && (
+                <div onClick={() => handleStudioSelectSlot('when_where')}>
+                  <p>{customState.headline || ui.inviteCelebrate}</p>
+                  <small>{ui.saveTheDate}</small>
+                  <div className="ym6-dots" />
+                  <b>{formattedWedDate}</b>
+                </div>
+              )}
+
+              {activeChapter.kind === 'event' && activeChapter.event && (
+                <div onClick={() => handleStudioSelectSlot('event', undefined, activeChapter.eventIndex)}>
+                  <small>{ui.inDays(computeDaysTo(activeChapter.event.date, activeChapter.event.time))}</small>
+                  <h2>{activeChapter.event.name}</h2>
+                  <div className={activeChapter.late ? 'ym6-late' : ''} style={{ display: 'block' }}>
+                    <b>{activeChapter.event.date || formattedWedDate}</b>
+                    <p>{activeChapter.event.time}</p>
+                    <div className="ym6-dots" />
+                    <p>{activeChapter.event.venue || customState.mainVenue}</p>
+                  </div>
+                </div>
+              )}
+
+              {activeChapter.kind === 'closing' && (
+                <div onClick={() => handleStudioSelectSlot('words')}>
+                  <h2 style={{ fontSize: '10cqw' }}>{customState.closingHeading || ui.presenceBlessing}</h2>
+                  <p style={{ color: 'var(--pk)', fontWeight: 600, marginTop: '2cqw' }}>
+                    {customState.closingNote || ui.waitingWelcome}
+                  </p>
+                  <button
+                    type="button"
+                    className="ym6-gold"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPhase('invite');
+                    }}
+                  >
+                    {ui.seeDetails} ⌄
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Event Directions Pill */}
+            {activeChapter.kind === 'event' && activeChapter.event && (
+              <button
+                type="button"
+                className="ym6-dir"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openDirections(activeChapter.event?.venue);
+                }}
+              >
+                <span style={{ display: 'grid', placeItems: 'center', width: '4.2cqw', height: '4.2cqw' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
+                    <path d="M3 11l18-8-8 18-2-8z" />
+                  </svg>
+                </span>
+                <u>Directions</u>
+              </button>
+            )}
+          </section>
+        )}
+      </div>
+
+      {/* Desktop Left/Right Arrows ONLY in Story Mode — exact you-are-mine-code.zip */}
+      {phase === 'story' && viewMode === 'laptop' && (
+        <>
           <button
             type="button"
-            className="lp-desktop-arrow"
-            aria-label="Next story"
+            className="ym6-nav ym6-pv"
+            aria-label="Previous"
+            onClick={() => goStep(safeStepIndex - 1)}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="ym6-nav ym6-nx"
+            aria-label="Next"
             onClick={() => goStep(safeStepIndex + 1)}
           >
             ›
           </button>
-        )}
+        </>
+      )}
 
-        {isDesktopLayout && phase !== 'invite' && (
-          <aside className="lp-desktop-aside">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#9c1c52' }}>
-                Lakeside Palace Edition
-              </span>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LAKESIDE_ASSETS.waxSeal} alt="" style={{ width: '34px', height: '34px' }} />
-            </div>
-            <div>
-              <div style={{ fontFamily: 'var(--lp-serif)', fontSize: '28px', fontWeight: 700, lineHeight: 1.1 }}>
-                {customState.firstName} {customState.joiner || '&'} {customState.secondName}
-              </div>
-              <div style={{ fontSize: '13px', color: '#6b4755', marginTop: '4px' }}>
-                {formattedWedDate} • {customState.mainVenue}
-              </div>
-            </div>
-
-            <div style={{ display: 'grid', gap: '5px', maxHeight: '360px', overflowY: 'auto', paddingRight: '2px' }}>
-              {chapters.map((ch, idx) => {
-                const isAct = phase === 'story' && safeStepIndex === idx;
-                return (
-                  <button
-                    key={ch.id}
-                    type="button"
-                    onClick={() => {
-                      onUserInteractAudio();
-                      setPhase('story');
-                      setGateOpening(false);
-                      goStep(idx);
-                    }}
-                    style={{
-                      textAlign: 'left',
-                      padding: '6px 11px',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      fontWeight: isAct ? 700 : 500,
-                      background: isAct ? '#b3245f' : 'rgba(201,162,75,0.14)',
-                      color: isAct ? '#fff' : '#3a1f2b',
-                      border: isAct ? '1px solid #b3245f' : '1px solid rgba(201,162,75,0.35)',
-                    }}
-                  >
-                    {idx + 1}. {ch.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', paddingTop: '4px' }}>
-              <button
-                type="button"
-                onClick={onToggleSound}
-                style={{
-                  flex: 1,
-                  padding: '9px 10px',
-                  borderRadius: '10px',
-                  background: '#3a1f2b',
-                  color: '#fff',
-                  fontSize: '12.5px',
-                  fontWeight: 600,
-                }}
-              >
-                {isMuted || !isPlaying ? '▶ Play Music' : '❚❚ Pause Music'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onUserInteractAudio();
-                  setPhase('invite');
-                }}
-                style={{
-                  flex: 1,
-                  padding: '9px 10px',
-                  borderRadius: '10px',
-                  background: '#c9a24b',
-                  color: '#3a1f2b',
-                  fontSize: '12.5px',
-                  fontWeight: 700,
-                }}
-              >
-                Full Invite
-              </button>
-            </div>
-          </aside>
-        )}
-      </div>
-
-      {/* ================== STAGE 3: FULL SCROLLABLE INVITATION PAGE (#inv) ================== */}
+      {/* ================== STAGE 3: FULL SCROLLABLE INVITE PAGE (#inv) ================== */}
       {phase === 'invite' && (
         <section
-          className="lp-inv-scroll"
-          style={{
-            background: `#fbf6ec url(${LAKESIDE_ASSETS.paperTexture}) center / cover fixed`,
-          }}
+          className="ym6-inv"
+          style={{ background: `#fbf6ec url(${LAKESIDE_ASSETS.paperTexture}) center / cover fixed` }}
         >
-          {/* Repeating Watercolor Pink/White Garland Banner */}
+          {/* Repeating Marigold & Rose Bell Toran */}
           <div
-            style={{
-              width: '100%',
-              height: 'clamp(96px, 16vw, 190px)',
-              background: `url(${LAKESIDE_ASSETS.garlandPinkWhite}) repeat-x top center / auto 100%`,
-            }}
+            className="ym6-tor"
+            style={{ backgroundImage: `url(${LAKESIDE_ASSETS.toran})` }}
           />
 
-          <div
-            style={{
-              maxWidth: '1020px',
-              margin: '10px auto 0',
-              padding: '0 16px',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '28px',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {/* Left Column: Floral Framed Couple Portrait Showcase */}
-            <div
-              style={{
-                position: 'relative',
-                width: 'clamp(240px, 42vw, 330px)',
-                height: 'clamp(310px, 54vw, 420px)',
-                flex: 'none',
-                borderRadius: '50%',
-                border: '3px solid #c9a24b',
-                boxShadow: '0 16px 38px rgba(58,31,43,0.24), inset 0 0 0 8px rgba(255,250,242,0.8)',
-                overflow: 'hidden',
-                background: `url(${LAKESIDE_ASSETS.terraceBg}) center / cover`,
-              }}
-            >
-              {/* Groom & Bride inside oval frame */}
-              <div
-                onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  left: '6%',
-                  width: '45%',
-                  height: customState.groomPhotoUrl ? '70%' : '82%',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  cursor: isStudio ? 'pointer' : 'default',
-                }}
-              >
-                {customState.groomPhotoUrl ? (
-                  <div className="lp-arch-frame" style={{ width: '100%', height: '100%' }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={customState.groomPhotoUrl}
-                      alt={customState.firstName}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`,
-                        transform: `scale(${customState.groomPhotoScale ?? 1})`,
-                      }}
-                    />
+          <div className="ym6-wrap">
+            {/* Floral Wreathed Oval Frame (exact zip SVG wreath + oval.jpg OR Custom Groom & Bride Photos) */}
+            <div className="ym6-oval-wrap">
+              {hasAnyCustomPortrait ? (
+                <div style={{ position: 'relative', width: '100%', aspectRatio: '300 / 370' }}>
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: '8.2% 10%',
+                      borderRadius: '50%',
+                      overflow: 'hidden',
+                      display: 'flex',
+                      background: '#fbf3e6',
+                    }}
+                  >
+                    <div
+                      onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
+                      style={{ flex: 1, height: '100%', overflow: 'hidden', borderRight: '1.5px solid #c9a24b', cursor: isStudio ? 'pointer' : 'default' }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
+                        alt={customState.firstName}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: hasCustomGroom ? 'cover' : 'contain',
+                          objectPosition: hasCustomGroom
+                            ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
+                            : 'center bottom',
+                          transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
+                        }}
+                      />
+                    </div>
+                    <div
+                      onClick={() => handleStudioSelectSlot('photo', 'bridePhotoUrl')}
+                      style={{ flex: 1, height: '100%', overflow: 'hidden', cursor: isStudio ? 'pointer' : 'default' }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={customState.bridePhotoUrl || LAKESIDE_ASSETS.brideDefault}
+                        alt={customState.secondName}
+                        style={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: hasCustomBride ? 'cover' : 'contain',
+                          objectPosition: hasCustomBride
+                            ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
+                            : 'center bottom',
+                          transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
+                        }}
+                      />
+                    </div>
                   </div>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={LAKESIDE_ASSETS.thankyouGroom}
-                    alt="Groom"
-                    style={{ height: '100%', width: 'auto', objectFit: 'contain' }}
-                  />
-                )}
-              </div>
-
-              <div
-                onClick={() => handleStudioSelectSlot('photo', 'bridePhotoUrl')}
-                style={{
-                  position: 'absolute',
-                  bottom: 0,
-                  right: '6%',
-                  width: '45%',
-                  height: customState.bridePhotoUrl ? '70%' : '82%',
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'center',
-                  cursor: isStudio ? 'pointer' : 'default',
-                }}
-              >
-                {customState.bridePhotoUrl ? (
-                  <div className="lp-arch-frame" style={{ width: '100%', height: '100%' }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={customState.bridePhotoUrl}
-                      alt={customState.secondName}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        objectPosition: `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`,
-                        transform: `scale(${customState.bridePhotoScale ?? 1})`,
-                      }}
+                  <svg
+                    viewBox="0 0 300 370"
+                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+                  >
+                    <ellipse cx="150" cy="185" rx="125" ry="160" fill="none" stroke="#c9a24b" strokeWidth="3" />
+                    {OVAL_WREATH.map((fl) => (
+                      <g key={fl.i}>
+                        <ellipse
+                          cx={fl.x + 4}
+                          cy={fl.y + 3}
+                          rx="9"
+                          ry="4"
+                          fill="#3d8b4f"
+                          transform={`rotate(${fl.deg} ${fl.x} ${fl.y})`}
+                        />
+                        <circle cx={fl.x} cy={fl.y} r="9" fill={fl.fill} />
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+              ) : (
+                <svg
+                  viewBox="0 0 300 370"
+                  style={{ width: '100%', height: 'auto', display: 'block', cursor: isStudio ? 'pointer' : 'default' }}
+                  onClick={() => handleStudioSelectSlot('photo')}
+                >
+                  <defs>
+                    <clipPath id="ym6-oc">
+                      <ellipse cx="150" cy="185" rx="120" ry="155" />
+                    </clipPath>
+                  </defs>
+                  <ellipse cx="150" cy="185" rx="125" ry="160" fill="#fffaf0" stroke="#c9a24b" strokeWidth="3" />
+                  <g clipPath="url(#ym6-oc)">
+                    <image
+                      href={LAKESIDE_ASSETS.oval}
+                      x="30"
+                      y="30"
+                      width="240"
+                      height="310"
+                      preserveAspectRatio="xMidYMid slice"
                     />
-                  </div>
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={LAKESIDE_ASSETS.thankyouBride}
-                    alt="Bride"
-                    style={{ height: '100%', width: 'auto', objectFit: 'contain' }}
-                  />
-                )}
-              </div>
-
-              {/* Wax seal crest at top of oval */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={LAKESIDE_ASSETS.waxSeal}
-                alt=""
-                style={{
-                  position: 'absolute',
-                  top: '12px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '54px',
-                  height: '54px',
-                  filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.25))',
-                }}
-              />
+                  </g>
+                  {OVAL_WREATH.map((fl) => (
+                    <g key={fl.i}>
+                      <ellipse
+                        cx={fl.x + 4}
+                        cy={fl.y + 3}
+                        rx="9"
+                        ry="4"
+                        fill="#3d8b4f"
+                        transform={`rotate(${fl.deg} ${fl.x} ${fl.y})`}
+                      />
+                      <circle cx={fl.x} cy={fl.y} r="9" fill={fl.fill} />
+                    </g>
+                  ))}
+                </svg>
+              )}
             </div>
 
-            {/* Right Column: Arched Cream Invitation Card */}
-            <div
-              style={{
-                flex: '1 1 320px',
-                maxWidth: '500px',
-                padding: '50px 28px 34px',
-                textAlign: 'center',
-                background: '#fffaf5',
-                border: '1.5px solid #c9a24b',
-                borderRadius: '50% 50% 24px 24px / 110px 110px 24px 24px',
-                outline: '1px solid #c9a24b',
-                outlineOffset: '-9px',
-                boxShadow: '0 16px 44px rgba(58,31,43,0.16)',
-                position: 'relative',
-              }}
-            >
-              <small style={{ font: '600 12px var(--lp-sans)', letterSpacing: '0.26em', color: '#6b3b4d', textTransform: 'uppercase' }}>
-                {customState.eyebrow || ui.withJoy}
-              </small>
-
-              <h3
-                onClick={() => handleStudioSelectSlot('names')}
-                style={{ font: '600 clamp(48px, 8vw, 76px) / 0.94 var(--lp-serif)', margin: '14px 0 8px', color: 'var(--lp-pl)' }}
-              >
+            {/* Arched Cream Invitation Card — exact you-are-mine-code.zip */}
+            <div className="ym6-card">
+              <small>{customState.eyebrow || ui.withJoy}</small>
+              <h3 onClick={() => handleStudioSelectSlot('names')}>
                 {customState.firstName}
-                <i style={{ display: 'block', fontSize: '0.48em', lineHeight: 1.15, margin: '4px 0', color: 'var(--lp-pk)' }}>
-                  {customState.joiner || '&'}
-                </i>
+                <i>{customState.joiner || '&'}</i>
                 {customState.secondName}
               </h3>
-
-              <p
-                onClick={() => handleStudioSelectSlot('words')}
-                style={{ font: '500 15.5px / 1.65 var(--lp-sans)', color: '#5a3a46', margin: '0 auto 14px', maxWidth: '390px' }}
-              >
-                {customState.message}
-              </p>
-
-              <div
-                onClick={() => handleStudioSelectSlot('when_where')}
-                style={{
-                  margin: '16px 0',
-                  padding: '10px',
-                  borderBlock: '1px solid #c9a24b',
-                  font: '700 clamp(17px, 2.8vw, 22px) var(--lp-serif)',
-                  color: 'var(--lp-pl)',
-                }}
-              >
-                {formattedWedDate} • {customState.mainTime}
+              <p onClick={() => handleStudioSelectSlot('words')}>{customState.message}</p>
+              <div className="dt" onClick={() => handleStudioSelectSlot('when_where')}>
+                {formattedWedDate}
               </div>
+              <p>{customState.mainVenue}</p>
 
-              <p style={{ font: '600 16px var(--lp-sans)', color: '#4a2b37' }}>
-                {customState.mainVenue}
-                {customState.mainCity ? ` • ${customState.mainCity}` : ''}
-              </p>
-
-              {/* Ceremony Events List */}
-              <div style={{ margin: '18px 0', textAlign: 'left', display: 'grid', gap: '10px' }}>
+              <div className="ym6-evl">
                 {(customState.events || []).map((ev, idx) => (
                   <div
                     key={`${ev.name}-${idx}`}
                     onClick={() => handleStudioSelectSlot('event', undefined, idx)}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px',
-                      padding: '10px 14px',
-                      borderRadius: '12px',
-                      background: '#f6e9d6',
-                      fontSize: '13.5px',
-                      cursor: isStudio ? 'pointer' : 'default',
-                    }}
+                    style={{ cursor: isStudio ? 'pointer' : 'default' }}
                   >
-                    <b style={{ fontFamily: 'var(--lp-serif)', fontSize: '19px', color: 'var(--lp-pl)' }}>
-                      {ev.name}
-                    </b>
-                    <span style={{ textAlign: 'right', lineHeight: 1.35, color: '#5a3a46' }}>
-                      {ev.date} • {ev.time}
+                    <b>{ev.name}</b>
+                    <span>
+                      {ev.date}
+                      {ev.time ? `, ${ev.time}` : ''}
                       <br />
-                      <small style={{ color: '#7a5260' }}>{ev.venue}</small>
+                      {ev.venue}
                     </span>
                   </div>
                 ))}
               </div>
 
-              {/* Family Credits */}
               <div
                 onClick={() => handleStudioSelectSlot('family')}
-                style={{ marginTop: '14px', fontSize: '13.5px', color: '#5a3a46', lineHeight: 1.6 }}
+                style={{ marginTop: '12px', fontSize: '13.5px', color: '#5a3a46', lineHeight: 1.55 }}
               >
-                <div><strong>Groom&apos;s Family:</strong> {customState.groomParents}</div>
-                <div><strong>Bride&apos;s Family:</strong> {customState.brideParents}</div>
+                {customState.groomParents ? <div>{customState.groomParents}</div> : null}
+                {customState.brideParents ? <div>{customState.brideParents}</div> : null}
                 {customState.host ? <div style={{ marginTop: '4px', color: '#9c1c52', fontWeight: 600 }}>{customState.host}</div> : null}
               </div>
 
-              {/* Action Buttons: Directions, RSVP, Music */}
-              <div style={{ display: 'flex', gap: '10px', marginTop: '18px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => setRsvpModalOpen(true)}
                   style={{
-                    flex: '1 1 130px',
-                    padding: '11px 14px',
+                    flex: '1 1 120px',
+                    padding: '11px',
                     borderRadius: '12px',
-                    background: 'var(--lp-pk)',
+                    background: 'var(--pk)',
                     color: '#fff',
-                    font: '600 14.5px var(--lp-sans)',
+                    font: '600 14.5px var(--sans)',
                   }}
                 >
                   {ui.replyInvitation}
@@ -2247,55 +1957,43 @@ export default function LakesidePalaceInvitation({
                   type="button"
                   onClick={() => openDirections(customState.mainVenue)}
                   style={{
-                    flex: '1 1 130px',
-                    padding: '11px 14px',
+                    flex: '1 1 120px',
+                    padding: '11px',
                     borderRadius: '12px',
                     background: '#fff',
-                    color: 'var(--lp-pk)',
-                    border: '1px solid var(--lp-pk)',
-                    font: '600 14.5px var(--lp-sans)',
+                    color: 'var(--pk)',
+                    border: '1px solid var(--pk)',
+                    font: '600 14.5px var(--sans)',
                   }}
                 >
-                  Venue Directions
+                  Directions
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Bottom Controls: Sound Toggle + Replay Story */}
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '18px', marginTop: '26px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', alignItems: 'center', marginTop: '24px' }}>
             <button
               type="button"
               onClick={onToggleSound}
               style={{
-                padding: '9px 18px',
-                borderRadius: '24px',
+                padding: '7px 16px',
+                borderRadius: '20px',
                 background: '#3a1f2b',
                 color: '#fff',
-                font: '600 13.5px var(--lp-sans)',
+                font: '500 13.5px var(--sans)',
               }}
             >
               {isMuted || !isPlaying ? '♪ Play Music' : '❚❚ Pause Music'}
             </button>
-            <button
-              type="button"
-              onClick={replayAll}
-              style={{
-                padding: '9px 18px',
-                borderRadius: '24px',
-                background: '#fffaf5',
-                border: '1px solid #c9a24b',
-                color: '#6b3b4d',
-                font: '600 13.5px var(--lp-sans)',
-              }}
-            >
-              ↺ {ui.watchAgain || 'Replay the invitation'}
+            <button type="button" className="ym6-rp" style={{ margin: 0 }} onClick={replayAll}>
+              {ui.watchAgain || 'Replay the invitation'}
             </button>
           </div>
         </section>
       )}
 
-      {/* Interactive RSVP Blessing Dialog */}
+      {/* RSVP Dialog */}
       {rsvpModalOpen && (
         <div
           onClick={() => setRsvpModalOpen(false)}
@@ -2324,13 +2022,11 @@ export default function LakesidePalaceInvitation({
               boxShadow: '0 24px 60px rgba(0,0,0,0.45)',
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LAKESIDE_ASSETS.waxSeal} alt="" style={{ width: '56px', height: '56px', margin: '0 auto 10px' }} />
-            <h4 style={{ font: '700 26px var(--lp-serif)', color: 'var(--lp-pl)', marginBottom: '6px' }}>
+            <h4 style={{ font: '700 26px var(--serif)', color: 'var(--pl)', marginBottom: '6px' }}>
               {ui.replyInvitation}
             </h4>
-            <p style={{ fontSize: '13px', color: '#6b4755', marginBottom: '16px' }}>
-              Send your loving confirmation for {customState.firstName} &amp; {customState.secondName}&apos;s wedding
+            <p style={{ fontSize: '13.5px', color: '#6b4755', marginBottom: '16px' }}>
+              Send your confirmation for {customState.firstName} {customState.joiner || '&'} {customState.secondName}&apos;s wedding
             </p>
             {rsvpSent ? (
               <div style={{ padding: '14px', borderRadius: '12px', background: '#eef7f0', color: '#276738', fontSize: '14px', fontWeight: 600 }}>
@@ -2348,7 +2044,7 @@ export default function LakesidePalaceInvitation({
                     borderRadius: '12px',
                     border: '1px solid #c9a24b',
                     background: '#fff',
-                    font: '500 14px var(--lp-sans)',
+                    font: '500 14px var(--sans)',
                   }}
                 />
                 <input
@@ -2361,7 +2057,7 @@ export default function LakesidePalaceInvitation({
                     borderRadius: '12px',
                     border: '1px solid #c9a24b',
                     background: '#fff',
-                    font: '500 14px var(--lp-sans)',
+                    font: '500 14px var(--sans)',
                   }}
                 />
                 <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
@@ -2372,9 +2068,9 @@ export default function LakesidePalaceInvitation({
                       flex: 1,
                       padding: '11px',
                       borderRadius: '12px',
-                      background: 'var(--lp-pk)',
+                      background: 'var(--pk)',
                       color: '#fff',
-                      font: '600 14px var(--lp-sans)',
+                      font: '600 14px var(--sans)',
                     }}
                   >
                     Confirm Attendance
@@ -2388,7 +2084,7 @@ export default function LakesidePalaceInvitation({
                       background: '#fff',
                       color: '#6b3b4d',
                       border: '1px solid #c9a24b',
-                      font: '600 14px var(--lp-sans)',
+                      font: '600 14px var(--sans)',
                     }}
                   >
                     Close
