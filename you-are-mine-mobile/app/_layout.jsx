@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, initialWindowMetrics } from 'react-native-safe-area-context';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Platform, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useFonts } from 'expo-font';
@@ -88,7 +88,7 @@ export default function RootLayout() {
   }, [fontError]);
 
   return (
-    <SafeAreaProvider>
+    <SafeAreaProvider initialWindowMetrics={initialWindowMetrics}>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="dark" backgroundColor={Colors.background} />
         <View style={styles.webShell}>

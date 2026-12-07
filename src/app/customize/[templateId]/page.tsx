@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ArrowRight,
   Type,
   Sparkles,
   Check,
@@ -881,6 +882,69 @@ export default function CustomizePage() {
     setTimeout(() => setSaveBannerMessage(null), 5000);
   };
 
+  /**
+   * Persist current draft, sync it to cart, and navigate directly to Checkout (or Cart).
+   */
+  const handleSaveAndContinue = async (destination: '/checkout' | '/cart' = '/checkout') => {
+    setAddingToCart(true);
+    const resolvedTemplate = {
+      ...baseTemplate,
+      ...liveTemplate,
+      price: templatePrice,
+      title: liveTemplate.title || baseTemplate.title,
+    };
+    const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+    const cartItemId = sp?.get('cartItemId') || undefined;
+    try {
+      const savedDraftId = await saveDraftToServer('READY_TO_PUBLISH');
+      addToCart(resolvedTemplate, fields, design, savedDraftId || draftId || undefined, cartItemId);
+    } catch (e) {
+      console.error('Error preparing invitation for checkout:', e);
+      addToCart(resolvedTemplate, fields, design, draftId || undefined, cartItemId);
+    } finally {
+      setAddingToCart(false);
+      router.push(destination);
+    }
+  };
+
+  const renderSaveChangesBar = (helperNote: string) => (
+    <div className="pt-4 border-t border-[#DFCDB0] md:sticky md:bottom-0 bg-[#FFFDF9]/95 backdrop-blur-md p-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 md:shadow-[0_-8px_25px_rgba(73,52,31,0.08)] z-20 space-y-2 rounded-b-xl md:rounded-none">
+      <button
+        type="button"
+        onClick={handleManualSave}
+        disabled={isDraftSaving}
+        className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A77B35] to-[#7A5722] hover:from-[#7A5722] hover:to-[#8F6E3B] text-white font-serif font-bold text-sm tracking-wide shadow-lg shadow-[#A77B35]/25 flex items-center justify-center gap-2 transition-all transform active:scale-[0.99] cursor-pointer"
+      >
+        {saveBannerMessage ? (
+          <>
+            <Check className="w-4.5 h-4.5 text-emerald-300" />
+            <span>{saveBannerMessage}</span>
+          </>
+        ) : isDraftSaving ? (
+          <>
+            <Loader2 className="w-4 h-4 animate-spin text-white" />
+            <span>Saving &amp; Updating...</span>
+          </>
+        ) : (
+          <>
+            <Save className="w-4 h-4 text-[#FFF2D4]" />
+            <span>Save &amp; Apply Changes</span>
+          </>
+        )}
+      </button>
+      <div className="flex items-center justify-between text-[10.5px] text-[#8F6E3B]">
+        <span>{helperNote}</span>
+        <button
+          type="button"
+          onClick={() => setMobileView('preview')}
+          className="md:hidden font-semibold underline text-[#8F6E3B] hover:text-[#5C4523] cursor-pointer"
+        >
+          View in Live Preview 📱
+        </button>
+      </div>
+    </div>
+  );
+
   const formatSeconds = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
@@ -1695,7 +1759,7 @@ export default function CustomizePage() {
           <div className="min-w-0 flex-1 overflow-hidden">
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-[11px] font-medium text-[#7A634E] hidden md:inline shrink-0">Personalizing:</span>
-              <h1 className="text-xs sm:text-sm font-serif italic text-[#8F6E3B] font-semibold truncate leading-tight max-w-[130px] xs:max-w-[180px] sm:max-w-xs md:max-w-md">
+              <h1 className="text-xs sm:text-sm font-serif italic text-[#8F6E3B] font-semibold truncate leading-tight max-w-[175px] xs:max-w-[220px] sm:max-w-xs md:max-w-md">
                 {baseTemplate.title}
               </h1>
             </div>
@@ -1742,52 +1806,50 @@ export default function CustomizePage() {
             )}
           </button>
 
-          {/* Add to Cart / Update Cart Button */}
+          {/* Mobile compact Cart shortcut in top bar */}
+          <Link
+            href="/cart"
+            className="sm:hidden relative p-1.5 rounded-lg border border-[#DFCEAF] bg-white text-[#5C4523] shrink-0"
+            title="View Cart"
+            aria-label="View Cart"
+          >
+            <ShoppingBag className="w-4 h-4 text-[#8F6E3B]" />
+            {cart.length > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#B62A42] text-white text-[9px] font-bold flex items-center justify-center">
+                {cart.length}
+              </span>
+            )}
+          </Link>
+
+          {/* Desktop Secondary: Add to Cart */}
           <button
-            onClick={async () => {
-              setAddingToCart(true);
-              try {
-                const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-                const cartItemId = sp?.get('cartItemId') || undefined;
-                const savedDraftId = await saveDraftToServer('READY_TO_PUBLISH');
-                addToCart(
-                  { ...baseTemplate, ...liveTemplate, price: templatePrice, title: liveTemplate.title || baseTemplate.title },
-                  fields,
-                  design,
-                  savedDraftId || draftId || undefined,
-                  cartItemId
-                );
-                router.push('/cart');
-              } catch (e) {
-                console.error('Error adding to cart:', e);
-                addToCart(
-                  { ...baseTemplate, ...liveTemplate, price: templatePrice, title: liveTemplate.title || baseTemplate.title },
-                  fields,
-                  design,
-                  draftId || undefined
-                );
-                router.push('/cart');
-              } finally {
-                setAddingToCart(false);
-              }
-            }}
+            onClick={() => handleSaveAndContinue('/cart')}
             disabled={addingToCart}
-            className="px-2.5 sm:px-5 py-1.5 sm:py-2 text-xs sm:text-[13px] font-semibold rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A88347] to-[#8F6E3B] hover:opacity-95 text-white shadow-gold flex items-center gap-1 sm:gap-2 transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 shrink-0"
+            className="hidden sm:flex px-3 py-2 text-xs font-semibold rounded-xl border border-[#A77B35] text-[#5C4523] bg-white hover:bg-[#FAF7F0] items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-60 shrink-0"
+            title="Save to Cart for multi-card checkout"
+          >
+            <ShoppingBag className="w-3.5 h-3.5 text-[#8F6E3B]" />
+            <span>{cart.length > 0 ? `Cart (${cart.length})` : 'Add to Cart'}</span>
+          </button>
+
+          {/* Desktop Primary CTA: Direct Publish & Pay */}
+          <button
+            onClick={() => handleSaveAndContinue('/checkout')}
+            disabled={addingToCart}
+            className="hidden sm:flex px-5 py-2 text-[13px] font-semibold rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A88347] to-[#8F6E3B] hover:opacity-95 text-white shadow-gold items-center gap-2 transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 shrink-0"
           >
             {addingToCart ? (
               <>
                 <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span className="hidden sm:inline">Saving to Cart...</span>
-                <span className="sm:hidden">Adding...</span>
+                <span>Preparing Checkout...</span>
               </>
             ) : (
               <>
-                <ShoppingBag className="w-3.5 h-3.5 shrink-0 hidden xs:inline" />
-                <span className="hidden sm:inline">Add to Cart</span>
-                <span className="sm:hidden font-bold">Add</span>
-                <span className="px-1.5 py-0.5 rounded bg-black/15 text-[10.5px] sm:text-xs font-bold leading-none">
+                <span>Publish &amp; Pay</span>
+                <span className="px-1.5 py-0.5 rounded bg-black/15 text-xs font-bold leading-none">
                   ₹{templatePrice}
                 </span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </>
             )}
           </button>
@@ -1949,7 +2011,7 @@ export default function CustomizePage() {
 
           {/* TAB 1: DETAILS (IVORY & GOLD ACCORDION STUDIO) */}
           {activeTab === 'text' && (
-            <div className="p-4 sm:p-5 space-y-4 pb-36 bg-[#FAF7F2]/40">
+            <div className="p-4 sm:p-5 space-y-4 pb-8 md:pb-36 bg-[#FAF7F2]/40">
               <div className="text-xs text-[#7A634E] pb-2.5 border-b border-[#EFE7D5] flex flex-wrap items-center justify-between gap-2">
                 <span>
                   Open any step to customize. Editing a ceremony or section automatically opens it on the left preview.
@@ -2002,50 +2064,17 @@ export default function CustomizePage() {
                 formatSeconds={formatSeconds}
                 onOpenMusicTab={() => setActiveTab('music')}
               />
-              {/* ======================================================== */}
-              {/* SAVE & APPLY CHANGES BUTTON (At the end of Details)     */}
-              {/* ======================================================== */}
-              <div className="pt-4 border-t border-[#DFCDB0] sticky bottom-0 bg-[#FFFDF9]/95 backdrop-blur-md p-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 shadow-[0_-8px_25px_rgba(73,52,31,0.08)] z-20 space-y-2">
-                <button
-                  type="button"
-                  onClick={handleManualSave}
-                  disabled={isDraftSaving}
-                  className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A77B35] to-[#7A5722] hover:from-[#7A5722] hover:to-[#8F6E3B] text-white font-serif font-bold text-sm tracking-wide shadow-lg shadow-[#A77B35]/25 flex items-center justify-center gap-2 transition-all transform active:scale-[0.99] cursor-pointer"
-                >
-                  {saveBannerMessage ? (
-                    <>
-                      <Check className="w-4.5 h-4.5 text-emerald-300" />
-                      <span>{saveBannerMessage}</span>
-                    </>
-                  ) : isDraftSaving ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                      <span>Saving &amp; Updating...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 text-[#FFF2D4]" />
-                      <span>Save &amp; Apply Changes</span>
-                    </>
-                  )}
-                </button>
-                <div className="flex items-center justify-between text-[10.5px] text-[#8F6E3B]">
-                  <span>{photoConfig.totalSlots > 0 ? "✦ Saves all custom dates, names, venues & photos" : "✦ Saves all custom dates, names, venues & functions"}</span>
-                  <button
-                    type="button"
-                    onClick={() => setMobileView('preview')}
-                    className="md:hidden font-semibold underline text-[#8F6E3B] hover:text-[#5C4523] cursor-pointer"
-                  >
-                    View in Live Preview 📱
-                  </button>
-                </div>
-              </div>
+              {renderSaveChangesBar(
+                photoConfig.totalSlots > 0
+                  ? '✦ Saves all custom dates, names, venues & photos'
+                  : '✦ Saves all custom dates, names, venues & functions'
+              )}
             </div>
           )}
 
           {/* TAB 2: MUSIC FREEDOM ("USE WHATEVER SONG WE WANT") */}
           {activeTab === 'music' && (
-            <div className="p-4 sm:p-6 space-y-6 pb-36">
+            <div className="p-4 sm:p-6 space-y-6 pb-8 md:pb-36">
               {/* Introduction Note */}
               <div className="p-4 rounded-xl bg-[#FAF7F0] border border-[#E8DFC8] space-y-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#8F6E3B] uppercase tracking-wider">
@@ -2613,46 +2642,56 @@ export default function CustomizePage() {
                   </div>
                 </div>
 
-                {/* SAVE & APPLY CHANGES BUTTON (At the end of Music) */}
-                <div className="pt-4 border-t border-[#DFCDB0] sticky bottom-0 bg-[#FFFDF9]/95 backdrop-blur-md p-4 -mx-4 sm:-mx-6 -mb-4 sm:-mb-6 shadow-[0_-8px_25px_rgba(73,52,31,0.08)] z-20 space-y-2">
-                  <button
-                    type="button"
-                    onClick={handleManualSave}
-                    disabled={isDraftSaving}
-                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A77B35] to-[#7A5722] hover:from-[#7A5722] hover:to-[#8F6E3B] text-white font-serif font-bold text-sm tracking-wide shadow-lg shadow-[#A77B35]/25 flex items-center justify-center gap-2 transition-all transform active:scale-[0.99] cursor-pointer"
-                  >
-                    {saveBannerMessage ? (
-                      <>
-                        <Check className="w-4.5 h-4.5 text-emerald-300" />
-                        <span>{saveBannerMessage}</span>
-                      </>
-                    ) : isDraftSaving ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        <span>Saving &amp; Updating...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Save className="w-4 h-4 text-[#FFF2D4]" />
-                        <span>Save &amp; Apply Changes</span>
-                      </>
-                    )}
-                  </button>
-                  <div className="flex items-center justify-between text-[10.5px] text-[#8F6E3B]">
-                    <span>✦ Saves audio loop and start timestamp to preview</span>
-                    <button
-                      type="button"
-                      onClick={() => setMobileView('preview')}
-                      className="md:hidden font-semibold underline text-[#8F6E3B] hover:text-[#5C4523] cursor-pointer"
-                    >
-                      View in Live Preview 📱
-                    </button>
-                  </div>
-                </div>
+                {renderSaveChangesBar('✦ Saves audio loop and start timestamp to preview')}
               </div>
             </div>
           )}
         </div>
+      </div>
+
+      {/* Mobile Bottom Thumb-Zone Express Bar (Skips cluttered Cart straight to Publish & Pay) */}
+      <div
+        className="md:hidden shrink-0 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#DFCEAF] px-3 py-2.5 shadow-[0_-6px_24px_rgba(73,52,31,0.1)] flex items-center gap-2.5 z-30"
+        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.625rem)' }}
+      >
+        <div className="shrink-0 pr-1">
+          <span className="text-[9.5px] uppercase tracking-wider text-[#7A634E] font-semibold block leading-tight">
+            Instant Live
+          </span>
+          <span className="text-base font-serif font-bold text-[#2C2114] leading-tight">
+            ₹{templatePrice}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => handleSaveAndContinue('/cart')}
+          disabled={addingToCart}
+          className="px-3 py-2.5 rounded-xl border border-[#DFCEAF] bg-white text-[#5C4523] text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+          title="Save to Cart"
+        >
+          <ShoppingBag className="w-3.5 h-3.5 text-[#8F6E3B]" />
+          <span>Cart</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => handleSaveAndContinue('/checkout')}
+          disabled={addingToCart}
+          className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A88347] to-[#8F6E3B] text-white text-xs font-bold shadow-gold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform disabled:opacity-60 cursor-pointer"
+        >
+          {addingToCart ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <span>Opening Checkout...</span>
+            </>
+          ) : (
+            <>
+              <span>Publish &amp; Pay ₹{templatePrice}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </>
+          )}
+        </button>
       </div>
 
       {/* Try-Before-You-Publish Modal */}

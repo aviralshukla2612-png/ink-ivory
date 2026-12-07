@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Type, Image as ImageIcon, Music2, LayoutGrid, Sliders } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { useEditorStore } from '../../store/editor.store';
@@ -13,6 +14,8 @@ const TOOLS = [
 ];
 
 export function EditorToolbar() {
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets?.bottom || 0;
   const { activeTool, setActiveTool, selectedElementId, selectElement } = useEditorStore();
 
   const handleToolPress = (toolId) => {
@@ -52,7 +55,7 @@ export function EditorToolbar() {
 
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { height: 64 + bottomInset, paddingBottom: bottomInset }]}>
       {TOOLS.map((tool) => {
         const Icon = tool.icon;
         const isActive = activeTool === tool.id;

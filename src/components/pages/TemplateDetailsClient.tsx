@@ -59,9 +59,9 @@ export default function TemplateDetailsPage() {
 
   const isFav = isInWishlist(template.id);
 
-  const handleAddToCart = () => {
+  const handleBuyNow = () => {
     addToCart(template);
-    router.push('/cart');
+    router.push('/checkout');
   };
 
   return (
@@ -157,7 +157,7 @@ export default function TemplateDetailsPage() {
                 )}
               </div>
               <p className="text-[11px] text-[#7A634E] mt-1">
-                One-time purchase • Unlimited edits & downloads in PNG & PDF
+                One-time purchase • Unlimited edits, live public link &amp; guest RSVP
               </p>
             </div>
 
@@ -177,11 +177,11 @@ export default function TemplateDetailsPage() {
               </Link>
 
               <button
-                onClick={handleAddToCart}
-                className="w-full py-3.5 px-6 rounded-xl bg-white hover:bg-[#FAF7F2] border border-[#8F6E3B] text-[#8F6E3B] text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition-all"
+                onClick={handleBuyNow}
+                className="w-full py-3.5 px-6 rounded-xl bg-white hover:bg-[#FAF7F2] border border-[#8F6E3B] text-[#8F6E3B] text-xs sm:text-sm font-semibold shadow-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
                 <ShoppingBag className="w-4 h-4" />
-                <span>Add to Cart & Checkout</span>
+                <span>Express Checkout · ₹{template.price}</span>
               </button>
             </div>
 
@@ -189,7 +189,7 @@ export default function TemplateDetailsPage() {
             <div className="pt-4 border-t border-[#E8DFC8] space-y-2.5">
               <div className="flex items-center gap-2 text-xs text-[#49341F]">
                 <Check className="w-4 h-4 text-[#2E6B3F]" />
-                <span>Instant High-Resolution PNG & Vector PDF Download</span>
+                <span>Live Interactive Invitation Website • Custom Share Link</span>
               </div>
               <div className="flex items-center gap-2 text-xs text-[#49341F]">
                 <Check className="w-4 h-4 text-[#2E6B3F]" />

@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Linking, Modal, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Linking, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { X, Lock } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
@@ -109,7 +110,8 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onCancel}>
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaProvider>
+        <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
         <View style={styles.header}>
           <View style={styles.titleRow}>
             <Lock size={14} color={Colors.primary} />
@@ -170,7 +172,8 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
             } catch {}
           }}
         />
-      </SafeAreaView>
+        </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   );
 }

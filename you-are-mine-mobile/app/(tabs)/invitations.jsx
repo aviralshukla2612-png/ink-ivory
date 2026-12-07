@@ -176,7 +176,7 @@ export default function InvitationsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <Header title="My Invitations" showNotification={false} />
 
       {/* Segmented Filter Pills */}

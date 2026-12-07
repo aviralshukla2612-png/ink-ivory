@@ -3,7 +3,7 @@
     "name": "YOU ARE MINE",
     "slug": "you-are-mine",
     "scheme": "youaremine",
-    "version": "1.0.11",
+    "version": "1.0.12",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "youaremine.com",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "backgroundColor": "#F8F4EC",
         "foregroundImage": "./assets/android-icon-foreground.png"

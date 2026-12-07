@@ -22,6 +22,7 @@ import { DraftsService } from '../../services/drafts.service';
 import { TemplatesService } from '../../services/templates.service';
 import { useAuthStore } from '../../store/auth.store';
 import { useCartStore } from '../../store/cart.store';
+import { useEditorStore } from '../../store/editor.store';
 
 import { DltPhoneOtpCard } from '../auth/DltPhoneOtpCard';
 import OrderSummaryCard from './OrderSummaryCard';
@@ -81,23 +82,33 @@ export default function PublicationCheckoutScreen({ draftId }) {
       try {
         setLoading(true);
 
-        // 1. Resolve Template metadata and existing Draft (if any) in parallel
-        let draftData = await DraftsService.getDraft(draftId).catch(() => null);
+        // 1. Resolve Template metadata and existing Draft (including offline/local editor draft fallback)
+        const editorSnapshot = useEditorStore.getState();
+        const isLocalDraftId = String(draftId).startsWith('drf_local_');
+        let draftData = isLocalDraftId
+          ? null
+          : await DraftsService.getDraft(draftId).catch(() => null);
         let templateData = null;
+
+        const matchingStoreTemplateId =
+          editorSnapshot?.draftId === draftId ? editorSnapshot?.templateId : null;
 
         try {
           const templates = await TemplatesService.getTemplates();
-          const lookupId = draftData?.templateId || draftId;
+          const lookupId = draftData?.templateId || matchingStoreTemplateId || draftId;
           templateData = templates.find((t) => t.id === lookupId || t.slug === lookupId) || null;
         } catch (tErr) {
           console.warn('Template fetch warning:', tErr);
         }
 
-        if (!templateData && String(draftId).startsWith('tpl-')) {
-          try {
-            templateData = await TemplatesService.getTemplateById(draftId);
-          } catch (tErr) {
-            console.warn('Single template fetch warning:', tErr);
+        if (!templateData) {
+          const fallbackTplId = matchingStoreTemplateId || (String(draftId).startsWith('tpl-') ? draftId : null);
+          if (fallbackTplId) {
+            try {
+              templateData = await TemplatesService.getTemplateById(fallbackTplId);
+            } catch (tErr) {
+              console.warn('Single template fetch warning:', tErr);
+            }
           }
         }
 

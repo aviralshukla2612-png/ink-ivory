@@ -3,12 +3,16 @@
 
 import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Lock, Sparkles } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 
 export default function CheckoutFooter({ finalAmount, onPublishAndPay, loading }) {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(20, (insets?.bottom || 0) + 14);
+
   return (
-    <View style={styles.footerContainer}>
+    <View style={[styles.footerContainer, { paddingBottom: bottomPadding }]}>
       <View style={styles.securityRow}>
         <Lock size={12} color={Colors.mutedGold} />
         <Text style={styles.securityText}>256-Bit SSL Encryption • Instant Official Publication</Text>

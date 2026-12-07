@@ -14,6 +14,7 @@ export function FloatingAudioPlayer({
   autoPlay = false,
   startTime = 0,
   clipDuration = 0,
+  bottomOffset = 84,
 }) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -101,7 +102,7 @@ export function FloatingAudioPlayer({
   if (!trackUrl) return null;
 
   return (
-    <View style={styles.floatingContainer}>
+    <View style={[styles.floatingContainer, { bottom: bottomOffset }]}>
       <View style={styles.pillCard}>
         {/* Play/Pause Button */}
         <TouchableOpacity

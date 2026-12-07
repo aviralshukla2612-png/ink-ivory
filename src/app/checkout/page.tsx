@@ -11,6 +11,8 @@ import {
   Sparkles,
   Phone,
   Loader2,
+  Tag,
+  ChevronDown,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { CardPreview } from '@/components/cards/CardPreview';
@@ -23,7 +25,33 @@ import {
 
 export default function CheckoutPage() {
   const router = useRouter();
-  const { cart, totalPrice, discount, clearCart, updateItemDraftId } = useCart();
+  const {
+    cart,
+    totalPrice,
+    discount,
+    clearCart,
+    updateItemDraftId,
+    appliedCoupon,
+    applyCoupon,
+    removeCoupon,
+  } = useCart();
+
+  const [showMobileSummary, setShowMobileSummary] = useState(false);
+  const [showPromoInput, setShowPromoInput] = useState(Boolean(appliedCoupon));
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState('');
+
+  const handleApplyCoupon = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCouponError('');
+    if (!couponInput.trim()) return;
+    const success = applyCoupon(couponInput);
+    if (!success) {
+      setCouponError('Invalid promo code. Try INK10 or WEDDING20');
+    } else {
+      setCouponInput('');
+    }
+  };
 
   const [customerPhone, setCustomerPhone] = useState('');
   const [otpDigits, setOtpDigits] = useState(['', '', '', '']);
@@ -528,23 +556,33 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="w-full bg-[#F8F4EC] min-h-screen py-8 sm:py-14">
+    <div className="w-full bg-[#F8F4EC] min-h-screen py-5 sm:py-12 pb-16">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Breadcrumb */}
-        <div className="mb-6 flex items-center gap-2 text-xs text-[#8C6837]">
-          <Link href="/cart" className="hover:underline flex items-center gap-1">
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Back to Cart</span>
-          </Link>
-          <span>/</span>
-          <span className="text-[#49341F] font-medium">Digital Checkout</span>
+        <div className="mb-4 sm:mb-6 flex items-center justify-between gap-2 text-xs text-[#8C6837]">
+          <div className="flex items-center gap-2">
+            <Link href="/cart" className="hover:underline flex items-center gap-1">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Cart</span>
+            </Link>
+            <span>/</span>
+            <span className="text-[#49341F] font-medium">Express Checkout</span>
+          </div>
+          {cart[0]?.template?.id && (
+            <Link
+              href={`/customize/${cart[0].template.id}${cart[0].draftId ? `?draftId=${cart[0].draftId}` : ''}`}
+              className="text-[11px] font-semibold text-[#8F6E3B] hover:underline"
+            >
+              Edit Card
+            </Link>
+          )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 items-start">
+
           {/* LEFT: Phone Number & OTP Payment Form (Col 7) */}
-          <div className="lg:col-span-7 bg-[#FCFAF6] rounded-3xl p-6 sm:p-8 border border-[#DFCEAF] shadow-luxury space-y-6">
+          <div className="order-2 lg:order-1 lg:col-span-7 bg-[#FCFAF6] rounded-2xl sm:rounded-3xl p-5 sm:p-8 border border-[#DFCEAF] shadow-luxury space-y-5 sm:space-y-6">
             <div>
               <span className="text-[10px] font-semibold tracking-widest uppercase text-[#8C6837] block mb-1">
                 Instant Verification &amp; Payment
@@ -730,66 +768,158 @@ export default function CheckoutPage() {
             )}
           </div>
 
-          {/* RIGHT: Order Summary (Col 5) */}
-          <div className="lg:col-span-5 bg-[#FCFAF6] rounded-3xl p-6 sm:p-8 border border-[#DFCEAF] shadow-luxury space-y-6">
-            <h3 className="font-serif text-lg font-medium text-[#2C2114] border-b border-[#EFE7D5] pb-3">
-              Order Summary ({cart.length} item{cart.length > 1 ? 's' : ''})
-            </h3>
-
-            {/* Cart Items List */}
-            <div className="space-y-4 max-h-[360px] overflow-y-auto pr-1">
-              {cart.map((item, idx) => (
-                <div key={item.customizedId || idx} className="flex gap-3 items-center">
-                  <div className="w-14 h-18 sm:w-16 sm:h-20 rounded-xl overflow-hidden border border-[#DFCEAF] bg-[#111827] relative flex-shrink-0 shadow-sm aspect-[3/4]">
-                    <img
-                      src={item.template?.previewImage || '/images/templates/royal-navy-wedding-card.webp'}
-                      alt={item.template?.title || 'Card thumbnail'}
-                      className="w-full h-full object-cover object-center"
+          {/* ORDER SUMMARY: Compact collapsible strip above OTP on < lg mobile; full right column on lg+ */}
+          <div className="order-1 lg:order-2 lg:col-span-5 bg-[#FCFAF6] rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-[#DFCEAF] shadow-luxury space-y-4 sm:space-y-6">
+            {/* Mobile Compact Summary Toggle Bar */}
+            <button
+              type="button"
+              onClick={() => setShowMobileSummary((prev) => !prev)}
+              className="lg:hidden w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-13 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#111827] shrink-0">
+                  <img
+                    src={cart[0]?.template?.previewImage || '/images/templates/royal-navy-wedding-card.webp'}
+                    alt={cart[0]?.template?.title || 'Card thumbnail'}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-[#2C2114] truncate">
+                    {cart[0]?.customization?.names || cart[0]?.template?.title || 'Digital Invitation'}
+                    {cart.length > 1 ? ` +${cart.length - 1} more` : ''}
+                  </p>
+                  <p className="text-[11px] text-[#8F6E3B] font-medium flex items-center gap-1">
+                    <span>{showMobileSummary ? 'Hide details & promo' : 'View details & promo code'}</span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 transition-transform ${showMobileSummary ? 'rotate-180' : ''}`}
                     />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="text-xs font-semibold text-[#2C2114] truncate">
-                      {item.customization?.names || item.template.title}
-                    </h4>
-                    <p className="text-[10px] text-[#7A634E] truncate">
-                      {item.template.occasion} • Live Invitation
-                    </p>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-[11px] text-[#99816B] line-through">₹{item.template.originalPrice || 999}</span>
-                      <span className="text-xs font-bold text-[#8F6E3B]">₹{item.template.price}</span>
-                      <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1 py-0.5 rounded font-semibold">70% OFF</span>
+                  </p>
+                </div>
+              </div>
+              <div className="text-right shrink-0">
+                <span className="text-base font-serif font-bold text-[#2C2114]">₹{totalPrice}</span>
+                {discount > 0 && (
+                  <span className="block text-[9.5px] font-semibold text-[#2E6B3F]">
+                    -₹{discount} off
+                  </span>
+                )}
+              </div>
+            </button>
+
+            <div className={`${showMobileSummary ? 'block pt-3 border-t border-[#EFE7D5]' : 'hidden'} lg:block space-y-5`}>
+              <h3 className="hidden lg:block font-serif text-lg font-medium text-[#2C2114] border-b border-[#EFE7D5] pb-3">
+                Order Summary ({cart.length} item{cart.length > 1 ? 's' : ''})
+              </h3>
+
+              {/* Cart Items List */}
+              <div className="space-y-3.5 max-h-[360px] overflow-y-auto pr-1">
+                {cart.map((item, idx) => (
+                  <div key={item.customizedId || idx} className="flex gap-3 items-center">
+                    <div className="w-12 h-16 sm:w-16 sm:h-20 rounded-xl overflow-hidden border border-[#DFCEAF] bg-[#111827] relative flex-shrink-0 shadow-sm aspect-[3/4]">
+                      <img
+                        src={item.template?.previewImage || '/images/templates/royal-navy-wedding-card.webp'}
+                        alt={item.template?.title || 'Card thumbnail'}
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-xs font-semibold text-[#2C2114] truncate">
+                        {item.customization?.names || item.template.title}
+                      </h4>
+                      <p className="text-[10px] text-[#7A634E] truncate">
+                        {item.template.occasion} • Live Invitation
+                      </p>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <span className="text-[11px] text-[#99816B] line-through">₹{item.template.originalPrice || 999}</span>
+                        <span className="text-xs font-bold text-[#8F6E3B]">₹{item.template.price}</span>
+                        <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1 py-0.5 rounded font-semibold">70% OFF</span>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
 
-            {/* Price Breakdown */}
-            <div className="border-t border-[#EFE7D5] pt-4 space-y-2 text-xs">
-              <div className="flex justify-between text-[#7A634E]">
-                <span>Subtotal</span>
-                <span>₹{totalPrice + discount}</span>
-              </div>
-              {discount > 0 && (
-                <div className="flex justify-between text-[#2E6B3F] font-medium">
-                  <span>Discount</span>
-                  <span>-₹{discount}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-[#7A634E]">
-                <span>Delivery</span>
-                <span className="text-[#2E6B3F] font-medium">Instant Digital Unlock</span>
-              </div>
-              <div className="flex justify-between text-sm font-serif font-semibold text-[#2C2114] pt-2 border-t border-[#EFE7D5]">
-                <span>Total Due</span>
-                <span className="text-[#8F6E3B]">₹{totalPrice}</span>
-              </div>
-            </div>
+              {/* Collapsible Promo Code (works even when user comes directly from Customizer) */}
+              <div className="border-t border-[#EFE7D5] pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowPromoInput((prev) => !prev)}
+                  className="w-full flex items-center justify-between text-xs font-medium text-[#49341F] cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Tag className="w-3.5 h-3.5 text-[#A77B35]" />
+                    <span>{appliedCoupon ? `Promo Applied (${appliedCoupon})` : 'Have a promo code?'}</span>
+                  </span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#8F6E3B] transition-transform ${
+                      showPromoInput || appliedCoupon ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
 
-            {/* Guarantee Callout */}
-            <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DFCEAF] flex items-center gap-2.5 text-[11px] text-[#5C4523]">
-              <Sparkles className="w-4 h-4 text-[#8F6E3B] flex-shrink-0" />
-              <span>Includes lifetime hosting, guest RSVP dashboard, and instant music sync.</span>
+                {(showPromoInput || appliedCoupon) && (
+                  <form onSubmit={handleApplyCoupon} className="space-y-2 mt-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value)}
+                        placeholder="INK10"
+                        className="flex-1 px-3 py-1.5 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] uppercase focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-3.5 py-1.5 bg-[#8F6E3B] text-white text-xs font-semibold rounded-xl hover:bg-[#7D5F31] cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </div>
+                    {couponError && <p className="text-[10px] text-red-600">{couponError}</p>}
+                    {appliedCoupon && (
+                      <div className="flex items-center justify-between text-xs text-[#2E6B3F] bg-[#E8F3EA] p-2 rounded-lg">
+                        <span>Code &quot;{appliedCoupon}&quot; active!</span>
+                        <button
+                          type="button"
+                          onClick={removeCoupon}
+                          className="text-red-500 hover:underline font-bold cursor-pointer"
+                          aria-label="Remove promo code"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    )}
+                  </form>
+                )}
+              </div>
+
+              {/* Price Breakdown */}
+              <div className="border-t border-[#EFE7D5] pt-3 space-y-2 text-xs">
+                <div className="flex justify-between text-[#7A634E]">
+                  <span>Subtotal</span>
+                  <span>₹{totalPrice + discount}</span>
+                </div>
+                {discount > 0 && (
+                  <div className="flex justify-between text-[#2E6B3F] font-medium">
+                    <span>Discount</span>
+                    <span>-₹{discount}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-[#7A634E]">
+                  <span>Delivery</span>
+                  <span className="text-[#2E6B3F] font-medium">Instant Digital Unlock</span>
+                </div>
+                <div className="flex justify-between text-sm font-serif font-semibold text-[#2C2114] pt-2 border-t border-[#EFE7D5]">
+                  <span>Total Due</span>
+                  <span className="text-[#8F6E3B]">₹{totalPrice}</span>
+                </div>
+              </div>
+
+              {/* Guarantee Callout */}
+              <div className="p-3 bg-[#FAF7F2] rounded-xl border border-[#DFCEAF] flex items-center gap-2.5 text-[11px] text-[#5C4523]">
+                <Sparkles className="w-4 h-4 text-[#8F6E3B] flex-shrink-0" />
+                <span>Includes lifetime hosting, guest RSVP dashboard, and instant music sync.</span>
+              </div>
             </div>
           </div>
 

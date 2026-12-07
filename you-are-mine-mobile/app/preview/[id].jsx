@@ -12,7 +12,7 @@ import {
   Dimensions,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import {
   ChevronLeft,
@@ -47,6 +47,8 @@ export default function InvitationPreviewScreen() {
   const router = useRouter();
 
   const isPure = pure === 'true' || fullscreen === 'true';
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets?.bottom || 0;
   const store = useEditorStore();
   const [loading, setLoading] = useState(true);
   const [envelopeOpened, setEnvelopeOpened] = useState(isPure || gate === 'open' || Boolean(slide));
@@ -270,7 +272,10 @@ export default function InvitationPreviewScreen() {
   const isPublished = Boolean(draftData?.isPublished || publicationData);
 
   return (
-    <SafeAreaView style={[styles.safeArea, isPure && { paddingBottom: 0 }]}>
+    <SafeAreaView
+      style={[styles.safeArea, isPure && { paddingBottom: 0 }]}
+      edges={isPure ? ['top', 'bottom', 'left', 'right'] : ['top', 'left', 'right']}
+    >
       {/* Header */}
       {!isPure && (
         <View style={styles.header}>
@@ -350,12 +355,13 @@ export default function InvitationPreviewScreen() {
           trackTitle={musicTitle}
           startTime={fields.audioStartTime || 0}
           clipDuration={fields.audioClipDuration || 0}
+          bottomOffset={84 + bottomInset}
         />
       ) : null}
 
       {/* Bottom Sticky Action Bar */}
       {!isPure && (
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { height: 74 + bottomInset, paddingBottom: bottomInset }]}>
           {draftData?.isDemo ? (
             <TouchableOpacity
               style={styles.customizeDemoBtn}

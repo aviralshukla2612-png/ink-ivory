@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Undo2, Redo2, Check, AlertCircle, Eye } from 'lucide-react-native';
+import { ChevronLeft, Undo2, Redo2, Eye, Send } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 import { useEditorStore } from '../../store/editor.store';
 
@@ -9,6 +9,8 @@ export function EditorHeader({
   title = 'Edit Invitation',
   viewMode = 'website',
   onToggleViewMode,
+  onPublishNow,
+  isPublishing = false,
 }) {
   const router = useRouter();
   const {
@@ -66,27 +68,29 @@ export function EditorHeader({
         </TouchableOpacity>
       )}
 
-      {/* Action Controls: Undo, Redo, Preview & Save */}
+      {/* Action Controls: Undo/Redo (Canvas only), Preview, Save, Quick Publish */}
       <View style={styles.rightCluster}>
-        {/* Undo */}
-        <TouchableOpacity
-          style={[styles.smallBtn, !undoAvailable && styles.disabledBtn]}
-          onPress={undo}
-          disabled={!undoAvailable}
-          activeOpacity={0.7}
-        >
-          <Undo2 size={17} color={undoAvailable ? Colors.textPrimary : '#C0B3A8'} />
-        </TouchableOpacity>
+        {viewMode === 'canvas' ? (
+          <>
+            <TouchableOpacity
+              style={[styles.smallBtn, !undoAvailable && styles.disabledBtn]}
+              onPress={undo}
+              disabled={!undoAvailable}
+              activeOpacity={0.7}
+            >
+              <Undo2 size={17} color={undoAvailable ? Colors.textPrimary : '#C0B3A8'} />
+            </TouchableOpacity>
 
-        {/* Redo */}
-        <TouchableOpacity
-          style={[styles.smallBtn, !redoAvailable && styles.disabledBtn]}
-          onPress={redo}
-          disabled={!redoAvailable}
-          activeOpacity={0.7}
-        >
-          <Redo2 size={17} color={redoAvailable ? Colors.textPrimary : '#C0B3A8'} />
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.smallBtn, !redoAvailable && styles.disabledBtn]}
+              onPress={redo}
+              disabled={!redoAvailable}
+              activeOpacity={0.7}
+            >
+              <Redo2 size={17} color={redoAvailable ? Colors.textPrimary : '#C0B3A8'} />
+            </TouchableOpacity>
+          </>
+        ) : null}
 
         {/* Preview Button */}
         <TouchableOpacity
@@ -122,6 +126,23 @@ export function EditorHeader({
             </Text>
           )}
         </TouchableOpacity>
+
+        {/* Compact Express Publish button in Canvas header (Website mode has dedicated bottom dock) */}
+        {viewMode === 'canvas' && onPublishNow ? (
+          <TouchableOpacity
+            style={styles.headerPublishBtn}
+            onPress={onPublishNow}
+            disabled={isPublishing}
+            activeOpacity={0.85}
+            accessibilityLabel="Publish and Pay"
+          >
+            {isPublishing ? (
+              <ActivityIndicator size="small" color={Colors.champagne} />
+            ) : (
+              <Send size={15} color={Colors.champagne} />
+            )}
+          </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );
@@ -204,11 +225,21 @@ const styles = StyleSheet.create({
   saveButton: {
     backgroundColor: Colors.primary,
     paddingVertical: 7,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: Colors.deepBurgundy,
-    minWidth: 62,
+    minWidth: 58,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerPublishBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.deepBurgundy,
+    borderWidth: 1,
+    borderColor: Colors.champagneGold,
     alignItems: 'center',
     justifyContent: 'center',
   },

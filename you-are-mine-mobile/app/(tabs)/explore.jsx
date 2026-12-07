@@ -69,7 +69,7 @@ export default function ExploreScreen() {
   }, [templates, selectedCategory, searchQuery]);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       {/* Header: Explore Templates with Clean Transparent Vector Brand Mark */}
       <Header title="Explore Templates" showLogoWithTitle={true} showNotification={false} />
 

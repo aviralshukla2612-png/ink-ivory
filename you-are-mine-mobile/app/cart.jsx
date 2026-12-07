@@ -6,13 +6,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import {
   ArrowRight,
   Edit3,
-  Play,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
@@ -116,11 +115,6 @@ export default function CartScreen() {
                             {tpl.occasionBadge || tpl.occasion || 'Wedding'}
                           </Text>
                         </View>
-                        <View style={styles.tierBadge}>
-                          <Text style={styles.tierText}>
-                            {tpl.tierBadge || tpl.tier || 'BESPOKE'}
-                          </Text>
-                        </View>
                       </View>
 
                       <Text style={styles.itemTitle} numberOfLines={2}>
@@ -150,21 +144,11 @@ export default function CartScreen() {
                     <TouchableOpacity
                       accessibilityRole="button"
                       style={styles.secondaryActionBtn}
-                      onPress={() => router.push(`/preview/${tpl.id}?mode=demo`)}
-                      activeOpacity={0.8}
-                    >
-                      <Play size={13} color={Colors.primary} />
-                      <Text style={styles.secondaryActionText}>Demo</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      style={styles.secondaryActionBtn}
-                      onPress={() => router.push(`/editor/${tpl.id}`)}
+                      onPress={() => router.push(`/editor/${item.draftId || tpl.id}`)}
                       activeOpacity={0.8}
                     >
                       <Edit3 size={13} color={Colors.primary} />
-                      <Text style={styles.secondaryActionText}>Customize</Text>
+                      <Text style={styles.secondaryActionText}>Edit Design</Text>
                     </TouchableOpacity>
 
                     <TouchableOpacity
@@ -174,7 +158,7 @@ export default function CartScreen() {
                       activeOpacity={0.85}
                     >
                       <Sparkles size={13} color={Colors.champagneGold} />
-                      <Text style={styles.buyNowText}>Buy Now</Text>
+                      <Text style={styles.buyNowText}>Pay ₹{priceVal}</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -190,22 +174,10 @@ export default function CartScreen() {
           </ScrollView>
 
           {/* Bottom Summary Bar */}
-          <View style={styles.bottomBar}>
-            <View>
-              <Text style={styles.totalLabel}>CART TOTAL</Text>
-              <Text style={styles.totalAmount}>₹{totalRupees}</Text>
-            </View>
-
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.checkoutBtn}
-              onPress={() => primaryCheckoutTarget && router.push(`/checkout/${primaryCheckoutTarget}`)}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.checkoutBtnText}>Proceed to Checkout</Text>
-              <ArrowRight size={16} color={Colors.champagneGold} />
-            </TouchableOpacity>
-          </View>
+          <CartBottomBar
+            totalRupees={totalRupees}
+            onCheckout={() => primaryCheckoutTarget && router.push(`/checkout/${primaryCheckoutTarget}`)}
+          />
         </>
       )}
     </SafeAreaView>
@@ -271,7 +243,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 120,
+    paddingBottom: 140,
   },
   topSummaryRow: {
     flexDirection: 'row',
@@ -440,11 +412,17 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: Colors.border,
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingTop: 14,
+    paddingBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 14,
+    elevation: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
   },
   totalLabel: {
     fontSize: 10,
@@ -473,3 +451,27 @@ const styles = StyleSheet.create({
     color: Colors.champagneGold,
   },
 });
+
+function CartBottomBar({ totalRupees, onCheckout }) {
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(16, (insets?.bottom || 0) + 12);
+
+  return (
+    <View style={[styles.bottomBar, { paddingBottom: bottomPadding }]}>
+      <View>
+        <Text style={styles.totalLabel}>CART TOTAL</Text>
+        <Text style={styles.totalAmount}>₹{totalRupees}</Text>
+      </View>
+
+      <TouchableOpacity
+        accessibilityRole="button"
+        style={styles.checkoutBtn}
+        onPress={onCheckout}
+        activeOpacity={0.85}
+      >
+        <Text style={styles.checkoutBtnText}>Proceed to Checkout</Text>
+        <ArrowRight size={16} color={Colors.champagneGold} />
+      </TouchableOpacity>
+    </View>
+  );
+}

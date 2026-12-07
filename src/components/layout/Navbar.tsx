@@ -119,6 +119,9 @@ export const Navbar: React.FC = () => {
     return null;
   }
 
+  const hideMobileBottomNav =
+    pathname?.startsWith('/cart') || pathname?.startsWith('/checkout');
+
   // Click handlers for homepage in-page navigation
   const handleHomeClick = (e: React.MouseEvent) => {
     if (pathname === '/') {
@@ -358,7 +361,8 @@ export const Navbar: React.FC = () => {
         </div>
       </header>
 
-      {/* MOBILE APPLICATION BOTTOM NAVIGATION BAR (Docked at bottom of phone view) */}
+      {/* MOBILE APPLICATION BOTTOM NAVIGATION BAR (Docked at bottom of phone view; hidden on Cart & Checkout so express pay bar owns the bottom thumb zone) */}
+      {!hideMobileBottomNav && (
       <nav
         aria-label="Mobile app navigation"
         className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#E8DFC8] px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] select-none"
@@ -429,6 +433,7 @@ export const Navbar: React.FC = () => {
           </button>
         </div>
       </nav>
+      )}
 
       {/* MOBILE APPLICATION BOTTOM SHEET DRAWER */}
       {mobileMenuOpen && (

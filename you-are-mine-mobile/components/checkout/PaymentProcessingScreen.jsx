@@ -2,7 +2,8 @@
 // Displays a calm, elegant animated state while payment verification is underway.
 
 import React from 'react';
-import { View, Text, SafeAreaView, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Sparkles, ShieldCheck } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 

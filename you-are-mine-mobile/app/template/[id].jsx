@@ -10,7 +10,7 @@ import {
   Linking,
 } from 'react-native';
 import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -49,6 +49,8 @@ export default function TemplateDetailsScreen() {
   const router = useRouter();
   const { width: windowWidth } = useWindowDimensions();
   const isTablet = windowWidth >= 768;
+  const insets = useSafeAreaInsets();
+  const bottomInset = insets?.bottom || 0;
 
   const { isFavorite, toggleFavorite } = useFavoritesStore();
   const favorited = isFavorite(String(id));
@@ -109,7 +111,7 @@ export default function TemplateDetailsScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       {/* Top Header Navigation */}
       <View style={[styles.topNav, isTablet && styles.topNavTablet]}>
         <TouchableOpacity
@@ -363,21 +365,19 @@ export default function TemplateDetailsScreen() {
         )}
       </ScrollView>
 
-      {/* Bottom Sticky CTA Bar */}
-      <View style={[styles.bottomBar, isTablet && styles.bottomBarTablet]}>
-        <TouchableOpacity
-          style={[styles.demoButton, isTablet && styles.demoButtonTablet]}
-          onPress={handleOpenDemo}
-          activeOpacity={0.8}
-        >
-          <Play size={16} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 6 }} />
-          <Text style={[styles.demoButtonText, isTablet && styles.demoButtonTextTablet]}>Live Demo</Text>
-        </TouchableOpacity>
-
+      {/* Bottom Sticky CTA Bar: Clean Bag Shortcut + Demo + Primary Customize */}
+      <View
+        style={[
+          styles.bottomBar,
+          isTablet && styles.bottomBarTablet,
+          { paddingBottom: isTablet ? Math.max(18, bottomInset + 12) : Math.max(14, bottomInset + 12) },
+        ]}
+      >
         <TouchableOpacity
           accessibilityRole="button"
+          accessibilityLabel={inCart ? 'View in Cart' : 'Save to Cart'}
           style={[
-            styles.cartDetailBtn,
+            styles.cartIconBtn,
             isTablet && styles.demoButtonTablet,
             inCart && styles.cartDetailBtnActive,
           ]}
@@ -385,19 +385,31 @@ export default function TemplateDetailsScreen() {
           activeOpacity={0.8}
         >
           {inCart ? (
-            <Check size={16} color={Colors.champagneGold} style={{ marginRight: 6 }} />
+            <Check size={18} color={Colors.champagneGold} />
           ) : (
-            <ShoppingBag size={16} color={Colors.primary} style={{ marginRight: 6 }} />
+            <ShoppingBag size={18} color={Colors.primary} />
           )}
-          <Text
-            style={[
-              styles.demoButtonText,
-              isTablet && styles.demoButtonTextTablet,
-              inCart && styles.cartDetailTextActive,
-            ]}
-          >
-            {inCart ? 'In Cart' : 'Add to Cart'}
-          </Text>
+          {isTablet ? (
+            <Text
+              style={[
+                styles.demoButtonText,
+                styles.demoButtonTextTablet,
+                inCart && styles.cartDetailTextActive,
+                { marginLeft: 8 },
+              ]}
+            >
+              {inCart ? 'In Cart' : 'Add to Cart'}
+            </Text>
+          ) : null}
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.demoButton, isTablet && styles.demoButtonTablet]}
+          onPress={handleOpenDemo}
+          activeOpacity={0.8}
+        >
+          <Play size={16} color={Colors.primary} fill={Colors.primary} style={{ marginRight: 6 }} />
+          <Text style={[styles.demoButtonText, isTablet && styles.demoButtonTextTablet]}>Demo</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -405,8 +417,10 @@ export default function TemplateDetailsScreen() {
           onPress={handleCustomize}
           activeOpacity={0.85}
         >
-          <ArrowRight size={17} color="#FFFFFF" style={{ marginRight: 6 }} />
-          <Text style={styles.customizePillText}>Customize</Text>
+          <Text style={styles.customizePillText}>
+            Customize{template?.price ? ` · ₹${template.price}` : ''}
+          </Text>
+          <ArrowRight size={17} color="#FFFFFF" style={{ marginLeft: 6 }} />
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -483,10 +497,10 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: 136,
   },
   scrollContentTablet: {
-    paddingBottom: 110,
+    paddingBottom: 140,
     paddingTop: 12,
   },
 
@@ -918,6 +932,17 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#5C1D24',
   },
+  cartIconBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: Colors.champagneGold,
+    backgroundColor: '#FAF5ED',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   cartDetailBtn: {
     flex: 1,
     height: 48,
@@ -937,7 +962,7 @@ const styles = StyleSheet.create({
     color: Colors.champagneGold,
   },
   customizePillBtn: {
-    flex: 1.3,
+    flex: 1.65,
     height: 48,
     borderRadius: 24,
     backgroundColor: Colors.primary,

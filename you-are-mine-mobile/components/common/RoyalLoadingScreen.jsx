@@ -5,18 +5,17 @@ import {
   Image,
   StyleSheet,
   Animated,
-  Dimensions,
   Easing,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sparkles } from 'lucide-react-native';
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 /**
  * Curated Rotating Luxury Invitation Slides
- * Dynamically cycles throughout the 0 → 100 counting sequence.
+ * Dynamically cycles throughout the loading sequence.
  */
 const SHOWCASE_SLIDES = [
   {
@@ -64,6 +63,10 @@ export function RoyalLoadingScreen({
   fullScreen = true,
   onFinished,
 }) {
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const isCompact = !fullScreen || windowHeight < 680;
+
   const [count, setCount] = useState(0);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
 
@@ -72,84 +75,68 @@ export function RoyalLoadingScreen({
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const cardGlow = useRef(new Animated.Value(0.45)).current;
   const fadeOutAnim = useRef(new Animated.Value(1)).current;
-  const slideFadeAnim = useRef(new Animated.Value(1)).current;
+  const finishedCalledRef = useRef(false);
 
-  // Slide switcher: calm, luxurious cinematic crossfade every 1100ms (matching Zarvion pacing)
+  // Smooth slide switcher without decode blank flashes
   useEffect(() => {
     const slideInterval = setInterval(() => {
-      Animated.sequence([
-        Animated.timing(slideFadeAnim, {
-          toValue: 0.15,
-          duration: 250,
-          easing: Easing.out(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(slideFadeAnim, {
-          toValue: 1,
-          duration: 350,
-          easing: Easing.in(Easing.ease),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ]).start();
-
       setActiveSlideIndex((prev) => (prev + 1) % SHOWCASE_SLIDES.length);
-    }, 1100);
+    }, 950);
 
     return () => clearInterval(slideInterval);
   }, []);
 
-  // Counter 0 to 100 animation: calm, steady, luxurious progression (~3.4 seconds)
+  // Counter progression: completes cleanly at 100% when onFinished is set, or holds gently at 96% during async loads
   useEffect(() => {
-    let current = 0;
-    const duration = 3400; // 3.4 seconds smooth, measured pacing like Zarvion
+    const hasCallback = typeof onFinished === 'function';
+    const targetPercent = hasCallback ? 100 : 96;
+    const duration = hasCallback ? 2400 : 2200;
     const startTime = Date.now();
+    let finishTimeout = null;
 
     const timer = setInterval(() => {
       const elapsed = Date.now() - startTime;
       const progress = Math.min(1, elapsed / duration);
 
-      // Non-linear easing: starts steady, speeds up smoothly through mid-range, finishes crisp
       const eased =
         progress < 0.5
           ? 2 * progress * progress
           : 1 - Math.pow(-2 * progress + 2, 2) / 2;
 
-      current = Math.min(100, Math.floor(eased * 100));
+      const current = Math.min(targetPercent, Math.floor(eased * targetPercent));
       setCount(current);
 
       if (progress >= 1) {
         clearInterval(timer);
-        setCount(100);
-        if (onFinished) {
-          setTimeout(() => {
+        setCount(targetPercent);
+        if (hasCallback && !finishedCalledRef.current) {
+          finishTimeout = setTimeout(() => {
+            if (finishedCalledRef.current) return;
+            finishedCalledRef.current = true;
             Animated.timing(fadeOutAnim, {
-              toValue: 0,
-              duration: 350,
+              toValue: 0.92,
+              duration: 180,
               useNativeDriver: Platform.OS !== 'web',
             }).start(() => {
-              if (typeof onFinished === 'function') {
-                onFinished();
-              }
+              onFinished();
             });
-          }, 200);
+          }, 150);
         }
       }
     }, 24);
 
-    // Progress bar animation
     Animated.timing(countProgress, {
-      toValue: 100,
-      duration: duration,
+      toValue: targetPercent,
+      duration,
       easing: Easing.bezier(0.25, 0.1, 0.25, 1),
       useNativeDriver: false,
     }).start();
 
-    // Subtle ambient breathing on central showcase card
     const ambientLoop = Animated.loop(
       Animated.sequence([
         Animated.parallel([
           Animated.timing(pulseAnim, {
-            toValue: 1.025,
+            toValue: 1.02,
             duration: 1400,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: Platform.OS !== 'web',
@@ -181,6 +168,7 @@ export function RoyalLoadingScreen({
 
     return () => {
       clearInterval(timer);
+      if (finishTimeout) clearTimeout(finishTimeout);
       ambientLoop.stop();
     };
   }, []);
@@ -192,92 +180,168 @@ export function RoyalLoadingScreen({
 
   const activeSlide = SHOWCASE_SLIDES[activeSlideIndex] || SHOWCASE_SLIDES[0];
 
-  const content = (
-    <Animated.View style={[styles.canvas, { opacity: fadeOutAnim }]}>
-      {/* Ambient Deep Radial Backlight */}
-      <View style={styles.ambientBacklight} />
+  // Responsive dimensions adapting safely to compact inline and small Android viewports
+  const logoWidth = isCompact ? 112 : Math.min(136, Math.round(windowWidth * 0.36));
+  const logoHeight = Math.round(logoWidth / 3);
+  const counterFontSize = isCompact ? 38 : Math.min(54, Math.round(windowWidth * 0.135));
+  const cardWidth = isCompact
+    ? Math.min(Math.max(180, windowWidth - 96), 232)
+    : Math.min(Math.max(220, windowWidth - 64), 286);
+  const cardHeight = isCompact
+    ? 172
+    : Math.min(Math.max(220, Math.round(windowHeight * 0.36)), 300);
+  const backlightSize = Math.round(Math.min(windowWidth * 0.72, 320));
 
-      {/* TOP HEADER ROW: Brand Logo on Left, Big Counting Number on Right */}
+  const content = (
+    <Animated.View
+      style={[
+        styles.canvas,
+        isCompact && styles.canvasCompact,
+        { opacity: fadeOutAnim },
+      ]}
+    >
+      {/* Ambient Deep Radial Backlight (centered flex alignment) */}
+      <View pointerEvents="none" style={styles.backlightCenter}>
+        <View
+          style={[
+            styles.ambientBacklight,
+            {
+              width: backlightSize,
+              height: backlightSize,
+              borderRadius: backlightSize / 2,
+            },
+          ]}
+        />
+      </View>
+
+      {/* TOP HEADER ROW: Official Cream Brand Plaque on Left, Crisp Numeric Counter on Right */}
       <View style={styles.topHeaderRow}>
-        {/* Official Website Cream Brand Logo Plaque */}
-        <View style={styles.brandContainer}>
+        <View style={[styles.brandContainer, isCompact && styles.brandContainerCompact]}>
           <Image
             source={require('../../assets/logo.png')}
-            style={styles.logoBanner}
+            style={{ width: logoWidth, height: logoHeight }}
             resizeMode="contain"
+            fadeDuration={0}
           />
         </View>
 
-        {/* Big Modern Numeric Counter (0 -> 100) */}
         <View style={styles.counterContainer}>
-          <Text style={styles.counterNumber}>
+          <Text
+            allowFontScaling={false}
+            numberOfLines={1}
+            style={[
+              styles.counterNumber,
+              {
+                fontSize: counterFontSize,
+                lineHeight: counterFontSize + 8,
+              },
+            ]}
+          >
             {String(count).padStart(2, '0')}
           </Text>
-          <Text style={styles.counterPercent}>%</Text>
+          <Text
+            allowFontScaling={false}
+            style={[
+              styles.counterPercent,
+              isCompact && { fontSize: 16, marginTop: 4 },
+            ]}
+          >
+            %
+          </Text>
         </View>
       </View>
 
-      {/* CENTER: Illuminated 3D Glass Showcase Card (Dynamically Crossfading) */}
-      <View style={styles.centerContainer}>
-        {/* Ambient Neon Backglow */}
+      {/* CENTER: Illuminated Showcase Card (All slides mounted cleanly for flicker-free Android switching) */}
+      <View style={[styles.centerContainer, isCompact && styles.centerContainerCompact]}>
         <Animated.View
           style={[
             styles.glowAura,
             {
+              width: Math.round(cardWidth * 1.12),
+              height: Math.round(cardHeight * 1.08),
               opacity: cardGlow,
               transform: [{ scale: pulseAnim }],
             },
           ]}
         />
 
-        {/* The Showcase Glass Portal */}
         <Animated.View
           style={[
             styles.showcaseCard,
             {
+              width: cardWidth,
+              height: cardHeight,
               transform: [{ scale: pulseAnim }],
             },
           ]}
         >
-          {/* Dynamically Crossfading Card Visual Artwork */}
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFillObject,
-              { opacity: slideFadeAnim },
-            ]}
-          >
-            <Image
-              source={activeSlide.image}
-              style={styles.cardArtwork}
-              resizeMode="cover"
-            />
-          </Animated.View>
+          {SHOWCASE_SLIDES.map((slide, idx) => (
+            <View
+              key={slide.title}
+              style={[
+                styles.slideLayer,
+                {
+                  opacity: idx === activeSlideIndex ? 1 : 0,
+                  zIndex: idx === activeSlideIndex ? 1 : 0,
+                },
+              ]}
+            >
+              <Image
+                source={slide.image}
+                style={styles.cardArtwork}
+                resizeMode="cover"
+                fadeDuration={0}
+              />
+            </View>
+          ))}
 
-          {/* Dark Glassmorphic Gradient Overlay */}
+          {/* Dark Glassmorphic Vignette Overlay */}
           <View style={styles.cardGlassOverlay} />
 
-          {/* Dynamic Card Monogram, Badge & Metadata */}
-          <Animated.View
-            style={[
-              styles.cardInnerContent,
-              { opacity: slideFadeAnim },
-            ]}
-          >
+          {/* Badge & Metadata */}
+          <View style={[styles.cardInnerContent, isCompact && { padding: 12 }]}>
             <View style={styles.cardPill}>
               <Sparkles size={11} color="#D7B875" />
-              <Text style={styles.cardPillText}>{activeSlide.badge}</Text>
+              <Text allowFontScaling={false} numberOfLines={1} style={styles.cardPillText}>
+                {activeSlide.badge}
+              </Text>
             </View>
 
-            <View style={styles.cardBottomMeta}>
-              <Text style={styles.cardTitle}>{activeSlide.title}</Text>
-              <Text style={styles.cardSubtitle}>{activeSlide.subtitle}</Text>
+            <View style={[styles.cardBottomMeta, isCompact && { padding: 9 }]}>
+              <Text
+                numberOfLines={1}
+                style={[styles.cardTitle, isCompact && { fontSize: 13 }]}
+              >
+                {activeSlide.title}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.cardSubtitle, isCompact && { fontSize: 10.5 }]}
+              >
+                {activeSlide.subtitle}
+              </Text>
             </View>
-          </Animated.View>
+          </View>
         </Animated.View>
       </View>
 
-      {/* BOTTOM SECTION: Ultra-Minimal Slim Neon Golden Progress Line */}
+      {/* BOTTOM SECTION: Editorial Tagline, Progress Bar & Status Footer */}
       <View style={styles.bottomSection}>
+        <View style={[styles.quoteRow, isCompact && { marginBottom: 10 }]}>
+          <Text allowFontScaling={false} numberOfLines={1} style={styles.subtitleEyebrow}>
+            {subtitle}
+          </Text>
+          <Text
+            numberOfLines={2}
+            style={[
+              styles.quoteHeadline,
+              isCompact && { fontSize: 14, lineHeight: 20 },
+            ]}
+          >
+            {message}
+          </Text>
+        </View>
+
         <View style={styles.progressTrack}>
           <Animated.View
             style={[
@@ -288,15 +352,38 @@ export function RoyalLoadingScreen({
             ]}
           />
         </View>
+
+        <View style={styles.footerRow}>
+          <Text allowFontScaling={false} numberOfLines={1} style={styles.footerBrand}>
+            {title}
+          </Text>
+          <Text allowFontScaling={false} style={styles.footerStatus}>
+            CURATING · {String(count).padStart(2, '0')}%
+          </Text>
+        </View>
       </View>
     </Animated.View>
   );
 
   if (fullScreen) {
+    const topPad = Math.max(insets?.top || 0, Platform.OS === 'android' ? 28 : 16);
+    const bottomPad = Math.max(insets?.bottom || 0, 16);
+
     return (
-      <SafeAreaView style={styles.safeArea} edges={['top', 'bottom', 'left', 'right']}>
+      <View
+        style={[
+          styles.safeArea,
+          {
+            paddingTop: topPad,
+            paddingBottom: bottomPad,
+            paddingLeft: insets?.left || 0,
+            paddingRight: insets?.right || 0,
+          },
+        ]}
+      >
+        <StatusBar style="light" backgroundColor="#2A0C16" />
         {content}
-      </SafeAreaView>
+      </View>
     );
   }
 
@@ -306,40 +393,47 @@ export function RoyalLoadingScreen({
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#2A0C16', // Luxury Deep Royal Burgundy Wine (No black!)
+    backgroundColor: '#2A0C16',
   },
   inlineContainer: {
-    minHeight: 480,
-    backgroundColor: '#2A0C16',
-    borderRadius: 24,
-    overflow: 'hidden',
+    marginHorizontal: 16,
     marginVertical: 12,
+    minHeight: 350,
+    backgroundColor: '#2A0C16',
+    borderRadius: 22,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(215, 184, 117, 0.35)',
   },
   canvas: {
     flex: 1,
-    backgroundColor: '#2A0C16', // Luxury Deep Royal Burgundy Wine
+    backgroundColor: '#2A0C16',
     paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 24,
+    paddingTop: 12,
+    paddingBottom: 18,
     justifyContent: 'space-between',
     position: 'relative',
   },
+  canvasCompact: {
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 14,
+  },
+  backlightCenter: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ambientBacklight: {
-    position: 'absolute',
-    top: '25%',
-    left: '15%',
-    width: SCREEN_WIDTH * 0.7,
-    height: SCREEN_WIDTH * 0.7,
-    borderRadius: (SCREEN_WIDTH * 0.7) / 2,
-    backgroundColor: 'rgba(215, 184, 117, 0.12)',
+    backgroundColor: 'rgba(215, 184, 117, 0.11)',
   },
 
   /* Top Header Row */
   topHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
+    gap: 12,
     zIndex: 10,
   },
   brandContainer: {
@@ -350,29 +444,30 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderWidth: 1,
-    borderColor: 'rgba(215, 184, 117, 0.6)',
+    borderColor: 'rgba(215, 184, 117, 0.65)',
   },
-  logoBanner: {
-    width: 138,
-    height: 46,
+  brandContainerCompact: {
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
 
-  /* Big Numeric Counter (Right Side, Exactly Like Zarvion) */
+  /* Numeric Counter */
   counterContainer: {
     flexDirection: 'row',
     alignItems: 'flex-start',
+    flexShrink: 0,
   },
   counterNumber: {
     fontFamily: Platform.OS === 'ios' ? 'Helvetica Neue' : 'sans-serif',
-    fontSize: 68,
     fontWeight: '900',
     color: '#FFFFFF',
-    letterSpacing: -1.5,
-    lineHeight: 68,
+    letterSpacing: -1,
+    includeFontPadding: false,
     fontVariant: ['tabular-nums'],
-    textShadowColor: 'rgba(215, 184, 117, 0.4)',
+    textShadowColor: 'rgba(215, 184, 117, 0.35)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    textShadowRadius: 8,
   },
   counterPercent: {
     fontSize: 20,
@@ -382,24 +477,23 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  /* Center: Showcase Portal Card */
+  /* Center Showcase Card */
   centerContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 18,
+    marginVertical: 14,
     position: 'relative',
+  },
+  centerContainerCompact: {
+    marginVertical: 12,
   },
   glowAura: {
     position: 'absolute',
-    width: SCREEN_WIDTH * 0.72,
-    height: SCREEN_HEIGHT * 0.38,
     borderRadius: 28,
     backgroundColor: 'rgba(215, 184, 117, 0.16)',
   },
   showcaseCard: {
-    width: Math.min(SCREEN_WIDTH - 64, 290),
-    height: Math.min(SCREEN_HEIGHT * 0.42, 320),
     borderRadius: 22,
     overflow: 'hidden',
     borderWidth: 1.5,
@@ -412,22 +506,28 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     position: 'relative',
   },
-  cardArtwork: {
+  slideLayer: {
     ...StyleSheet.absoluteFillObject,
+  },
+  cardArtwork: {
+    width: '100%',
+    height: '100%',
   },
   cardGlassOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(42, 12, 22, 0.08)',
+    zIndex: 2,
   },
   cardInnerContent: {
     ...StyleSheet.absoluteFillObject,
-    padding: 16,
+    padding: 15,
     justifyContent: 'space-between',
+    zIndex: 3,
   },
   cardPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(53, 19, 29, 0.92)',
     paddingHorizontal: 10,
@@ -435,16 +535,17 @@ const styles = StyleSheet.create({
     borderRadius: 100,
     borderWidth: 1,
     borderColor: 'rgba(215, 184, 117, 0.5)',
+    maxWidth: '94%',
   },
   cardPillText: {
     fontSize: 9.5,
     fontWeight: '700',
     color: '#EDE2CF',
-    letterSpacing: 1.2,
+    letterSpacing: 1.1,
   },
   cardBottomMeta: {
     backgroundColor: 'rgba(42, 12, 22, 0.90)',
-    padding: 12,
+    padding: 11,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(215, 184, 117, 0.35)',
@@ -464,23 +565,32 @@ const styles = StyleSheet.create({
 
   /* Bottom Section */
   bottomSection: {
-    paddingBottom: 4,
+    paddingBottom: 2,
+    zIndex: 10,
   },
   quoteRow: {
-    marginBottom: 16,
+    marginBottom: 12,
+  },
+  subtitleEyebrow: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#D7B875',
+    letterSpacing: 1.8,
+    marginBottom: 4,
+    textTransform: 'uppercase',
   },
   quoteHeadline: {
     fontFamily: Platform.OS === 'ios' ? 'Helvetica Neue' : 'sans-serif',
-    fontSize: 18,
+    fontSize: 16.5,
     fontWeight: '700',
     color: '#FFFFFF',
-    lineHeight: 25,
-    letterSpacing: -0.3,
+    lineHeight: 23,
+    letterSpacing: -0.2,
   },
   progressTrack: {
     width: '100%',
-    height: 3,
-    backgroundColor: 'rgba(215, 184, 117, 0.18)',
+    height: 3.5,
+    backgroundColor: 'rgba(215, 184, 117, 0.2)',
     borderRadius: 2,
     overflow: 'hidden',
     marginBottom: 10,
@@ -494,12 +604,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 12,
   },
   footerBrand: {
     fontSize: 9.5,
     fontWeight: '700',
-    color: 'rgba(237, 226, 207, 0.45)',
-    letterSpacing: 1.5,
+    color: 'rgba(237, 226, 207, 0.55)',
+    letterSpacing: 1.4,
+    flexShrink: 1,
   },
   footerStatus: {
     fontSize: 9.5,

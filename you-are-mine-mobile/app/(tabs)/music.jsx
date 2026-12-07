@@ -217,7 +217,7 @@ export default function MusicScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
       <Header />
 
       {/* Hero Banner with Logo & Sound Library Title */}

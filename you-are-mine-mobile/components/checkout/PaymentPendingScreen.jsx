@@ -2,7 +2,8 @@
 // Handles asynchronous pending payments and checks backend order reconciliation status.
 
 import React, { useState } from 'react';
-import { View, Text, SafeAreaView, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Clock, RefreshCw, ArrowLeft, ShieldAlert } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
