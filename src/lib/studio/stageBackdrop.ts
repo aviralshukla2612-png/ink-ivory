@@ -7,6 +7,8 @@ export type StageThemeKey =
   | 'template-04'
   | 'template-05'
   | 'template-06'
+  | 'template-07'
+  | 'template-08'
   | 'birthday'
   | 'valentine'
   | 'date-planner';
@@ -180,6 +182,20 @@ const STAGE_THEMES: Record<StageThemeKey, StageBackdropTheme> = {
     modalBackdropStyle: { backgroundColor: '#F6E7DF', color: '#3A1F2B' },
     ...LIGHT_CHROME,
   },
+  'template-07': {
+    key: 'template-07',
+    imageUrl: '/stage-bgs/template-07.jpg',
+    baseColor: '#EDE1D3',
+    modalBackdropStyle: { backgroundColor: '#EDE1D3', color: '#5E4742' },
+    ...LIGHT_CHROME,
+  },
+  'template-08': {
+    key: 'template-08',
+    imageUrl: '/stage-bgs/template-08.jpg',
+    baseColor: '#1B0E11',
+    modalBackdropStyle: { backgroundColor: '#1B0E11', color: '#FFF6E4' },
+    ...makeDarkChrome('#180C0E', '#573322'),
+  },
   birthday: {
     key: 'birthday',
     imageUrl: '/stage-bgs/birthday.jpg',
@@ -205,6 +221,22 @@ const STAGE_THEMES: Record<StageThemeKey, StageBackdropTheme> = {
 
 export function resolveStageBackdrop(identifier?: string | null): StageBackdropTheme {
   const s = String(identifier || '').toLowerCase();
+  if (
+    s.includes('template-08') ||
+    s.includes('tpl-wedding-jaipur-08') ||
+    s.includes('royal-jaipur-palace') ||
+    s.includes('jaipur-08')
+  ) {
+    return STAGE_THEMES['template-08'];
+  }
+  if (
+    s.includes('template-07') ||
+    s.includes('tpl-wedding-mughal-07') ||
+    s.includes('royal-mughal-archway') ||
+    s.includes('mughal-archway')
+  ) {
+    return STAGE_THEMES['template-07'];
+  }
   if (
     s.includes('template-06') ||
     s.includes('tpl-wedding-terrace-06') ||

@@ -127,6 +127,36 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         galleryCount: 0,
         totalSlots: 2,
       };
+    case 'template-07':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: false,
+        heroLabel: 'Mughal Palace Archway Art',
+        heroHint: 'This cinematic design uses bespoke illustrated Mughal archway and embossed envelope art — customize all names, parents, dates, venues, ceremonies, and music live.',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 0,
+      };
+    case 'template-08':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: true,
+        heroLabel: 'Groom & Bride Portraits',
+        heroHint: 'Upload custom Bride & Groom portraits to appear inside royal gold frames across the Couple & Ceremony scenes (with X/Y/Zoom framing).',
+        supportsFraming: true,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 2,
+      };
     case 'birthday':
       return {
         hasHeroPhoto: true,
@@ -631,6 +661,21 @@ export function StudioDetailsSteps({
                 />
               </div>
             )}
+
+            {templateKey === 'template-07' && (
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Google Maps Directions Link (Optional)
+                </label>
+                <input
+                  type="url"
+                  value={fields.mapUrl || ''}
+                  onChange={(e) => handleFieldChange('mapUrl', e.target.value)}
+                  placeholder="https://maps.google.com/?q=Al+Zahiya+Wedding+Hall+Dubai"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
           </div>
 
           {/* Wedding Ceremony Itinerary (NO forced images inside functions!) */}
@@ -939,55 +984,81 @@ export function StudioDetailsSteps({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs font-semibold text-[#49341F] mb-1">
-                      Groom&apos;s Parents
+                      {templateKey === 'template-07' ? "First Person's Parents (Bride)" : "Groom's Parents"}
                     </label>
-                    <input
-                      type="text"
-                      value={fields.groomParents || ''}
-                      onChange={(e) =>
-                        handleFieldChange('groomParents', e.target.value)
-                      }
-                      placeholder="Son of Smt. & Shri..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-                    />
+                    {templateKey === 'template-07' ? (
+                      <textarea
+                        rows={2}
+                        value={fields.brideParents ?? ''}
+                        onChange={(e) =>
+                          handleFieldChange('brideParents', e.target.value)
+                        }
+                        placeholder={"DAUGHTER OF MR. & MRS.\nMALIK ARSHAD NASEEM"}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={fields.groomParents || ''}
+                        onChange={(e) =>
+                          handleFieldChange('groomParents', e.target.value)
+                        }
+                        placeholder="Son of Smt. & Shri..."
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-[#49341F] mb-1">
-                      Bride&apos;s Parents
+                      {templateKey === 'template-07' ? "Second Person's Parents (Groom)" : "Bride's Parents"}
                     </label>
-                    <input
-                      type="text"
-                      value={fields.brideParents || ''}
-                      onChange={(e) =>
-                        handleFieldChange('brideParents', e.target.value)
-                      }
-                      placeholder="Daughter of Smt. & Shri..."
-                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-                    />
+                    {templateKey === 'template-07' ? (
+                      <textarea
+                        rows={2}
+                        value={fields.groomParents ?? ''}
+                        onChange={(e) =>
+                          handleFieldChange('groomParents', e.target.value)
+                        }
+                        placeholder={"SON OF MR. & MRS.\nMALIK SUHAIL YAWAR"}
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        value={fields.brideParents || ''}
+                        onChange={(e) =>
+                          handleFieldChange('brideParents', e.target.value)
+                        }
+                        placeholder="Daughter of Smt. & Shri..."
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    )}
                   </div>
                 </div>
 
-                <div
-                  onFocusCapture={
-                    templateKey === 'template-06'
-                      ? () => focusPreviewSection('family-hosts')
-                      : undefined
-                  }
-                >
-                  <label className="block text-xs font-semibold text-[#49341F] mb-1 flex items-center gap-1.5">
-                    <Users className="w-3.5 h-3.5 text-[#A77B35]" />
-                    <span>Hosts / Family Blessings Line</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={fields.host || ''}
-                    onChange={(e) => handleFieldChange('host', e.target.value)}
-                    placeholder="e.g. With love, the Kapoor & Mehta Families"
-                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-                  />
-                </div>
+                {templateKey !== 'template-07' && (
+                  <div
+                    onFocusCapture={
+                      templateKey === 'template-06'
+                        ? () => focusPreviewSection('family-hosts')
+                        : undefined
+                    }
+                  >
+                    <label className="block text-xs font-semibold text-[#49341F] mb-1 flex items-center gap-1.5">
+                      <Users className="w-3.5 h-3.5 text-[#A77B35]" />
+                      <span>Hosts / Family Blessings Line</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={fields.host || ''}
+                      onChange={(e) => handleFieldChange('host', e.target.value)}
+                      placeholder="e.g. With love, the Kapoor & Mehta Families"
+                      className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                    />
+                  </div>
+                )}
 
-                {templateKey === 'template-06' && (
+                {(templateKey === 'template-06' || templateKey === 'template-08') && (
                   <div className="space-y-3 pt-1">
                     <div onFocusCapture={() => focusPreviewSection('family-elders')}>
                       <label className="block text-xs font-semibold text-[#49341F] mb-1">
@@ -1936,20 +2007,130 @@ export function StudioDetailsSteps({
             </div>
           )}
 
-          <div>
-            <label className="block text-xs font-semibold text-[#49341F] mb-1">
-              {templateKey === 'valentine'
-                ? 'Romantic Subheading'
-                : 'Personal Invitation Message'}
-            </label>
-            <textarea
-              rows={3}
-              value={fields.message || ''}
-              onChange={(e) => handleFieldChange('message', e.target.value)}
-              placeholder="Write your heartfelt message for guests..."
-              className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-            />
-          </div>
+          {templateKey === 'template-07' && (
+            <div className="space-y-3">
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Top Sacred Invocation
+                </label>
+                <input
+                  type="text"
+                  value={fields.eyebrow ?? ''}
+                  onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                  placeholder='Bismillah (or "With the blessings of Lord Ganesha")'
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+                <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                  {[
+                    { label: 'Bismillah (Arabic)', val: 'Bismillah' },
+                    { label: 'Shubh Vivah', val: 'Shubh Vivah' },
+                    { label: 'Lord Ganesha', val: 'With the blessings of Lord Ganesha' },
+                    { label: 'None', val: '' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        focusPreviewSection('hero');
+                        handleFieldChange('eyebrow', chip.val);
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[10.5px] border cursor-pointer transition-colors ${
+                        (fields.eyebrow ?? '') === chip.val
+                          ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
+                          : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Formal Invitation Line
+                </label>
+                <textarea
+                  rows={2}
+                  value={fields.requestLine ?? 'WE REQUEST THE HONOUR OF\nYOUR PRESENCE AT THE'}
+                  onChange={(e) => handleFieldChange('requestLine', e.target.value)}
+                  placeholder={'WE REQUEST THE HONOUR OF\nYOUR PRESENCE AT THE'}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" onFocusCapture={() => focusPreviewSection('hero')}>
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Ceremony Script Title
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.headline ?? 'Wedding Ceremony'}
+                    onChange={(e) => handleFieldChange('headline', e.target.value)}
+                    placeholder="Wedding Ceremony"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Beloved Tagline (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.introLine ?? 'OF THEIR BELOVED DAUGHTER'}
+                    onChange={(e) => handleFieldChange('introLine', e.target.value)}
+                    placeholder="OF THEIR BELOVED DAUGHTER"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div onFocusCapture={() => focusPreviewSection('details')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Venue Heading Label
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.venueLabel ?? 'VENUE:'}
+                    onChange={(e) => handleFieldChange('venueLabel', e.target.value)}
+                    placeholder="VENUE:"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div onFocusCapture={() => focusPreviewSection('event')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Celebrations Slide Heading
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.eventsHeading ?? 'Celebrations'}
+                    onChange={(e) => handleFieldChange('eventsHeading', e.target.value)}
+                    placeholder="Celebrations"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {templateKey !== 'template-07' && (
+            <div>
+              <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                {templateKey === 'valentine'
+                  ? 'Romantic Subheading'
+                  : 'Personal Invitation Message'}
+              </label>
+              <textarea
+                rows={3}
+                value={fields.message || ''}
+                onChange={(e) => handleFieldChange('message', e.target.value)}
+                placeholder="Write your heartfelt message for guests..."
+                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+              />
+            </div>
+          )}
 
           {(templateKey === 'valentine' ||
             templateKey === 'birthday' ||
@@ -1972,7 +2153,7 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-          {templateKey === 'template-06' && (
+          {(templateKey === 'template-06' || templateKey === 'template-08') && (
             <div
               className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"
               onFocusCapture={() => focusPreviewSection('closing')}
@@ -2031,13 +2212,16 @@ export function StudioDetailsSteps({
       {/* ========================================================== */}
       <AccordionStep
         stepNumber={stepNum.music}
-        title="Music & replies"
-        subtitle={fields.songTitle || 'Soundtrack & RSVP confirmation'}
+        title={templateKey === 'template-07' ? 'Music' : 'Music & replies'}
+        subtitle={
+          fields.songTitle ||
+          (templateKey === 'template-07' ? 'Royal soundtrack selection' : 'Soundtrack & RSVP confirmation')
+        }
         isOpen={openStep === 'music'}
         onToggle={() => toggle('music')}
       >
         <div id="studio-slot-music" className={`space-y-4 ${hlClass('studio-slot-music')}`}>
-          {isWedding && (
+          {isWedding && templateKey !== 'template-07' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
                 RSVP Contact / WhatsApp Number

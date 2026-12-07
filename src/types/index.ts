@@ -48,6 +48,10 @@ export interface MemoryItem {
 export interface EditableFields {
   eyebrow?: string;
   headline?: string;
+  requestLine?: string;
+  introLine?: string;
+  venueLabel?: string;
+  eventsHeading?: string;
   names: string;
   secondaryName?: string;
   date: string;

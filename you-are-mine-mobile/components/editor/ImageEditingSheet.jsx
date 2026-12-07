@@ -29,7 +29,9 @@ export function ImageEditingSheet() {
 
   const isTerraceTemplate =
     String(template?.id || '').includes('terrace-06') ||
-    String(template?.liveDemoUrl || '').includes('template-06');
+    String(template?.liveDemoUrl || '').includes('template-06') ||
+    String(template?.id || '').includes('jaipur-08') ||
+    String(template?.liveDemoUrl || '').includes('template-08');
   const photoElement = elements.photo || {};
   const currentScale = photoElement.scale || 1.0;
 

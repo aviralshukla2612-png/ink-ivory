@@ -5,6 +5,8 @@ export const STAGE_BACKDROPS = {
   'template-04': require('../assets/stage-bgs/template-04.jpg'),
   'template-05': require('../assets/stage-bgs/template-05.jpg'),
   'template-06': require('../assets/stage-bgs/template-06.jpg'),
+  'template-07': require('../assets/stage-bgs/template-07.jpg'),
+  'template-08': require('../assets/stage-bgs/template-08.jpg'),
   valentine: require('../assets/stage-bgs/valentine.jpg'),
   birthday: require('../assets/stage-bgs/birthday.jpg'),
   'date-planner': require('../assets/stage-bgs/date-planner.jpg'),
@@ -17,6 +19,8 @@ export function resolveStageBackdropKey(templateOrId) {
       : templateOrId?.id || templateOrId?.templateId || templateOrId?.slug || '';
   const id = String(rawId).toLowerCase();
 
+  if (id.includes('template-08') || id.includes('jaipur-08') || id.includes('royal-jaipur')) return 'template-08';
+  if (id.includes('template-07') || id.includes('mughal-07') || id.includes('mughal-archway')) return 'template-07';
   if (id.includes('06') || id.includes('terrace') || id.includes('lakeside')) return 'template-06';
   if (id.includes('01') || id.includes('wedding-01') || id.includes('classic-01') || id.includes('navy')) return 'template-01';
   if (id.includes('02') || id.includes('royal-02') || id.includes('mehfil') || id.includes('lake') || id.includes('anniversary') || id.includes('golden-botanical')) return 'template-02';

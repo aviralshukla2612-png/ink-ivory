@@ -30,6 +30,22 @@ function injectSharedOfflineFonts(html) {
 }
 
 function getTemplateMeta(rawId) {
+  if (rawId.includes('template-08') || rawId.includes('jaipur-08') || rawId.includes('royal-jaipur')) {
+    return {
+      key: '08',
+      defaultTitle: 'Royal Jaipur Palace Story',
+      defaultNames: 'Shreya & Jay',
+      defaultPaletteBg: '#0e0809',
+    };
+  }
+  if (rawId.includes('template-07') || rawId.includes('mughal-07') || rawId.includes('mughal-archway')) {
+    return {
+      key: '07',
+      defaultTitle: 'Royal Mughal Archway',
+      defaultNames: 'Shanaya Arshad & Faran Suhail',
+      defaultPaletteBg: '#ede1d3',
+    };
+  }
   if (rawId.includes('06') || rawId.includes('terrace') || rawId.includes('lakeside')) {
     return {
       key: '06',
@@ -120,6 +136,12 @@ function loadOfflineBundledHtml(metaKey) {
     case '06':
       rawHtml = require('./bundledTemplate06Html').TEMPLATE_06_BUNDLED_HTML;
       break;
+    case '07':
+      rawHtml = require('./bundledTemplate07Html').TEMPLATE_07_BUNDLED_HTML;
+      break;
+    case '08':
+      rawHtml = require('./bundledTemplate08Html').TEMPLATE_08_BUNDLED_HTML;
+      break;
     case 'valentine':
       rawHtml = require('./bundledValentineHtml').TEMPLATE_VALENTINE_BUNDLED_HTML;
       break;
@@ -206,12 +228,16 @@ export function SharedWebInvitationViewport({
       city: fields.city || 'Udaipur, Rajasthan',
       mapUrl: fields.mapUrl || '',
       rsvp: fields.rsvp || '',
-      brideParents: fields.brideParents || 'Smt. Sunita & Shri Harshvardhan Singhania',
-      groomParents: fields.groomParents || 'Smt. Gayatri & Shri Vikramaditya Kapoor',
+      brideParents: fields.brideParents !== undefined ? fields.brideParents : (offlineKey === '07' ? 'DAUGHTER OF MR. & MRS.\nMALIK ARSHAD NASEEM' : 'Smt. Sunita & Shri Harshvardhan Singhania'),
+      groomParents: fields.groomParents !== undefined ? fields.groomParents : (offlineKey === '07' ? 'SON OF MR. & MRS.\nMALIK SUHAIL YAWAR' : 'Smt. Gayatri & Shri Vikramaditya Kapoor'),
       family: fields.family || fields.host || 'Singhania & Kapoor Families',
       host: fields.host || fields.family || 'Singhania & Kapoor Families',
       eyebrow: fields.eyebrow,
+      requestLine: fields.requestLine,
       headline: fields.headline,
+      introLine: fields.introLine,
+      venueLabel: fields.venueLabel,
+      eventsHeading: fields.eventsHeading,
       message: fields.message,
       eldersBlessing: fields.eldersBlessing,
       lovingMemory: fields.lovingMemory,
@@ -228,7 +254,7 @@ export function SharedWebInvitationViewport({
       bridePhotoScale: fields.bridePhotoScale,
       events: fields.events,
       cardLanguage: fields.cardLanguage,
-      audioSource: fields.audioSource || (offlineKey === '06' ? '/audio/tum-prem-ho.mp3' : '/music/mangal-rang.mp3'),
+      audioSource: fields.audioSource || (offlineKey === '08' ? '/audio/alfaaz.mp3' : offlineKey === '07' ? '/audio/taaj-instrumental.mp3' : offlineKey === '06' ? '/audio/tum-prem-ho.mp3' : '/music/mangal-rang.mp3'),
       audioStartTime: fields.audioStartTime || 0,
       audioClipDuration: fields.audioClipDuration || 0,
       audioEndTime: fields.audioEndTime || 0,
@@ -264,12 +290,32 @@ export function SharedWebInvitationViewport({
       if (fields.time) params.set('time', String(fields.time));
       if (fields.venue || fields.venueName) params.set('venue', String(fields.venue || fields.venueName));
       if (fields.city) params.set('city', String(fields.city));
-      if (fields.brideParents) params.set('brideParents', String(fields.brideParents));
-      if (fields.groomParents) params.set('groomParents', String(fields.groomParents));
+      if (fields.brideParents !== undefined) params.set('brideParents', String(fields.brideParents));
+      if (fields.groomParents !== undefined) params.set('groomParents', String(fields.groomParents));
       if (fields.host || fields.family) params.set('family', String(fields.host || fields.family));
       if (fields.message) params.set('message', String(fields.message));
-      if (fields.eyebrow) params.set('eyebrow', String(fields.eyebrow));
-      if (fields.headline) params.set('headline', String(fields.headline));
+      if (fields.eyebrow !== undefined) params.set('eyebrow', String(fields.eyebrow));
+      if (fields.requestLine !== undefined) params.set('requestLine', String(fields.requestLine));
+      if (fields.headline !== undefined) params.set('headline', String(fields.headline));
+      if (fields.introLine !== undefined) params.set('introLine', String(fields.introLine));
+      if (fields.venueLabel !== undefined) params.set('venueLabel', String(fields.venueLabel));
+      if (fields.eventsHeading !== undefined) params.set('eventsHeading', String(fields.eventsHeading));
+      if (Array.isArray(fields.events) && fields.events.length > 0) {
+        try {
+          params.set(
+            'eventsJson',
+            JSON.stringify(
+              fields.events.map((ev) => ({
+                name: ev?.name || '',
+                icon: ev?.icon || '',
+                date: ev?.date || '',
+                time: ev?.time || '',
+                venue: ev?.venue || '',
+              }))
+            )
+          );
+        } catch {}
+      }
       if (fields.eldersBlessing) params.set('eldersBlessing', String(fields.eldersBlessing));
       if (fields.lovingMemory) params.set('lovingMemory', String(fields.lovingMemory));
       if (fields.littleOnes) params.set('littleOnes', String(fields.littleOnes));

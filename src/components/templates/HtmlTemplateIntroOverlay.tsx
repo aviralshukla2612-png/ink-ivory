@@ -7,7 +7,9 @@ export type HtmlIntroVariant =
   | 'template-03'
   | 'template-04'
   | 'template-05'
-  | 'template-06';
+  | 'template-06'
+  | 'template-07'
+  | 'template-08';
 
 interface HtmlTemplateIntroOverlayProps {
   variant: HtmlIntroVariant;
@@ -184,7 +186,7 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       }
     };
 
-    if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06') {
+    if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06' || variant === 'template-07' || variant === 'template-08') {
       const pal =
         variant === 'template-02'
           ? ['#ffd875', '#ffb48a', '#fff1c1']
@@ -293,7 +295,7 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
 
       ctx.clearRect(0, 0, W, H);
 
-      if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06') {
+      if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06' || variant === 'template-07' || variant === 'template-08') {
         const pal =
           variant === 'template-02'
             ? ['#ffd875', '#ffb48a', '#fff1c1']
@@ -465,6 +467,10 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       ? 'radial-gradient(ellipse at center, #3b1728 0%, #1b0b13 65%, #0d0509 100%)'
       : variant === 'template-06'
       ? 'radial-gradient(ellipse at center, #4b2436 0%, #24101b 65%, #12070d 100%)'
+      : variant === 'template-07'
+      ? 'radial-gradient(ellipse at center, #4a352d 0%, #261a16 65%, #120b09 100%)'
+      : variant === 'template-08'
+      ? 'radial-gradient(ellipse at center, #4a1424 0%, #220810 65%, #0e0407 100%)'
       : 'radial-gradient(ellipse at center, #520d20 0%, #240610 65%, #110207 100%)';
 
   return (

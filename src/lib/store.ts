@@ -619,6 +619,68 @@ function getDefaultData(): DBStore {
         },
         designConfig: { themeColor: "#f6e7df", accentColor: "#b3245f" },
       },
+      {
+        id: "tpl-wedding-mughal-07",
+        slug: "royal-mughal-archway-wedding",
+        title: "Shanaya & Faran — Royal Mughal Archway Wedding",
+        occasion: "Wedding",
+        rendererId: "wedding-mughal-archway",
+        description: "Cinematic embossed floral damask envelope with 3D bronze rose wax seal that opens into a forward palace courtyard dolly and locks onto a candlelit multi-cusped Mughal marble archway with staggered calligraphy.",
+        previewImage: "/images/templates/mughal-archway-card.webp",
+        liveDemoUrl: "/template-07",
+        badge: "✨ CINEMATIC • 3D ENVELOPE",
+        tier: "ROYAL",
+        status: "ACTIVE",
+        isActive: true,
+        defaultFields: {
+          eyebrow: "Bismillah",
+          requestLine: "WE REQUEST THE HONOUR OF\nYOUR PRESENCE AT THE",
+          headline: "Wedding Ceremony",
+          introLine: "OF THEIR BELOVED DAUGHTER",
+          names: "Shanaya Arshad & Faran Suhail",
+          date: "Wednesday, 27 January 2027",
+          time: "6:30 PM",
+          venueLabel: "VENUE:",
+          venue: "Al Zahiya Wedding Hall",
+          city: "Dubai",
+          eventsHeading: "Celebrations",
+          mapUrl: "https://www.google.com/maps/search/?api=1&query=Al+Zahiya+Wedding+Hall+Dubai",
+          brideParents: "DAUGHTER OF MR. & MRS.\nMALIK ARSHAD NASEEM",
+          groomParents: "SON OF MR. & MRS.\nMALIK SUHAIL YAWAR",
+          weddingDate: "2027-01-27T18:30:00+04:00",
+          songTitle: "Taaj (Instrumental) — Lost Stories & Jai Dhir",
+          audioSource: "/audio/taaj-instrumental.mp3",
+          audioStartTime: 0,
+          events: [
+            { name: "Mehndi", icon: "mehendi", date: "Monday, 25 January 2027", time: "5:00 PM", venue: "Royal Courtyard, Al Zahiya" },
+            { name: "Sangeet & Dholki", icon: "sangeet", date: "Tuesday, 26 January 2027", time: "7:30 PM", venue: "Moonlight Terrace, Dubai" },
+            { name: "Wedding Ceremony", icon: "wedding", date: "Wednesday, 27 January 2027", time: "6:30 PM", venue: "Al Zahiya Wedding Hall, Dubai" },
+            { name: "Walima Reception", icon: "reception", date: "Thursday, 28 January 2027", time: "8:00 PM", venue: "Grand Crystal Ballroom, Dubai" },
+          ],
+        },
+        designConfig: { themeColor: "#ede1d3", accentColor: "#9c5b53" },
+      },
+      {
+        id: "tpl-wedding-jaipur-08",
+        slug: "royal-jaipur-palace-story",
+        title: "Shreya & Jay — Royal Jaipur Palace Animated Story",
+        occasion: "Wedding",
+        rendererId: "wedding-jaipur-story",
+        description: "Cinematic 19-scene hand-illustrated Jaipur royal palace wedding story movie with virtual camera pans, falling petals, Mehndi, Haldi, Sangeet, Baraat, Varmala, replaceable Bride & Groom portraits, and full editable cards soundtracked by Alfaaz.",
+        previewImage: "/images/templates/jaipur-royal-story-card.webp",
+        liveDemoUrl: "/template-08",
+        badge: "🎬 MOVIE • 19 SCENES",
+        tier: "ROYAL",
+        status: "ACTIVE",
+        isActive: true,
+        defaultFields: {
+          headline: "Wedding Ceremony",
+          names: "Kunwari Shreya Kanwar & Kunwar Jay Pratap Chandel",
+          date: "17 July 2026",
+          venue: "Jai Mahal Palace, Jaipur",
+        },
+        designConfig: { themeColor: "#fff6e4", accentColor: "#8c1130" },
+      },
     ],
     prices: [
       { id: "prc_navy", templateId: "tpl-wedding-navy-01", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -627,6 +689,8 @@ function getDefaultData(): DBStore {
       { id: "prc_palace_wedding", templateId: "tpl-wedding-paper-palace-04", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_south_indian", templateId: "tpl-wedding-south-indian-05", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_terrace", templateId: "tpl-wedding-terrace-06", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
+      { id: "prc_mughal_archway", templateId: "tpl-wedding-mughal-07", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
+      { id: "prc_jaipur_story", templateId: "tpl-wedding-jaipur-08", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_birthday", templateId: "tpl-birthday-botanical-04", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_valentine", templateId: "tpl-valentine-interactive-05", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_date_planner", templateId: "tpl-date-planner-07", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -1384,7 +1448,7 @@ class StoreService {
   async saveTemplateSections(templateId: string, sections: TemplateSectionRecord[]): Promise<TemplateSectionRecord[]> {
     this.init();
     if (!this.data!.templateSections) this.data!.templateSections = [];
-    
+
     // Remove existing sections for this template
     this.data!.templateSections = this.data!.templateSections.filter((s) => s.templateId !== templateId);
 
@@ -2008,7 +2072,7 @@ class StoreService {
       // IDOR Prevention: refuse overwriting an existing draft owned by another customer
       const isOwner = Boolean(
         (params.userId && draft.userId === params.userId) ||
-          (draft.guestToken && draft.guestToken === params.guestToken)
+        (draft.guestToken && draft.guestToken === params.guestToken)
       );
       if (!isOwner) {
         throw new Error("UNAUTHORIZED_DRAFT_OWNER");

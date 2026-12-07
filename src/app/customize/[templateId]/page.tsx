@@ -195,7 +195,9 @@ export default function CustomizePage() {
         (templateId === 'template-03' && t.liveDemoUrl === '/template-03') ||
         (templateId === 'template-04' && t.liveDemoUrl === '/template-04') ||
         (templateId === 'template-05' && t.liveDemoUrl === '/template-05') ||
-        (templateId === 'template-06' && t.liveDemoUrl === '/template-06')
+        (templateId === 'template-06' && t.liveDemoUrl === '/template-06') ||
+        (templateId === 'template-07' && t.liveDemoUrl === '/template-07') ||
+        (templateId === 'template-08' && t.liveDemoUrl === '/template-08')
     ) || templatesData[0];
 
   // Dynamic admin-managed template metadata and price
@@ -215,6 +217,26 @@ export default function CustomizePage() {
   // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
+    if (
+      route === '/template-08' ||
+      templateId === 'template-08' ||
+      templateId === 'tpl-wedding-jaipur-08' ||
+      templateId === 'royal-jaipur-palace-story' ||
+      baseTemplate.id === 'tpl-wedding-jaipur-08' ||
+      baseTemplate.liveDemoUrl === '/template-08'
+    ) {
+      return 'template-08';
+    }
+    if (
+      route === '/template-07' ||
+      templateId === 'template-07' ||
+      templateId === 'tpl-wedding-mughal-07' ||
+      templateId === 'royal-mughal-archway-wedding' ||
+      baseTemplate.id === 'tpl-wedding-mughal-07' ||
+      baseTemplate.liveDemoUrl === '/template-07'
+    ) {
+      return 'template-07';
+    }
     if (
       route === '/template-06' ||
       templateId === 'template-06' ||
@@ -809,6 +831,8 @@ export default function CustomizePage() {
     if (templateKey === 'template-01') return '/template-01/gallery-1.jpg';
     if (templateKey === 'template-02') return '/images/templates/arjun-sia-heritage-card.jpg';
     if (templateKey === 'template-06') return '/images/templates/lakeside-palace-card.webp';
+    if (templateKey === 'template-07') return '/images/templates/mughal-archway-card.webp';
+    if (templateKey === 'template-08') return '/images/templates/jaipur-royal-story-card.webp';
     if (templateKey === 'template-03') return '/template-03/couple.jpg';
     if (templateKey === 'date-planner') return '/images/date-planner/sunset-date.jpg';
     return '/images/birthday/profile.jpg';
@@ -1644,6 +1668,83 @@ export default function CustomizePage() {
       return `/date-planner?${params.toString()}`;
     }
 
+    if (templateKey === 'template-08') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      if (sourceFields.cardLanguage) params.set('cardLanguage', sourceFields.cardLanguage);
+      params.set('names', sourceFields.names || 'Kunwari Shreya Kanwar & Kunwar Jay Pratap Chandel');
+      params.set('date', sourceFields.date || '17 July 2026');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'Jai Mahal Palace');
+      params.set('city', sourceFields.city || 'Jaipur');
+      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.headline) params.set('headline', sourceFields.headline);
+      if (sourceFields.brideParents !== undefined) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents !== undefined) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.host) params.set('host', sourceFields.host);
+      if (sourceFields.message) params.set('message', sourceFields.message);
+      if (sourceFields.closingHeading) params.set('closingHeading', sourceFields.closingHeading);
+      if (sourceFields.closingNote) params.set('closingNote', sourceFields.closingNote);
+      if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
+      if (safeUrl(sourceFields.groomPhotoUrl)) params.set('groomPhotoUrl', safeUrl(sourceFields.groomPhotoUrl));
+      if (safeUrl(sourceFields.bridePhotoUrl)) params.set('bridePhotoUrl', safeUrl(sourceFields.bridePhotoUrl));
+      if (sourceFields.groomPhotoPositionX !== undefined) params.set('groomPhotoPositionX', String(sourceFields.groomPhotoPositionX));
+      if (sourceFields.groomPhotoPositionY !== undefined) params.set('groomPhotoPositionY', String(sourceFields.groomPhotoPositionY));
+      if (sourceFields.groomPhotoScale !== undefined) params.set('groomPhotoScale', String(sourceFields.groomPhotoScale));
+      if (sourceFields.bridePhotoPositionX !== undefined) params.set('bridePhotoPositionX', String(sourceFields.bridePhotoPositionX));
+      if (sourceFields.bridePhotoPositionY !== undefined) params.set('bridePhotoPositionY', String(sourceFields.bridePhotoPositionY));
+      if (sourceFields.bridePhotoScale !== undefined) params.set('bridePhotoScale', String(sourceFields.bridePhotoScale));
+      if (sourceFields.weddingDate) params.set('weddingDate', sourceFields.weddingDate);
+      params.set('audioSource', sourceFields.audioSource || '/audio/alfaaz.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-08?${params.toString()}`;
+    }
+
+    if (templateKey === 'template-07') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      if (sourceFields.cardLanguage) params.set('cardLanguage', sourceFields.cardLanguage);
+      params.set('names', sourceFields.names || 'Shanaya Arshad & Faran Suhail');
+      params.set('date', sourceFields.date || 'Wednesday, 27 January 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      if (sourceFields.venueLabel !== undefined) params.set('venueLabel', sourceFields.venueLabel);
+      params.set('venue', sourceFields.venue || 'Al Zahiya Wedding Hall');
+      params.set('city', sourceFields.city || 'Dubai');
+      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.requestLine !== undefined) params.set('requestLine', sourceFields.requestLine);
+      if (sourceFields.headline !== undefined) params.set('headline', sourceFields.headline);
+      if (sourceFields.introLine !== undefined) params.set('introLine', sourceFields.introLine);
+      if (sourceFields.eventsHeading !== undefined) params.set('eventsHeading', sourceFields.eventsHeading);
+      if (sourceFields.brideParents !== undefined) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents !== undefined) params.set('groomParents', sourceFields.groomParents);
+      if (Array.isArray(sourceFields.events)) {
+        try {
+          params.set(
+            'eventsJson',
+            JSON.stringify(
+              sourceFields.events.map((ev: any) => ({
+                name: ev?.name || '',
+                icon: ev?.icon || '',
+                date: ev?.date || '',
+                time: ev?.time || '',
+                venue: ev?.venue || '',
+              }))
+            )
+          );
+        } catch {}
+      }
+      if (sourceFields.weddingDate) params.set('weddingDate', sourceFields.weddingDate);
+      params.set('audioSource', sourceFields.audioSource || '/audio/taaj-instrumental.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-07?${params.toString()}`;
+    }
+
     if (templateKey === 'template-06') {
       if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
       if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
@@ -1814,7 +1915,7 @@ export default function CustomizePage() {
     if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/valentine', '/birthday', '/date-planner'];
+    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/template-07', '/template-08', '/valentine', '/birthday', '/date-planner'];
     const defaultTargetPath =
       liveDemoRoute && !BUILTIN_ROUTES.includes(liveDemoRoute)
         ? liveDemoRoute

@@ -160,6 +160,22 @@ export default async function PublicInvitationPage({ params }: Props) {
   } else if (templateId === "tpl-birthday-botanical-04" || template?.liveDemoUrl === "/birthday") {
     targetUrl = `/birthday?${searchParams.toString()}`;
   } else if (
+    templateId === "tpl-wedding-jaipur-08" ||
+    template?.slug === "royal-jaipur-palace-story" ||
+    template?.rendererId === "wedding-jaipur-story" ||
+    template?.liveDemoUrl === "/template-08" ||
+    template?.liveDemoUrl === "/template-08.html"
+  ) {
+    targetUrl = `/template-08?${searchParams.toString()}`;
+  } else if (
+    templateId === "tpl-wedding-mughal-07" ||
+    template?.slug === "royal-mughal-archway-wedding" ||
+    template?.rendererId === "wedding-mughal-archway" ||
+    template?.liveDemoUrl === "/template-07" ||
+    template?.liveDemoUrl === "/template-07.html"
+  ) {
+    targetUrl = `/template-07?${searchParams.toString()}`;
+  } else if (
     templateId === "tpl-wedding-terrace-06" ||
     template?.slug === "royal-terrace-palace-wedding" ||
     template?.rendererId === "wedding-terrace-palace" ||

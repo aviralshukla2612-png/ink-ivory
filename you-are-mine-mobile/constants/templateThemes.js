@@ -195,6 +195,82 @@ export const TemplateThemes = {
       pillRadius: 999,
     },
   },
+
+  // Template 07: Shanaya & Faran — Royal Mughal Archway Wedding
+  'tpl-wedding-mughal-07': {
+    id: 'tpl-wedding-mughal-07',
+    name: 'Royal Mughal Archway',
+    colors: {
+      desk: '#2b1f1a',
+      bg: '#ede1d3',
+      paper: '#f8efe4',
+      ink: '#5e4742',
+      plum: '#9c5b53',
+      sage: '#8c9684',
+      peach: '#f4d9c6',
+      pink: '#d4a39a',
+      mint: '#efe4d8',
+      line: '#c6a895',
+      gold: '#c29b70',
+      goldBorder: '#c29b70',
+      doorGreen: '#d9c2ae',
+      doorDark: '#8e5a58',
+      cardBg: '#f8efe4',
+      cardShadow: 'rgba(68, 42, 28, 0.24)',
+    },
+    fonts: {
+      script: 'GreatVibes-Regular',
+      heading: 'CormorantGaramond-Bold',
+      subheading: 'CormorantGaramond-Regular',
+      serifHeading: 'CormorantGaramond-Bold',
+      serifBody: 'CormorantGaramond-Regular',
+      serifItalic: 'CormorantGaramond-Regular',
+      caps: 'CormorantGaramond-Bold',
+    },
+    borders: {
+      archOuterRadius: 200,
+      cardRadius: 24,
+      pillRadius: 999,
+    },
+  },
+
+  // Template 08: Shreya & Jay — Royal Jaipur Palace Animated Story
+  'tpl-wedding-jaipur-08': {
+    id: 'tpl-wedding-jaipur-08',
+    name: 'Royal Jaipur Palace Story',
+    colors: {
+      desk: '#0e0809',
+      bg: '#fff6e4',
+      paper: '#fffaf0',
+      ink: '#5b4637',
+      plum: '#8c1130',
+      sage: '#7d6b5a',
+      peach: '#f6e3be',
+      pink: '#d9537b',
+      mint: '#f7ead2',
+      line: '#e5c78d',
+      gold: '#d4a54c',
+      goldBorder: '#d4a54c',
+      doorGreen: '#8c1130',
+      doorDark: '#5e2a25',
+      cardBg: '#fff6e4',
+      cardShadow: 'rgba(40, 10, 0, 0.34)',
+    },
+    fonts: {
+      script: 'GreatVibes-Regular',
+      heading: 'PlayfairDisplay-Regular',
+      subheading: 'CormorantGaramond-Bold',
+      serifHeading: 'PlayfairDisplay-Regular',
+      serifBody: 'CormorantGaramond-Regular',
+      serifItalic: 'CormorantGaramond-Regular',
+      caps: 'CormorantGaramond-Bold',
+    },
+    borders: {
+      archOuterRadius: 200,
+      cardRadius: 24,
+      pillRadius: 999,
+    },
+  },
 };
 
 /**
@@ -203,6 +279,12 @@ export const TemplateThemes = {
 export function getTemplateTheme(templateId) {
   const id = String(templateId || '').toLowerCase();
 
+  if (id.includes('template-08') || id.includes('jaipur-08') || id.includes('royal-jaipur')) {
+    return TemplateThemes['tpl-wedding-jaipur-08'];
+  }
+  if (id.includes('template-07') || id.includes('mughal-07') || id.includes('mughal-archway')) {
+    return TemplateThemes['tpl-wedding-mughal-07'];
+  }
   if (id.includes('06') || id.includes('terrace') || id.includes('lakeside')) {
     return TemplateThemes['tpl-wedding-terrace-06'];
   }
