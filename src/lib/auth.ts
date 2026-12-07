@@ -447,8 +447,21 @@ export function verifyAdminAccess(request: NextRequest): boolean {
  */
 export function verifyCsrfOrigin(request: NextRequest): boolean {
   const fetchSite = request.headers.get("sec-fetch-site");
+  const isDevLocalOrigin = (value: string | null): boolean => {
+    if (process.env.NODE_ENV === "production" || !value) return false;
+    try {
+      const origin = new URL(value).origin;
+      return /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin);
+    } catch {
+      return false;
+    }
+  };
+
   if (fetchSite && fetchSite.toLowerCase() === "cross-site") {
-    return false;
+    const reqOrigin = request.headers.get("origin");
+    if (!isDevLocalOrigin(reqOrigin)) {
+      return false;
+    }
   }
 
   const origin = request.headers.get("origin");
@@ -457,6 +470,7 @@ export function verifyCsrfOrigin(request: NextRequest): boolean {
   if (!origin || !host) {
     const referer = request.headers.get("referer");
     if (referer && host) {
+      if (isDevLocalOrigin(referer)) return true;
       try {
         const url = new URL(referer);
         return url.host === host;
@@ -464,6 +478,10 @@ export function verifyCsrfOrigin(request: NextRequest): boolean {
         return false;
       }
     }
+    return true;
+  }
+
+  if (isDevLocalOrigin(origin)) {
     return true;
   }
 

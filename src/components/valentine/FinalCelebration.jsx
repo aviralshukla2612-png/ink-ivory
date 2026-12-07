@@ -10,6 +10,7 @@ export const FinalCelebration = ({
   onReplay,
   senderName = "Aarav",
   recipientName = "Riya",
+  nameJoiner = "&",
 }) => {
   return (
     <footer className="py-24 px-4 sm:px-6 bg-gradient-to-b from-[#FFF4F0] via-[#FBE7E3] to-[#F6D3D0] relative overflow-hidden text-center">
@@ -34,7 +35,7 @@ export const FinalCelebration = ({
 
         {/* Names */}
         <p className="font-['Allura',cursive] text-3xl sm:text-4xl text-[#B51F3B] mb-4">
-          {senderName} &amp; {recipientName}
+          {senderName}{recipientName ? ` ${nameJoiner || '&'} ${recipientName}` : ''}
         </p>
 
         {/* Supporting Message */}

@@ -69,12 +69,13 @@ export class RazorpayPaymentProvider {
           key,
           amount,
           currency,
-          name: 'YOU ARE MINE',
-          description: `Publication of ${draftTitle}`,
+          name: 'You Are Mine',
+          description: `Publication: ${draftTitle}`,
+          image: 'https://youaremine.online/logo.png',
           ...(useLiveOrderId ? { order_id: orderId } : {}),
           prefill,
           theme: {
-            color: '#741E32', // Brand Burgundy
+            color: '#8F6E3B',
           },
           handler: (response) => {
             resolve({
@@ -122,10 +123,11 @@ export class RazorpayPaymentProvider {
           currency,
           key,
           amount,
-          name: 'YOU ARE MINE',
+          name: 'You Are Mine',
+          image: 'https://youaremine.online/logo.png',
           ...(useLiveOrderId ? { order_id: orderId } : {}),
           prefill,
-          theme: { color: '#741E32' },
+          theme: { color: '#8F6E3B' },
         };
 
         const data = await nativeRazorpay.open(options);

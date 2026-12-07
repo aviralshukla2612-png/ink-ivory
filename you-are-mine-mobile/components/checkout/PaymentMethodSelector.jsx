@@ -1,18 +1,20 @@
 // YOU ARE MINE — PaymentMethodSelector Component
-// Displays platform-compliant payment method options based on distribution channel.
+// Displays the unified Razorpay checkout gateway matching website billing.
 
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { CreditCard, Smartphone, ShieldCheck, CheckCircle2 } from 'lucide-react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { CreditCard, CheckCircle2 } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 
 export default function PaymentMethodSelector({ providers, selectedProviderId, onSelectProvider }) {
+  const activeProviders = (providers || []).filter((p) => p.id === 'razorpay' || p.isAvailable);
+
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionHeader}>PAYMENT METHOD & COMPLIANCE</Text>
+      <Text style={styles.sectionHeader}>PAYMENT GATEWAY</Text>
 
       <View style={styles.methodsList}>
-        {providers.map((p) => {
+        {activeProviders.map((p) => {
           const isSelected = p.id === selectedProviderId;
 
           return (
@@ -21,21 +23,13 @@ export default function PaymentMethodSelector({ providers, selectedProviderId, o
               style={[
                 styles.methodCard,
                 isSelected && styles.methodCardSelected,
-                !p.isAvailable && styles.methodCardUnavailable,
               ]}
               onPress={() => onSelectProvider(p.id)}
-              disabled={!p.isAvailable}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <View style={styles.methodHeader}>
                 <View style={styles.iconCircle}>
-                  {p.id === 'razorpay' ? (
-                    <CreditCard size={18} color={Colors.primary} />
-                  ) : p.id === 'google_play' ? (
-                    <Smartphone size={18} color={Colors.primary} />
-                  ) : (
-                    <ShieldCheck size={18} color={Colors.primary} />
-                  )}
+                  <CreditCard size={18} color={Colors.primary} />
                 </View>
 
                 <View style={styles.methodTitleCol}>

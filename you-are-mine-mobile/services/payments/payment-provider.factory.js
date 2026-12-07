@@ -1,73 +1,30 @@
 // YOU ARE MINE — Payment Provider Factory
-// Selects and configures the appropriate payment provider according to platform distribution channel.
+// Uses the same authoritative Razorpay checkout gateway across website and mobile.
 
-import { Platform } from 'react-native';
-import { Config } from '../../constants/config';
 import RazorpayPaymentProvider from './razorpay-payment.provider';
-import GooglePlayPaymentProvider from './google-play-payment.provider';
-import AppleIapPaymentProvider from './apple-iap-payment.provider';
 
 export class PaymentProviderFactory {
   /**
-   * Determine primary payment provider based on build-time distribution channel
+   * Always use the primary Razorpay checkout gateway (matching website checkout)
    */
   static getPrimaryProvider() {
-    const channel = Config.DISTRIBUTION_CHANNEL;
-
-    switch (channel) {
-      case 'PLAY_STORE':
-        return GooglePlayPaymentProvider.isAvailable() ? GooglePlayPaymentProvider : RazorpayPaymentProvider;
-      case 'DIRECT_APK':
-        return RazorpayPaymentProvider;
-      case 'APP_STORE':
-        return AppleIapPaymentProvider.isAvailable() ? AppleIapPaymentProvider : RazorpayPaymentProvider;
-      case 'WEB':
-        return RazorpayPaymentProvider;
-      default:
-        if (Platform.OS === 'ios') {
-          return AppleIapPaymentProvider.isAvailable() ? AppleIapPaymentProvider : RazorpayPaymentProvider;
-        }
-        if (Platform.OS === 'web') return RazorpayPaymentProvider;
-        return GooglePlayPaymentProvider.isAvailable() ? GooglePlayPaymentProvider : RazorpayPaymentProvider;
-    }
+    return RazorpayPaymentProvider;
   }
 
   /**
-   * Return all selectable providers with capability status
+   * Return active payment provider(s) for checkout
    */
   static getAvailableProviders() {
-    const primary = this.getPrimaryProvider();
-
     return [
       {
         id: 'razorpay',
-        name: 'Razorpay Gateway',
-        subtitle: 'UPI, Credit/Debit Cards, Net Banking',
-        badge: 'Recommended for India',
+        name: 'Razorpay Checkout',
+        subtitle: 'UPI, Credit/Debit Cards, NetBanking & Wallets',
+        badge: 'Secure Checkout',
         icon: 'credit-card',
         isAvailable: RazorpayPaymentProvider.isAvailable(),
-        isPrimary: primary.providerId === 'razorpay',
-        policyNote: 'Official Razorpay Checkout (Web, Direct APK & In-App Mobile)',
-      },
-      {
-        id: 'google_play',
-        name: 'Google Play Billing',
-        subtitle: 'Play Store In-App Billing & User Choice',
-        badge: 'Google Play',
-        icon: 'smartphone',
-        isAvailable: GooglePlayPaymentProvider.isAvailable(),
-        isPrimary: primary.providerId === 'google_play',
-        policyNote: 'Mandatory for Google Play Store India distribution',
-      },
-      {
-        id: 'apple_iap',
-        name: 'Apple In-App Purchase',
-        subtitle: 'StoreKit Digital Publication Purchase',
-        badge: 'Apple StoreKit',
-        icon: 'shield-check',
-        isAvailable: AppleIapPaymentProvider.isAvailable(),
-        isPrimary: primary.providerId === 'apple_iap',
-        policyNote: 'Mandatory for iOS App Store distribution (Guideline 3.1.1)',
+        isPrimary: true,
+        policyNote: 'Official Razorpay Checkout — same instant verification as website',
       },
     ];
   }
@@ -75,16 +32,8 @@ export class PaymentProviderFactory {
   /**
    * Get provider instance by ID
    */
-  static getProviderById(providerId) {
-    switch (providerId) {
-      case 'google_play':
-        return GooglePlayPaymentProvider;
-      case 'apple_iap':
-        return AppleIapPaymentProvider;
-      case 'razorpay':
-      default:
-        return RazorpayPaymentProvider;
-    }
+  static getProviderById() {
+    return RazorpayPaymentProvider;
   }
 }
 

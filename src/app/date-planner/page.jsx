@@ -104,20 +104,23 @@ export default function DatePlannerPage() {
 
     let rName = recipient !== null ? recipient : (storedData.firstName ?? storedData.recipientName);
     let sName = sender !== null ? sender : (storedData.secondName ?? storedData.senderName);
-    if ((names || storedData.names) && rName === undefined) {
+    let jVal = params.get("nameJoiner") ?? storedData.nameJoiner;
+    if (names || storedData.names) {
       const parsed = parseCoupleNames(names || storedData.names, {
-        nameJoiner: params.get("nameJoiner") ?? storedData.nameJoiner,
+        nameJoiner: jVal,
         fallbackFirst: defaultData.recipientName,
         fallbackSecond: defaultData.senderName,
       });
-      rName = parsed.first;
+      if (rName === undefined) rName = parsed.first;
       if (sName === undefined) sName = parsed.second;
+      if (!jVal) jVal = parsed.joiner;
     }
 
     setData((prev) => ({
       ...prev,
       recipientName: rName !== undefined ? rName : prev.recipientName,
       senderName: sName !== undefined ? sName : prev.senderName,
+      ...(jVal !== undefined ? { nameJoiner: jVal } : {}),
       heading: heading || storedData.headline || prev.heading,
       description: description || storedData.message || prev.description,
       eyebrow: eyebrow || storedData.eyebrow || prev.eyebrow,
@@ -174,14 +177,16 @@ export default function DatePlannerPage() {
 
         let rName = payload.firstName !== undefined ? payload.firstName : payload.recipientName;
         let sName = payload.secondName !== undefined ? payload.secondName : payload.senderName;
-        if (rName === undefined && sName === undefined && payload.names) {
+        let jVal = payload.nameJoiner;
+        if (payload.names) {
           const parsed = parseCoupleNames(payload.names, {
-            nameJoiner: payload.nameJoiner,
+            nameJoiner: jVal,
             fallbackFirst: defaultData.recipientName,
             fallbackSecond: defaultData.senderName,
           });
-          rName = parsed.first;
-          sName = parsed.second;
+          if (rName === undefined) rName = parsed.first;
+          if (sName === undefined) sName = parsed.second;
+          if (jVal === undefined) jVal = parsed.joiner;
         }
 
         const newSongUrl = payload.songUrl || payload.audioSource;
@@ -199,8 +204,9 @@ export default function DatePlannerPage() {
 
         setData((prev) => ({
           ...prev,
-          recipientName: rName || prev.recipientName,
-          senderName: sName || prev.senderName,
+          recipientName: rName !== undefined ? rName : prev.recipientName,
+          senderName: sName !== undefined ? sName : prev.senderName,
+          ...(jVal !== undefined ? { nameJoiner: jVal } : {}),
           heading: payload.heading || payload.headline || prev.heading,
           description: payload.description || payload.message || prev.description,
           eyebrow: payload.eyebrow || prev.eyebrow,

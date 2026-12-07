@@ -64,11 +64,17 @@ export default function ValentinePage() {
       if (urlParams.get('studio') === '1' || urlParams.get('skipOpening') === 'true') {
         setShowOpening(false);
       }
-      if (urlParams.get('firstName') !== null || urlParams.get('secondName') !== null) {
+      if (urlParams.get('firstName') !== null || urlParams.get('secondName') !== null || urlParams.get('nameJoiner') !== null) {
+        const jFromNames = urlParams.get('names')
+          ? parseCoupleNames(urlParams.get('names'), { nameJoiner: urlParams.get('nameJoiner') }).joiner
+          : undefined;
         setData((prev) => ({
           ...prev,
           senderName: urlParams.get('firstName') ?? prev.senderName,
           recipientName: urlParams.get('secondName') ?? prev.recipientName,
+          ...(urlParams.get('nameJoiner') !== null || jFromNames
+            ? { nameJoiner: urlParams.get('nameJoiner') || jFromNames || prev.nameJoiner }
+            : {}),
         }));
       } else if (urlParams.get('recipientName') || urlParams.get('names')) {
         const rawNames = urlParams.get('recipientName') || urlParams.get('names') || '';
@@ -81,6 +87,7 @@ export default function ValentinePage() {
           ...prev,
           senderName: parsed.first || prev.senderName,
           recipientName: parsed.second,
+          nameJoiner: parsed.joiner || prev.nameJoiner,
         }));
       }
       if (urlParams.get('date')) {
@@ -98,9 +105,10 @@ export default function ValentinePage() {
           const parsed = JSON.parse(stored);
           setData((prev) => {
             const next = { ...prev };
-            if (parsed.firstName !== undefined || parsed.secondName !== undefined) {
+            if (parsed.firstName !== undefined || parsed.secondName !== undefined || parsed.nameJoiner !== undefined) {
               if (parsed.firstName !== undefined) next.senderName = parsed.firstName;
               if (parsed.secondName !== undefined) next.recipientName = parsed.secondName;
+              if (parsed.nameJoiner !== undefined) next.nameJoiner = parsed.nameJoiner;
             } else if (parsed.names) {
               const pCouple = parseCoupleNames(parsed.names, {
                 nameJoiner: parsed.nameJoiner,
@@ -109,6 +117,7 @@ export default function ValentinePage() {
               });
               next.senderName = pCouple.first || next.senderName;
               next.recipientName = pCouple.second;
+              next.nameJoiner = pCouple.joiner || next.nameJoiner;
             }
             if (parsed.date) {
               next.date = parsed.date;
@@ -199,9 +208,10 @@ export default function ValentinePage() {
         const p = e.data.payload || {};
         setData((prev) => {
           const updated = { ...prev };
-          if (p.firstName !== undefined || p.secondName !== undefined) {
+          if (p.firstName !== undefined || p.secondName !== undefined || p.nameJoiner !== undefined) {
             if (p.firstName !== undefined) updated.senderName = p.firstName;
             if (p.secondName !== undefined) updated.recipientName = p.secondName;
+            if (p.nameJoiner !== undefined) updated.nameJoiner = p.nameJoiner;
           } else if (p.names) {
             const pCouple = parseCoupleNames(p.names, {
               nameJoiner: p.nameJoiner,
@@ -210,6 +220,7 @@ export default function ValentinePage() {
             });
             updated.senderName = pCouple.first || updated.senderName;
             updated.recipientName = pCouple.second;
+            updated.nameJoiner = pCouple.joiner || updated.nameJoiner;
           }
           if (p.headline) {
             updated.proposal.heading = p.headline;
@@ -408,6 +419,7 @@ export default function ValentinePage() {
         onReplay={handleReplay}
         senderName={data.senderName}
         recipientName={data.recipientName}
+        nameJoiner={data.nameJoiner}
       />
     </div>
   );

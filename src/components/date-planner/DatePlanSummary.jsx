@@ -96,7 +96,8 @@ export default function DatePlanSummary({
               Planned with Love
             </span>
             <h3 className="font-serif text-2xl md:text-3xl text-[#641A2A] font-semibold mt-1">
-              {data.recipientName || "My Favorite Person"} &amp; {data.senderName || "Me"}
+              {data.recipientName || "My Favorite Person"}
+              {data.senderName ? ` ${data.nameJoiner || "&"} ${data.senderName}` : ""}
             </h3>
             <p className="text-xs text-[#50363A]/60 mt-1">
               Progress: {completedSteps} of 5 preferences selected

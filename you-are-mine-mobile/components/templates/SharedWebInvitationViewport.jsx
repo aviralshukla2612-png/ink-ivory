@@ -171,12 +171,18 @@ export function SharedWebInvitationViewport({
   const customPayload = useMemo(() => {
     const fields = draftData?.fields || template?.defaultFields || {};
     const names = fields.names || defaultNames;
-    const parts = names.split(/&|\band\b/i).map((s) => s.trim());
-    const groomName = parts[0] || 'Groom';
-    const brideName = parts[1] || 'Bride';
+    const parts = String(names)
+      .split(/(?:\s*(?:&|\+|♡|❤)\s*|\s+(?:and|weds|with|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s+)/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const groomName = fields.firstName !== undefined ? String(fields.firstName) : (parts[0] || 'Groom');
+    const brideName = fields.secondName !== undefined ? String(fields.secondName) : (parts[1] || '');
 
     return {
       names,
+      firstName: fields.firstName,
+      secondName: fields.secondName,
+      nameJoiner: fields.nameJoiner,
       groom: fields.groom || groomName,
       bride: fields.bride || brideName,
       date: fields.date || fields.weddingDate || 'Friday, 18 December 2026',
@@ -207,6 +213,9 @@ export function SharedWebInvitationViewport({
     const fields = draftData?.fields;
     if (fields) {
       if (fields.names) params.set('names', String(fields.names));
+      if (fields.firstName !== undefined) params.set('firstName', String(fields.firstName));
+      if (fields.secondName !== undefined) params.set('secondName', String(fields.secondName));
+      if (fields.nameJoiner !== undefined) params.set('nameJoiner', String(fields.nameJoiner));
       if (fields.groom) params.set('groom', String(fields.groom));
       if (fields.bride) params.set('bride', String(fields.bride));
       if (fields.date || fields.weddingDate) params.set('date', String(fields.date || fields.weddingDate));

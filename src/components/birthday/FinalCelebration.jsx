@@ -11,7 +11,10 @@ export function FinalCelebration({
   recipientName = 'Ananya',
   onReplay,
 }) {
-  const displayHeading = heading.replace('[Name]', recipientName);
+  const displayHeading =
+    heading === 'Happy Birthday, Ananya ♡' && recipientName
+      ? `Happy Birthday, ${recipientName} ♡`
+      : heading.replace('[Name]', recipientName);
 
   return (
     <footer className="py-24 sm:py-32 px-4 sm:px-6 relative overflow-hidden bg-[#FFF3EE] border-t border-[#E9CFA9]/40 text-center select-none">
@@ -19,7 +22,7 @@ export function FinalCelebration({
       <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-72 rounded-full bg-[#F4CFCA]/30 blur-3xl pointer-events-none" />
 
       <div className="max-w-2xl mx-auto relative z-10 flex flex-col items-center">
-        
+
         {/* Heart Icon Badge */}
         <motion.div
           animate={{ scale: [1, 1.1, 1] }}

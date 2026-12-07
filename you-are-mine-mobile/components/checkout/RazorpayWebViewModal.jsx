@@ -4,7 +4,30 @@ import { WebView } from 'react-native-webview';
 import { X, Lock } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 
-const ALLOWED_UPI_SCHEMES = ['upi:', 'tez:', 'phonepe:', 'paytmmp:', 'credpay:', 'bhim:'];
+const ALLOWED_UPI_SCHEMES = ['upi:', 'tez:', 'phonepe:', 'paytmmp:', 'credpay:', 'bhim:', 'gpay:'];
+
+function openExternalUpiUrl(url) {
+  const lower = String(url || '').toLowerCase();
+  if (ALLOWED_UPI_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
+    Linking.openURL(url).catch(() => {});
+    return true;
+  }
+
+  if (lower.startsWith('intent://')) {
+    const schemeMatch = url.match(/#Intent;[^#]*\bscheme=([a-z0-9+.-]+)/i);
+    const extractedScheme = schemeMatch?.[1]?.toLowerCase() || '';
+    const beforeIntent = url.split('#Intent')[0].replace(/^intent:\/\//i, '');
+    if (extractedScheme && ALLOWED_UPI_SCHEMES.includes(`${extractedScheme}:`)) {
+      const convertedUrl = `${extractedScheme}://${beforeIntent}`;
+      Linking.openURL(convertedUrl).catch(() => Linking.openURL(url).catch(() => {}));
+      return true;
+    }
+    Linking.openURL(url).catch(() => {});
+    return true;
+  }
+
+  return false;
+}
 
 export default function RazorpayWebViewModal({ visible, options, onSuccess, onCancel, onError }) {
   const html = useMemo(() => {
@@ -13,11 +36,12 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
       key: options.key,
       amount: options.amount,
       currency: options.currency || 'INR',
-      name: 'YOU ARE MINE',
-      description: `Publication of ${options.draftTitle || 'Bespoke Invitation'}`,
+      name: 'You Are Mine',
+      description: `Publication: ${options.draftTitle || 'Bespoke Invitation'}`,
+      image: 'https://youaremine.online/logo.png',
       ...(options.useLiveOrderId && options.orderId ? { order_id: options.orderId } : {}),
       prefill: options.prefill || {},
-      theme: { color: '#741E32' },
+      theme: { color: '#8F6E3B' },
     };
 
     const serialized = JSON.stringify(rzpConfig);
@@ -96,22 +120,34 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
           </TouchableOpacity>
         </View>
         <WebView
-          source={{ html, baseUrl: 'https://checkout.razorpay.com' }}
+          source={{ html, baseUrl: 'https://youaremine.online' }}
           javaScriptEnabled={true}
           domStorageEnabled={true}
+          javaScriptCanOpenWindowsAutomatically={true}
+          setSupportMultipleWindows={false}
           allowFileAccess={false}
           allowFileAccessFromFileURLs={false}
           allowUniversalAccessFromFileURLs={false}
           mixedContentMode="never"
-          originWhitelist={['https://*', 'about:blank']}
+          originWhitelist={[
+            'https://*',
+            'http://*',
+            'about:blank',
+            'upi://*',
+            'tez://*',
+            'phonepe://*',
+            'paytmmp://*',
+            'credpay://*',
+            'bhim://*',
+            'gpay://*',
+            'intent://*',
+          ]}
           onShouldStartLoadWithRequest={(request) => {
             const url = request?.url || '';
             if (url.startsWith('https://') || url === 'about:blank') {
               return true;
             }
-            const lower = url.toLowerCase();
-            if (ALLOWED_UPI_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
-              Linking.openURL(url).catch(() => {});
+            if (openExternalUpiUrl(url)) {
               return false;
             }
             return false;

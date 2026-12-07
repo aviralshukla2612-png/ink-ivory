@@ -81,8 +81,8 @@ export default function PublicationCheckoutScreen({ draftId }) {
       try {
         setLoading(true);
 
-        // 1. Fetch or auto-create Draft when invoked with a template ID
-        let draftData = await DraftsService.getDraft(draftId);
+        // 1. Resolve Template metadata and existing Draft (if any) in parallel
+        let draftData = await DraftsService.getDraft(draftId).catch(() => null);
         let templateData = null;
 
         try {
@@ -93,14 +93,43 @@ export default function PublicationCheckoutScreen({ draftId }) {
           console.warn('Template fetch warning:', tErr);
         }
 
-        if (!draftData && String(draftId).startsWith('tpl-')) {
-          const fallbackTpl = templateData || (await TemplatesService.getTemplateById(draftId));
-          templateData = fallbackTpl;
+        if (!templateData && String(draftId).startsWith('tpl-')) {
+          try {
+            templateData = await TemplatesService.getTemplateById(draftId);
+          } catch (tErr) {
+            console.warn('Single template fetch warning:', tErr);
+          }
+        }
+
+        // 2. Fetch authoritative Server Quote early so TOTAL DUE never renders empty if draft creation retries
+        const quoteTargetId = draftData?.templateId || templateData?.id || draftId;
+        let quoteRes = null;
+        try {
+          quoteRes = await PaymentService.getQuote(quoteTargetId);
+        } catch (qErr) {
+          console.warn('Quote fetch warning:', qErr);
+        }
+
+        if (isMounted) {
+          setTemplate(templateData);
+          const resolvedInr = Number.isFinite(Number(templateData?.price)) ? Number(templateData.price) : 299;
+          const resolvedPaise = Math.round(resolvedInr * 100);
+          setQuote(quoteRes?.quote || {
+            baseAmountPaise: resolvedPaise,
+            finalAmountPaise: resolvedPaise,
+            baseAmountRupees: resolvedInr,
+            finalAmountRupees: resolvedInr,
+            formattedBase: `₹${resolvedInr}`,
+            formattedFinal: `₹${resolvedInr}`,
+          });
+        }
+
+        if (!draftData && templateData) {
           draftData = await DraftsService.createDraft({
-            templateId: fallbackTpl.id,
-            title: fallbackTpl.title || 'My Celebration Invitation',
-            fields: fallbackTpl.defaultFields || {},
-            design: fallbackTpl.designConfig || {},
+            templateId: templateData.id,
+            title: templateData.title || 'My Celebration Invitation',
+            fields: templateData.defaultFields || {},
+            design: templateData.designConfig || {},
           });
         }
 
@@ -108,21 +137,8 @@ export default function PublicationCheckoutScreen({ draftId }) {
           throw new Error('Draft not found or unauthorized.');
         }
 
-        // 2. Fetch authoritative Server Quote using templateId
-        const quoteTargetId = draftData.templateId || templateData?.id || draftId;
-        const quoteRes = await PaymentService.getQuote(quoteTargetId);
-
         if (isMounted) {
           setDraft(draftData);
-          setTemplate(templateData);
-          const resolvedInr = Number.isFinite(Number(templateData?.price)) ? Number(templateData.price) : 299;
-          const resolvedPaise = Math.round(resolvedInr * 100);
-          setQuote(quoteRes?.quote || {
-            basePricePaise: resolvedPaise,
-            finalPricePaise: resolvedPaise,
-            formattedBase: `₹${resolvedInr}`,
-            formattedFinal: `₹${resolvedInr}`,
-          });
         }
       } catch (err) {
         Alert.alert('Checkout Initialization Error', err.message || 'Unable to open checkout for this draft.', [
@@ -185,11 +201,11 @@ export default function PublicationCheckoutScreen({ draftId }) {
       return;
     }
 
-    const providerObj = PaymentProviderFactory.getProviderById(selectedProviderId);
+    const providerObj = PaymentProviderFactory.getPrimaryProvider();
     if (!providerObj || !providerObj.isAvailable()) {
       Alert.alert(
-        'Platform Provider Notice',
-        `The ${providerObj?.displayName || 'selected payment provider'} is currently not active in this runtime. Please select Razorpay Gateway.`
+        'Checkout Unavailable',
+        'Razorpay Checkout is currently unavailable in this runtime. Please try again.'
       );
       return;
     }
@@ -222,20 +238,55 @@ export default function PublicationCheckoutScreen({ draftId }) {
       const customerPayload = {
         name: customerName,
         email: customerEmail,
-        phone: `+91${cleanPhone}`,
+        phone: cleanPhone,
+      };
+      const orderCustomerInfo = {
+        customerPhone: `+91 ${cleanPhone}`,
+        customerName,
+        otpVerificationToken: freshOtpProof,
       };
 
-      // 1. Create or retrieve authoritative server payment order
-      const orderRes = await PaymentService.createOrder(
-        activeDraftId,
-        appliedCoupon,
-        selectedProviderId,
-        {
-          customerPhone: `+91 ${cleanPhone}`,
-          customerName,
-          otpVerificationToken: freshOtpProof,
+      // 1. Create or retrieve authoritative server Razorpay order (with website-style stale-draft recovery)
+      let currentDraftId = activeDraftId;
+      let orderRes = null;
+      try {
+        orderRes = await PaymentService.createOrder(
+          currentDraftId,
+          appliedCoupon,
+          'razorpay',
+          orderCustomerInfo
+        );
+      } catch (createErr) {
+        const msg = String(createErr?.message || '');
+        const isMissingOrUnownedDraft =
+          /draft/i.test(msg) || /not found/i.test(msg) || /unauthorized/i.test(msg);
+        if (isMissingOrUnownedDraft && template?.id) {
+          const recoveredDraft = await DraftsService.createDraft({
+            templateId: template.id,
+            title: template.title || 'My Celebration Invitation',
+            fields: draft?.fields || template.defaultFields || {},
+            design: draft?.design || template.designConfig || {},
+          });
+          if (recoveredDraft?.id) {
+            currentDraftId = recoveredDraft.id;
+            setDraft(recoveredDraft);
+            orderRes = await PaymentService.createOrder(
+              currentDraftId,
+              appliedCoupon,
+              'razorpay',
+              orderCustomerInfo
+            );
+          } else {
+            throw createErr;
+          }
+        } else {
+          throw createErr;
         }
-      );
+      }
+
+      if (!orderRes?.success || !orderRes?.orderId || !(orderRes?.keyId || orderRes?.key)) {
+        throw new Error(orderRes?.error || 'Unable to initialize Razorpay order with the server.');
+      }
 
       // 2. Launch Razorpay Checkout (Web SDK, Native SDK, or In-App WebView Modal)
       const paymentResult = await providerObj.launchPayment(
@@ -245,19 +296,33 @@ export default function PublicationCheckoutScreen({ draftId }) {
           keyId: orderRes.keyId || orderRes.key,
           isLiveRazorpayOrder: Boolean(orderRes.isLiveRazorpayOrder),
           currency: orderRes.currency || 'INR',
-          draftTitle: draft?.title || 'Celebration Invitation',
+          draftTitle: draft?.title || template?.title || 'Celebration Invitation',
         },
         customerPayload,
         openWebViewCheckout
       );
 
-      // 3. Server Signature Verification & Atomic Publication Activation
+      if (!paymentResult?.paymentId) {
+        throw new Error('Payment confirmation did not return a Razorpay payment reference.');
+      }
+
+      const rawSlugSource = draft?.fields?.names || template?.slug || 'invitation';
+      const cleanedSlug = rawSlugSource
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      const requestedSlug = cleanedSlug || template?.slug || 'invitation';
+
+      // 3. Server Signature Verification & Atomic Publication Activation (same contract as website)
       const verifyRes = await PaymentService.verifyPayment({
-        orderId: orderRes.orderId,
-        paymentId: paymentResult.paymentId || `pay_${Date.now()}`,
+        orderId: paymentResult.orderId || orderRes.orderId,
+        paymentId: paymentResult.paymentId,
         signature: paymentResult.signature || '',
-        draftId: activeDraftId,
-        provider: selectedProviderId,
+        draftId: currentDraftId,
+        requestedSlug,
+        customerPhone: `+91 ${cleanPhone}`,
+        customerName,
+        provider: 'razorpay',
       });
 
       if (verifyRes?.success) {
