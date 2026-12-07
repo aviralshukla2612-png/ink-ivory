@@ -194,7 +194,8 @@ export default function CustomizePage() {
         (templateId === 'template-02' && t.liveDemoUrl === '/template-02') ||
         (templateId === 'template-03' && t.liveDemoUrl === '/template-03') ||
         (templateId === 'template-04' && t.liveDemoUrl === '/template-04') ||
-        (templateId === 'template-05' && t.liveDemoUrl === '/template-05')
+        (templateId === 'template-05' && t.liveDemoUrl === '/template-05') ||
+        (templateId === 'template-06' && t.liveDemoUrl === '/template-06')
     ) || templatesData[0];
 
   // Dynamic admin-managed template metadata and price
@@ -214,6 +215,16 @@ export default function CustomizePage() {
   // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
+    if (
+      route === '/template-06' ||
+      templateId === 'template-06' ||
+      templateId === 'tpl-wedding-terrace-06' ||
+      templateId === 'royal-terrace-palace-wedding' ||
+      baseTemplate.id === 'tpl-wedding-terrace-06' ||
+      baseTemplate.liveDemoUrl === '/template-06'
+    ) {
+      return 'template-06';
+    }
     if (
       route === '/date-planner' ||
       templateId === 'date-planner' ||
@@ -579,10 +590,19 @@ export default function CustomizePage() {
       let highlightKey = 'studio-slot-names';
 
       if (sec === 'photo') {
-        if (pc.hasHeroPhoto) {
+        const requestedSlot = String(payload.slotId || '').trim();
+        if (requestedSlot === 'groomPhotoUrl' || requestedSlot === 'bridePhotoUrl') {
+          targetStep = 'photos';
+          domScrollId = `studio-slot-${requestedSlot}`;
+          highlightKey = domScrollId;
+        } else if (pc.hasHeroPhoto) {
           targetStep = 'photos';
           domScrollId = 'photo-framing-studio';
           highlightKey = 'studio-slot-photo';
+        } else if (pc.hasCouplePortraits) {
+          targetStep = 'photos';
+          domScrollId = 'studio-slot-couple-portraits';
+          highlightKey = 'studio-slot-couple-portraits';
         } else if (pc.totalSlots > 0) {
           targetStep = 'photos';
           domScrollId = 'studio-slot-photos';
@@ -788,6 +808,7 @@ export default function CustomizePage() {
     if (templateKey === 'valentine') return '/images/valentine/valentine-preview-card.jpg';
     if (templateKey === 'template-01') return '/template-01/gallery-1.jpg';
     if (templateKey === 'template-02') return '/images/templates/arjun-sia-heritage-card.jpg';
+    if (templateKey === 'template-06') return '/images/templates/lakeside-palace-card.webp';
     if (templateKey === 'template-03') return '/template-03/couple.jpg';
     if (templateKey === 'date-planner') return '/images/date-planner/sunset-date.jpg';
     return '/images/birthday/profile.jpg';
@@ -902,12 +923,24 @@ export default function CustomizePage() {
         applyUploadedUrl(previewDataUrl);
       }
 
-      const formData = new FormData();
-      formData.append('file', uploadFile);
-      const res = await fetch('/api/upload/image', {
+      const buildFormData = () => {
+        const fd = new FormData();
+        fd.append('file', uploadFile);
+        return fd;
+      };
+      let res = await fetch('/api/upload/image', {
         method: 'POST',
-        body: formData,
+        credentials: 'include',
+        body: buildFormData(),
       });
+      if (res.status === 401) {
+        await fetch('/api/user/me', { credentials: 'include' }).catch(() => { });
+        res = await fetch('/api/upload/image', {
+          method: 'POST',
+          credentials: 'include',
+          body: buildFormData(),
+        });
+      }
       const data = await parseJsonSafely(res);
       if (!res.ok || !data?.success || !data?.url) {
         throw new Error(data?.error || 'Failed to upload image');
@@ -1611,6 +1644,44 @@ export default function CustomizePage() {
       return `/date-planner?${params.toString()}`;
     }
 
+    if (templateKey === 'template-06') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      if (sourceFields.cardLanguage) params.set('cardLanguage', sourceFields.cardLanguage);
+      params.set('names', sourceFields.names || 'Raghav & Ananya');
+      params.set('date', sourceFields.date || 'Saturday, 13 February 2027');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'Taj Lake Palace, Udaipur');
+      params.set('city', sourceFields.city || 'Udaipur, Rajasthan');
+      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.eyebrow) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.headline) params.set('headline', sourceFields.headline);
+      if (sourceFields.eldersBlessing) params.set('eldersBlessing', sourceFields.eldersBlessing);
+      if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.lovingMemory) params.set('lovingMemory', sourceFields.lovingMemory);
+      if (sourceFields.host) params.set('host', sourceFields.host);
+      if (sourceFields.littleOnes) params.set('littleOnes', sourceFields.littleOnes);
+      if (sourceFields.message) params.set('message', sourceFields.message);
+      if (sourceFields.closingHeading) params.set('closingHeading', sourceFields.closingHeading);
+      if (sourceFields.closingNote) params.set('closingNote', sourceFields.closingNote);
+      if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
+      if (safeUrl(sourceFields.groomPhotoUrl)) params.set('groomPhotoUrl', safeUrl(sourceFields.groomPhotoUrl));
+      if (safeUrl(sourceFields.bridePhotoUrl)) params.set('bridePhotoUrl', safeUrl(sourceFields.bridePhotoUrl));
+      if (sourceFields.groomPhotoPositionX !== undefined) params.set('groomPhotoPositionX', String(sourceFields.groomPhotoPositionX));
+      if (sourceFields.groomPhotoPositionY !== undefined) params.set('groomPhotoPositionY', String(sourceFields.groomPhotoPositionY));
+      if (sourceFields.groomPhotoScale !== undefined) params.set('groomPhotoScale', String(sourceFields.groomPhotoScale));
+      if (sourceFields.bridePhotoPositionX !== undefined) params.set('bridePhotoPositionX', String(sourceFields.bridePhotoPositionX));
+      if (sourceFields.bridePhotoPositionY !== undefined) params.set('bridePhotoPositionY', String(sourceFields.bridePhotoPositionY));
+      if (sourceFields.bridePhotoScale !== undefined) params.set('bridePhotoScale', String(sourceFields.bridePhotoScale));
+      if (sourceFields.weddingDate) params.set('weddingDate', sourceFields.weddingDate);
+      params.set('audioSource', sourceFields.audioSource || '/audio/tum-prem-ho.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-06?${params.toString()}`;
+    }
+
     if (templateKey === 'template-05') {
       if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
       if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
@@ -1743,7 +1814,7 @@ export default function CustomizePage() {
     if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/valentine', '/birthday', '/date-planner'];
+    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/valentine', '/birthday', '/date-planner'];
     const defaultTargetPath =
       liveDemoRoute && !BUILTIN_ROUTES.includes(liveDemoRoute)
         ? liveDemoRoute

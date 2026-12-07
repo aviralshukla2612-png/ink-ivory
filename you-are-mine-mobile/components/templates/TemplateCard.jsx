@@ -15,6 +15,7 @@ const CANONICAL_STATIC_IMAGE_PATHS = new Set([
   '/images/templates/thirumanam-temple-card.jpg',
   '/images/templates/udaipur-palace-wedding-card.webp',
   '/images/templates/traditional-south-indian/hero.jpg',
+  '/images/templates/lakeside-palace-card.webp',
   '/images/birthday/birthday-preview-card.jpg',
   '/images/valentine/valentine-preview-card.jpg',
   '/images/date-planner/sunset-date.jpg',
@@ -32,6 +33,7 @@ export function getTemplateShowcaseImage(template) {
   }
 
   const id = String(template?.id || '').toLowerCase();
+  if (id.includes('terrace') || id.includes('lakeside') || id.includes('06')) return require('../../assets/showcase/lakeside-palace.jpg');
   if (id.includes('navy')) return require('../../assets/showcase/navy-wedding.jpg');
   if (id.includes('anniversary') || id.includes('arjun') || id.includes('lake')) return require('../../assets/showcase/arjun-sia.jpg');
   if (id.includes('thirumanam') || id.includes('south-indian') || id.includes('temple') || id.includes('garden-03') || id.includes('indian-05')) return require('../../assets/showcase/thirumanam.jpg');

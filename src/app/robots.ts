@@ -25,6 +25,7 @@ export default function robots(): MetadataRoute.Robots {
           "/template-03",
           "/template-04",
           "/template-05",
+          "/template-06",
           "/valentine",
           "/birthday",
           "/date-planner",

@@ -91,6 +91,17 @@ export const ALL_SONGS = [
     duration: 175,
   },
   {
+    id: 'song-tum-prem-ho',
+    number: 9,
+    title: 'Tum Prem Ho (Reprise)',
+    movie: 'RadhaKrishn',
+    artist: 'Mohit Lalwani, Bharat Kamal, Surya Raj Kamal • ML Records',
+    category: 'Wedding',
+    tag: 'Soulful Divine Devotional Romance',
+    source: '/audio/tum-prem-ho.mp3',
+    duration: 302,
+  },
+  {
     id: 'song-1',
     number: 2,
     title: 'Alfaaz',

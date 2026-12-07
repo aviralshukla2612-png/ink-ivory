@@ -103,9 +103,27 @@ export default async function PublicInvitationPage({ params }: Props) {
   // Map snapshot fields to query params
   if (snapshotData.fields) {
     Object.entries(snapshotData.fields).forEach(([k, v]) => {
-      if (v !== undefined && v !== null) {
-        searchParams.set(k, String(v));
+      if (v === undefined || v === null) return;
+      if (k === "events" && Array.isArray(v) && v.length > 0) {
+        try {
+          const compactEvents = v.map((ev: any) => ({
+            name: ev?.name || "",
+            icon: ev?.icon || "",
+            date: ev?.date || "",
+            time: ev?.time || "",
+            venue: ev?.venue || "",
+            ...(ev?.photo && typeof ev.photo === "string" && !ev.photo.startsWith("data:")
+              ? { photo: ev.photo }
+              : {}),
+          }));
+          searchParams.set("eventsJson", JSON.stringify(compactEvents));
+        } catch { }
+        return;
       }
+      if (typeof v === "object") return;
+      const strVal = String(v);
+      if (strVal.startsWith("data:") && strVal.length > 1500) return;
+      searchParams.set(k, strVal);
     });
   }
 
@@ -141,6 +159,14 @@ export default async function PublicInvitationPage({ params }: Props) {
     targetUrl = `/valentine?${searchParams.toString()}`;
   } else if (templateId === "tpl-birthday-botanical-04" || template?.liveDemoUrl === "/birthday") {
     targetUrl = `/birthday?${searchParams.toString()}`;
+  } else if (
+    templateId === "tpl-wedding-terrace-06" ||
+    template?.slug === "royal-terrace-palace-wedding" ||
+    template?.rendererId === "wedding-terrace-palace" ||
+    template?.liveDemoUrl === "/template-06" ||
+    template?.liveDemoUrl === "/template-06.html"
+  ) {
+    targetUrl = `/template-06?${searchParams.toString()}`;
   } else if (
     templateId === "tpl-wedding-south-indian-05" ||
     template?.slug === "traditional-south-indian-wedding" ||

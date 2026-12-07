@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Raghav &amp; Ananya – Lakeside Terrace Palace Wedding</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+:root{--pk:#b3245f;--or:#e8962e;--gd:#c9a24b;--cr:#fbf6ec;--pl:#3a1f2b;--sans:'Baloo 2',system-ui,sans-serif;--serif:'Cormorant Garamond',Georgia,serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:radial-gradient(circle at 50% 40%,#4b2b3b,#1d0f18);display:flex;align-items:center;justify-content:center;font-family:var(--sans);color:var(--pl);overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#ambient{position:fixed;inset:-24px;background-size:cover;background-position:center;filter:blur(18px) saturate(.88) brightness(.42);pointer-events:none;z-index:0}
+#app{position:relative;z-index:2;width:min(100vw,calc(100dvh*9/16));height:min(100dvh,calc(100vw*16/9));aspect-ratio:9/16;overflow:hidden;container-type:size;background:#f6e7df;box-shadow:0 24px 80px rgba(0,0,0,.58)}
+@media(max-width:700px){#app{width:100vw;height:100dvh;aspect-ratio:auto}}
+.scr{position:absolute;inset:0}.hid{display:none!important}
+.petal{position:absolute;top:-24px;border-radius:50% 0 50% 0;pointer-events:none;animation:fall var(--d) linear infinite;z-index:25}
+@keyframes fall{to{transform:translate(var(--x),115vh) rotate(520deg)}}
+@keyframes rise{from{opacity:0;filter:blur(6px);transform:translateY(14px)}to{opacity:1;filter:none;transform:none}}
+@keyframes sway{0%,100%{transform:translateX(-50%) rotate(0)}50%{transform:translateX(-50%) rotate(-3.5deg)}}
+@keyframes pulse{50%{opacity:.45}}
+@keyframes eq{from{height:28%}to{height:100%}}
+@keyframes charL{from{opacity:0;transform:translateX(-24px) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes charR{from{opacity:0;transform:translateX(24px) translateY(8px)}to{opacity:1;transform:none}}
+/* gate */
+#gate{z-index:20;background-size:cover;background-position:center;transition:transform 1.45s cubic-bezier(.7,0,.2,1) .35s,opacity .6s ease 1.4s}
+#gate.open{transform:translateY(-105%);pointer-events:none}
+#bow{position:absolute;left:50%;top:11%;width:37cqw;transform:translateX(-50%);cursor:pointer;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35));animation:sway 3.2s ease-in-out infinite;transition:transform .55s,opacity .55s}
+#gate.open #bow{transform:translateX(-50%) scale(1.4) rotate(10deg);opacity:0;animation:none}
+#seal{position:absolute;left:50%;top:33%;width:15.5cqw;height:15.5cqw;transform:translate(-50%,-50%);filter:drop-shadow(0 6px 14px rgba(45,10,20,.42))}
+#gtxt{position:absolute;left:5.5cqw;right:5.5cqw;top:46%;text-align:center;color:var(--pl);padding:3.6cqw 3.8cqw 3.4cqw;border-radius:5.5cqw;background:rgba(255,250,242,.86);border:1px solid rgba(201,162,75,.74);box-shadow:0 14px 36px rgba(38,14,24,.32);backdrop-filter:blur(6px);transition:opacity .45s}
+#gate.open #gtxt{opacity:0}
+.mono{width:14cqw;height:14cqw;margin:0 auto 2cqw;border-radius:50%;background:rgba(255,250,242,.85);border:1.5px solid rgba(58,31,43,.45);display:grid;place-items:center;font:600 4.8cqw var(--serif);letter-spacing:.1em}
+#gnm{font:700 3.6cqw var(--sans);letter-spacing:.24em}
+#cd{display:flex;justify-content:center;gap:4.5cqw;margin:3.5cqw 0 2.6cqw}
+#cd div{font:700 6.8cqw/1 var(--serif);min-width:11cqw}
+#cd small{display:block;font:600 2cqw var(--sans);letter-spacing:.14em;margin-top:.8cqw}
+.hint{font:600 3.4cqw var(--sans);letter-spacing:.06em;animation:pulse 2s infinite}
+.gl{display:flex;justify-content:center;gap:4.5cqw;margin-top:3.4cqw;font:600 2.9cqw var(--sans)}
+.gl button{text-decoration:underline;text-underline-offset:3px;padding:1cqw 2cqw}
+/* stage layers */
+.bg-terrace{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.sky-wash{position:absolute;inset:0;z-index:2;pointer-events:none}
+.garland{position:absolute;top:0;left:0;width:100%;height:auto;object-fit:cover;object-position:top center;z-index:4;pointer-events:none}
+.corner-l,.corner-r{position:absolute;bottom:0;width:40cqw;height:auto;z-index:5;pointer-events:none}
+.corner-l{left:0}.corner-r{right:0}
+.easel{position:absolute;bottom:13cqw;left:50%;transform:translateX(-50%);height:20cqw;width:auto;z-index:4;filter:drop-shadow(0 6px 10px rgba(58,31,43,.22));pointer-events:none}
+.ring{position:absolute;inset:3.2cqw;border:1.5px solid var(--gd);border-radius:6cqw;pointer-events:none;box-shadow:inset 0 0 0 4px rgba(201,162,75,.28);z-index:7}
+.fig-l,.fig-r{position:absolute;z-index:6;display:flex;align-items:flex-end;justify-content:center}
+.fig-l{animation:charL .85s cubic-bezier(.22,1,.36,1) both}
+.fig-r{animation:charR .85s cubic-bezier(.22,1,.36,1) .08s both}
+.fig-art{height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(58,31,43,.16))}
+.arch-frame{position:relative;width:100%;border-radius:50% 50% 16% 16% / 36% 36% 12% 12%;border:2.5px solid var(--gd);box-shadow:0 12px 28px rgba(58,31,43,.28),inset 0 0 0 2px rgba(255,250,240,.78);background:#fbf3e6;overflow:hidden}
+.arch-frame img{width:100%;height:100%;object-fit:cover;display:block}
+.arch-cap{position:absolute;bottom:0;left:0;right:0;padding:1.2cqw 2cqw;background:linear-gradient(transparent,rgba(58,31,43,.86));color:#fff8ec;font-size:2.7cqw;font-weight:600;text-align:center}
+/* typography boxes */
+.txt-panel{position:absolute;left:5.5cqw;right:5.5cqw;text-align:center;z-index:8;padding:3.6cqw 4.2cqw;border-radius:5cqw;background:radial-gradient(circle,rgba(253,246,238,.9) 45%,rgba(253,246,238,0) 100%)}
+.txt-panel>*{animation:rise .85s both}.txt-panel>:nth-child(2){animation-delay:.2s}.txt-panel>:nth-child(3){animation-delay:.4s}.txt-panel>:nth-child(4){animation-delay:.6s}
+.eyebrow{display:block;font:600 3cqw var(--sans);letter-spacing:.17em;color:var(--pk);text-transform:uppercase}
+.couple-h1{font:700 13.5cqw/.96 var(--serif);margin:1.8cqw 0;color:var(--pl)}
+.couple-h1.xl{font-size:17cqw;line-height:.92}
+.couple-h1 i{display:block;font-style:italic;font-weight:600;font-size:5.5cqw;line-height:1.15;color:var(--pk)}
+.pill{display:inline-block;margin:2.4cqw 0 1.4cqw;padding:1.7cqw 5.5cqw;border:1px solid var(--gd);border-radius:5cqw;background:rgba(251,246,236,.92);font:600 3.1cqw var(--sans);letter-spacing:.12em}
+.bot-scrim{position:absolute;left:0;right:0;bottom:0;padding:10cqw 7cqw 13.5cqw;text-align:center;z-index:8}
+.bot-scrim>*{animation:rise .8s both}
+.badge-days{display:inline-block;margin-bottom:1.2cqw;padding:.8cqw 3.4cqw;border-radius:4cqw;background:#fffaf2;border:1px solid var(--gd);color:#9c1c52;font-size:2.9cqw;font-weight:700}
+.dir-btn{position:absolute;left:50%;bottom:3.2cqw;transform:translateX(-50%);z-index:10;display:inline-flex;align-items:center;gap:1.8cqw;padding:1.8cqw 4.4cqw;border-radius:6cqw;background:rgba(58,31,43,.88);color:#fff;font:600 3.1cqw var(--sans);backdrop-filter:blur(4px);white-space:nowrap}
+.gold-cta{margin-top:3.6cqw;padding:2.6cqw 6.5cqw;border-radius:6cqw;background:var(--gd);color:var(--pl);font:700 3.8cqw var(--sans);box-shadow:0 8px 20px rgba(201,162,75,.55)}
+.dot-line{width:10cqw;height:2px;margin:1.5cqw auto;background:linear-gradient(90deg,transparent,var(--gd),transparent)}
+/* cover & story controls */
+.snd-btn{position:absolute;left:5.5cqw;bottom:4cqw;z-index:10;width:9cqw;height:9cqw;border-radius:50%;background:rgba(58,31,43,.82);color:#fff;display:grid;place-items:center;backdrop-filter:blur(4px)}
+#cont{position:absolute;right:5.5cqw;bottom:4cqw;z-index:10;padding:2.1cqw 5cqw;border-radius:6cqw;background:rgba(58,31,43,.9);border:1px solid rgba(201,162,75,.68);color:#fff;font:600 2.9cqw var(--sans);letter-spacing:.14em;box-shadow:0 8px 20px rgba(0,0,0,.28)}
+#bars{position:absolute;top:2.2cqw;left:3cqw;right:3cqw;display:flex;gap:.8cqw;z-index:11}
+#bars .b{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.65);overflow:hidden}
+#bars i{display:block;height:100%;width:0;background:var(--gd)}
+#bars .done i{width:100%}
+#ic{position:absolute;top:5.5cqw;right:3cqw;display:flex;gap:2cqw;z-index:11}
+#ic button{width:8.8cqw;height:8.8cqw;border-radius:50%;background:rgba(58,31,43,.74);color:#fff;font-size:3.3cqw;display:grid;place-items:center;backdrop-filter:blur(4px)}
+.eq{display:flex;gap:2px;align-items:flex-end;height:3.6cqw}
+.eq i{width:1cqw;background:#fff;height:35%;display:block}
+.eq.on i{animation:eq .8s ease-in-out infinite alternate}.eq.on i:nth-child(2){animation-delay:.2s}.eq.on i:nth-child(3){animation-delay:.4s}
+/* desktop prev/next arrows */
+.nav{display:none;position:fixed;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;background:rgba(58,31,43,.86);border:1.5px solid rgba(201,162,75,.55);color:#fbf6ec;font-size:22px;z-index:15;box-shadow:0 10px 28px rgba(0,0,0,.4)}
+#pv{left:calc(50% - min(100dvh*9/32,50vw) - 66px)}#nx{right:calc(50% - min(100dvh*9/32,50vw) - 66px)}
+body.stm .nav{display:grid;place-items:center}
+@media(max-width:700px){.nav{display:none!important}}
+/* full invite */
+#inv{position:fixed;inset:0;z-index:40;overflow-y:auto;overflow-x:hidden;background:#fbf6ec;padding-bottom:56px}
+.inv-garland{width:100%;height:clamp(92px,16vw,185px);background-repeat:repeat-x;background-position:top center;background-size:auto 100%}
+.inv-wrap{max-width:1020px;margin:10px auto 0;padding:0 16px;display:flex;flex-wrap:wrap;gap:28px;align-items:center;justify-content:center}
+.inv-oval{position:relative;width:clamp(240px,42vw,330px);height:clamp(310px,54vw,420px);flex:none;border-radius:50%;border:3px solid var(--gd);box-shadow:0 16px 38px rgba(58,31,43,.24),inset 0 0 0 8px rgba(255,250,242,.8);overflow:hidden;background-size:cover;background-position:center}
+.inv-card{flex:1 1 320px;max-width:500px;padding:48px 28px 34px;text-align:center;background:#fffaf5;border:1.5px solid var(--gd);border-radius:50% 50% 24px 24px / 110px 110px 24px 24px;outline:1px solid var(--gd);outline-offset:-9px;box-shadow:0 16px 44px rgba(58,31,43,.16)}
+.inv-card h3{font:600 clamp(46px,8vw,74px)/.94 var(--serif);margin:14px 0 8px;color:var(--pl)}
+.inv-card h3 i{display:block;font-size:.48em;line-height:1.15;margin:4px 0;color:var(--pk)}
+.inv-dt{margin:16px 0;padding:10px;border-block:1px solid var(--gd);font:700 clamp(17px,2.8vw,22px) var(--serif);color:var(--pl)}
+.evl{margin:18px 0;text-align:left;display:grid;gap:10px}
+.evrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:#f6e9d6;font-size:13.5px}
+.evrow b{font-family:var(--serif);font-size:19px;color:var(--pl)}
+.evrow span{text-align:right;line-height:1.35;color:#5a3a46}
+.inv-actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn-pk{flex:1 1 130px;padding:11px 14px;border-radius:12px;background:var(--pk);color:#fff;font:600 14.5px var(--sans)}
+.btn-out{flex:1 1 130px;padding:11px 14px;border-radius:12px;background:#fff;color:var(--pk);border:1px solid var(--pk);font:600 14.5px var(--sans)}
+.inv-foot{display:flex;justify-content:center;gap:16px;margin-top:26px;flex-wrap:wrap}
+.inv-foot button{padding:9px 18px;border-radius:24px;font:600 13.5px var(--sans)}
+/* rsvp dialog */
+#rsvpModal{position:fixed;inset:0;z-index:80;background:rgba(26,12,18,.72);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(6px)}
+.rsvp-box{width:100%;max-width:380px;background:#fffaf5;border-radius:22px;border:1.5px solid var(--gd);padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.rsvp-box input{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--gd);background:#fff;font:500 14px var(--sans);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div id="ambient"></div>
+<div id="app">
+  <!-- STAGE 1: COVER -->
+  <section id="cover" class="scr">
+    <div id="coverScene" class="scr"></div>
+    <div class="ring"></div>
+    <div class="txt-panel" style="top:18%" id="coverTxt"></div>
+    <button class="snd-btn" id="coverSnd" aria-label="Toggle music"><span class="eq" id="coverEq"><i></i><i></i><i></i></span></button>
+    <button id="cont">CONTINUE ›</button>
+  </section>
+
+  <!-- STAGE 0: SILK RIBBON & WAX SEAL GATE -->
+  <section id="gate" class="scr">
+    <img id="bow" alt="Tap the bow to open">
+    <img id="seal" alt="Wax seal">
+    <div id="gtxt">
+      <div class="mono" id="mono">R A</div>
+      <div id="gnm">RAGHAV &amp; ANANYA</div>
+      <div id="cd"></div>
+      <div class="hint">Tap the bow to open the invitation</div>
+      <div class="gl">
+        <button id="gRsvp" type="button">Reply to the invitation</button>
+        <button id="gDet" type="button">See the details</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STAGE 2: 12-CHAPTER STORY DECK -->
+  <section id="story" class="scr hid">
+    <div id="storyScene" class="scr"></div>
+    <div id="storyTxt"></div>
+    <div id="bars"></div>
+    <div id="ic">
+      <button id="mu" aria-label="Toggle music"><span class="eq" id="storyEq"><i></i><i></i><i></i></span></button>
+      <button id="pa" aria-label="Pause">❚❚</button>
+      <button id="cl" aria-label="Full invitation">✕</button>
+    </div>
+  </section>
+</div>
+<button class="nav" id="pv" aria-label="Previous">‹</button>
+<button class="nav" id="nx" aria-label="Next">›</button>
+
+<!-- STAGE 3: FULL SCROLLABLE INVITATION -->
+<section id="inv" class="hid">
+  <div class="inv-garland" id="invGarland"></div>
+  <div class="inv-wrap">
+    <div class="inv-oval" id="invOval"></div>
+    <div class="inv-card" id="invCard"></div>
+  </div>
+  <div class="inv-foot">
+    <button id="invSnd" style="background:#3a1f2b;color:#fff">♪ Play Music</button>
+    <button id="rp" style="background:#fffaf5;border:1px solid #c9a24b;color:#6b3b4d">↺ Replay the invitation</button>
+  </div>
+</section>
+
+<!-- RSVP MODAL -->
+<div id="rsvpModal" class="hid">
+  <div class="rsvp-box" onclick="event.stopPropagation()">
+    <img id="rsvpSeal" alt="" style="width:54px;height:54px;margin:0 auto 10px;display:block">
+    <h4 style="font:700 26px var(--serif);color:var(--pl);margin-bottom:6px">Reply to the invitation</h4>
+    <p id="rsvpSub" style="font-size:13px;color:#6b4755;margin-bottom:14px"></p>
+    <div id="rsvpForm">
+      <input id="rsvpName" type="text" placeholder="Your Name &amp; Family">
+      <input id="rsvpCount" type="text" value="2 Guests" placeholder="Number of Guests">
+      <div style="display:flex;gap:10px">
+        <button id="rsvpSend" class="btn-pk" type="button">Confirm Attendance</button>
+        <button id="rsvpClose" class="btn-out" type="button" style="flex:0 0 auto;padding:11px 16px">Close</button>
+      </div>
+    </div>
+    <div id="rsvpDone" class="hid" style="padding:14px;border-radius:12px;background:#eef7f0;color:#276738;font-size:14px;font-weight:600">
+      Thank you! With folded hands, we look forward to celebrating with you.
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const ORIGIN = (window.location.protocol === 'http:' || window.location.protocol === 'https:') ? '' : 'https://youaremine.online';
+  const A = {
+    terraceBg: ORIGIN + '/lakeside-palace-assets/webp/bg/terrace-bg.webp',
+    garlandMarigold: ORIGIN + '/lakeside-palace-assets/webp/garlands/garland-marigold.webp',
+    garlandPinkWhite: ORIGIN + '/lakeside-palace-assets/webp/garlands/garland-pink-white.webp',
+    garlandPeachDrapes: ORIGIN + '/lakeside-palace-assets/webp/garlands/garland-peach-drapes.webp',
+    cornerHaldiL: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-haldi-left.webp',
+    cornerHaldiR: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-haldi-right.webp',
+    cornerMehendiL: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-mehendi-left.webp',
+    cornerMehendiR: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-mehendi-right.webp',
+    cornerRosesL: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-roses-left.webp',
+    cornerRosesR: ORIGIN + '/lakeside-palace-assets/webp/corners/corner-roses-right.webp',
+    waxSeal: ORIGIN + '/lakeside-palace-assets/webp/props/wax-seal.webp',
+    easel: ORIGIN + '/lakeside-palace-assets/webp/props/easel-card.webp',
+    groomDefault: ORIGIN + '/lakeside-palace-assets/webp/characters/groom-ivory-sherwani.webp',
+    brideDefault: ORIGIN + '/lakeside-palace-assets/webp/characters/bride-blush-lehenga.webp',
+    haldiGroom: ORIGIN + '/lakeside-palace-assets/webp/characters/haldi-groom.webp',
+    haldiBride: ORIGIN + '/lakeside-palace-assets/webp/characters/haldi-bride.webp',
+    mehendiGroom: ORIGIN + '/lakeside-palace-assets/webp/characters/mehendi-groom.webp',
+    mehendiBride: ORIGIN + '/lakeside-palace-assets/webp/characters/mehendi-bride.webp',
+    sangeetGroom: ORIGIN + '/lakeside-palace-assets/webp/characters/sangeet-dancer-male.webp',
+    sangeetBride: ORIGIN + '/lakeside-palace-assets/webp/characters/sangeet-dancer-female.webp',
+    receptionGroom: ORIGIN + '/lakeside-palace-assets/webp/characters/reception-groom.webp',
+    receptionBride: ORIGIN + '/lakeside-palace-assets/webp/characters/reception-bride.webp',
+    thankyouGroom: ORIGIN + '/lakeside-palace-assets/webp/characters/thankyou-groom-namaste.webp',
+    thankyouBride: ORIGIN + '/lakeside-palace-assets/webp/characters/thankyou-bride-namaste.webp',
+    gateSilk: ORIGIN + '/lakeside-palace-assets/zip/gate.webp',
+    gateBow: ORIGIN + '/lakeside-palace-assets/zip/bow.webp',
+    paper: ORIGIN + '/lakeside-palace-assets/zip/paper.jpg',
+    defaultAudio: ORIGIN + '/audio/tum-prem-ho.mp3'
+  };
+
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const $ = id => document.getElementById(id);
+
+  const state = {
+    firstName: 'Raghav',
+    secondName: 'Ananya',
+    joiner: '&',
+    eyebrow: 'With the blessings of Lord Ganesha',
+    headline: 'invite you to celebrate their wedding',
+    eldersBlessing: 'Smt. Kamla Devi & Shri Mohan Lal Singhania',
+    groomParents: 'Smt. Sunita & Shri Ramesh Kapoor • Jaipur',
+    brideParents: 'Smt. Kavita & Shri Anil Mehta • Udaipur',
+    lovingMemory: 'Late Shri Hari Narayan Kapoor',
+    host: 'Shri Vinod & Smt. Rekha Kapoor',
+    littleOnes: "Do come to our chachu's wedding! — Ishaan and Myra",
+    date: 'Saturday, 13 February 2027',
+    time: '8:30 AM',
+    venue: 'Taj Lake Palace, Udaipur',
+    city: 'Udaipur, Rajasthan',
+    mapUrl: '',
+    message: 'Together with our families, we joyfully invite you to celebrate this eternal union and shower your gracious blessings.',
+    closingHeading: 'Your presence, our blessing',
+    closingNote: 'With folded hands and open hearts, we await you',
+    rsvp: '+91 98765 43210',
+    weddingDate: '2027-02-13T08:30:00+05:30',
+    groomPhotoUrl: '',
+    bridePhotoUrl: '',
+    groomPhotoPositionX: 50,
+    groomPhotoPositionY: 15,
+    groomPhotoScale: 1,
+    bridePhotoPositionX: 50,
+    bridePhotoPositionY: 15,
+    bridePhotoScale: 1,
+    audioSource: A.defaultAudio,
+    audioStart: 0,
+    audioEnd: 0,
+    events: [
+      { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family Courtyard, Jaipur' },
+      { name: 'Mehendi', icon: 'mehendi', date: 'Friday, 12 February 2027', time: '4:00 PM', venue: 'Lakeside Veranda, Udaipur' },
+      { name: 'Sangeet', icon: 'sangeet', date: 'Friday, 12 February 2027', time: '8:00 PM', venue: 'Palace Lawns, Udaipur' },
+      { name: 'Wedding', icon: 'wedding', date: 'Saturday, 13 February 2027', time: '8:30 AM', venue: 'Taj Lake Palace, Udaipur' },
+      { name: 'Reception', icon: 'reception', date: 'Sunday, 14 February 2027', time: '8:00 PM', venue: 'City Palace Durbar Hall, Udaipur' }
+    ]
+  };
+
+  function resolveAudioSrc(src) {
+    if (!src) return A.defaultAudio;
+    if (/^https?:\/\//i.test(src) || src.startsWith('data:')) return src;
+    return ORIGIN + (src.startsWith('/') ? src : '/' + src);
+  }
+
+  function getVisuals(key) {
+    const k = String(key || '').toLowerCase();
+    if (k.includes('haldi')) return { garland: A.garlandMarigold, cL: A.cornerHaldiL, cR: A.cornerHaldiR, g: A.haldiGroom, b: A.haldiBride, sky: 'linear-gradient(180deg,rgba(255,244,206,.34),rgba(255,228,158,.12) 55%,rgba(246,204,132,.32))', scrim: 'rgba(255,245,218,.94)' };
+    if (k.includes('mehendi') || k.includes('mehndi')) return { garland: A.garlandMarigold, cL: A.cornerMehendiL, cR: A.cornerMehendiR, g: A.mehendiGroom, b: A.mehendiBride, sky: 'linear-gradient(180deg,rgba(214,242,226,.34),rgba(244,248,236,.1) 55%,rgba(220,238,214,.34))', scrim: 'rgba(244,250,240,.94)' };
+    if (k.includes('sangeet') || k.includes('dance')) return { garland: A.garlandPeachDrapes, cL: A.cornerHaldiL, cR: A.cornerHaldiR, g: A.sangeetGroom, b: A.sangeetBride, sky: 'linear-gradient(180deg,rgba(162,118,176,.28),rgba(235,162,174,.14) 52%,rgba(250,214,194,.34))', scrim: 'rgba(253,236,228,.94)' };
+    if (k.includes('reception') || k.includes('dinner')) return { garland: A.garlandPeachDrapes, cL: A.cornerMehendiL, cR: A.cornerRosesR, g: A.receptionGroom, b: A.receptionBride, sky: 'linear-gradient(180deg,rgba(84,64,124,.34),rgba(182,126,162,.18) 54%,rgba(242,216,222,.36))', scrim: 'rgba(252,240,244,.94)' };
+    if (k.includes('thank') || k.includes('closing')) return { garland: A.garlandPinkWhite, cL: A.cornerRosesL, cR: A.cornerRosesR, g: A.thankyouGroom, b: A.thankyouBride, sky: 'linear-gradient(180deg,rgba(253,242,232,.32),rgba(248,214,220,.1) 60%,rgba(251,238,224,.28))', scrim: 'rgba(253,245,238,.94)' };
+    return { garland: A.garlandPinkWhite, cL: A.cornerRosesL, cR: A.cornerRosesR, g: A.groomDefault, b: A.brideDefault, sky: 'linear-gradient(180deg,rgba(253,240,236,.32),rgba(252,226,220,.08) 56%,rgba(250,228,220,.32))', scrim: 'rgba(253,240,236,.94)' };
+  }
+
+  function renderSceneHtml(visualKey, compactTop, showEasel) {
+    const v = getVisuals(visualKey);
+    const bottom = compactTop ? '44cqw' : '15.5cqw';
+    const figH = compactTop ? '46cqw' : '49cqw';
+    const frameH = compactTop ? '40cqw' : '42cqw';
+    const gCustom = Boolean(state.groomPhotoUrl);
+    const bCustom = Boolean(state.bridePhotoUrl);
+    const gInner = gCustom
+      ? `<div class="arch-frame" style="height:${frameH}"><img src="${esc(state.groomPhotoUrl)}" alt="" style="object-position:${state.groomPhotoPositionX}% ${state.groomPhotoPositionY}%;transform:scale(${state.groomPhotoScale})"><div class="arch-cap">${esc(state.firstName)}</div></div>`
+      : `<img class="fig-art" src="${v.g}" alt="Groom">`;
+    const bInner = bCustom
+      ? `<div class="arch-frame" style="height:${frameH}"><img src="${esc(state.bridePhotoUrl)}" alt="" style="object-position:${state.bridePhotoPositionX}% ${state.bridePhotoPositionY}%;transform:scale(${state.bridePhotoScale})"><div class="arch-cap">${esc(state.secondName)}</div></div>`
+      : `<img class="fig-art" src="${v.b}" alt="Bride">`;
+    return `<img class="bg-terrace" src="${A.terraceBg}" alt="">`
+      + `<div class="sky-wash" style="background:${v.sky}"></div>`
+      + `<img class="garland" src="${v.garland}" alt="">`
+      + `<div class="fig-l" style="bottom:${bottom};left:${gCustom?'8cqw':'4cqw'};height:${figH};width:${gCustom?'36cqw':'42cqw'}">${gInner}</div>`
+      + `<div class="fig-r" style="bottom:${bottom};right:${bCustom?'8cqw':'3cqw'};height:${figH};width:${bCustom?'36cqw':'44cqw'}">${bInner}</div>`
+      + (showEasel ? `<img class="easel" src="${A.easel}" alt="">` : '')
+      + `<img class="corner-l" src="${v.cL}" alt=""><img class="corner-r" src="${v.cR}" alt="">`;
+  }
+
+  function buildChapters() {
+    const list = [
+      { id:'blessing', kind:'blessing', vKey:'wedding', pos:'top', dur:5500, easel:true },
+      { id:'names', kind:'names', vKey:'wedding', pos:'mid', dur:5500 },
+      { id:'elders', kind:'elders', vKey:'wedding', pos:'top', dur:5500, easel:true },
+      { id:'parents', kind:'parents', vKey:'wedding', pos:'top', dur:6000 },
+      { id:'hosts', kind:'hosts', vKey:'wedding', pos:'top', dur:5500, easel:true },
+      { id:'save-date', kind:'save-date', vKey:'wedding', pos:'top', dur:5500 }
+    ];
+    (state.events || []).forEach((ev, idx) => {
+      list.push({ id:'event-'+idx, kind:'event', vKey:ev.icon || ev.name || 'wedding', pos:'bot', dur:6500, ev, idx });
+    });
+    list.push({ id:'closing', kind:'closing', vKey:'thankyou', pos:'top', dur:6500 });
+    return list;
+  }
+
+  let phase = 'gate';
+  let stepIdx = 0;
+  let paused = false;
+  let elapsed = 0;
+  let lastT = performance.now();
+  let holdTimer = null, held = false;
+  let audio = null, isPlaying = false, isMuted = true;
+
+  function syncAudioUI() {
+    const active = !isMuted && isPlaying;
+    $('coverEq').classList.toggle('on', active);
+    $('storyEq').classList.toggle('on', active);
+    $('invSnd').textContent = active ? '❚❚ Pause Music' : '♪ Play Music';
+  }
+
+  function initAudio(forceSrc) {
+    const src = resolveAudioSrc(forceSrc || state.audioSource);
+    if (audio && audio.dataset.src === src) return;
+    if (audio) { try { audio.pause(); audio.src = ''; } catch {} }
+    audio = new Audio(src);
+    audio.dataset.src = src;
+    audio.preload = 'auto';
+    audio.volume = 0.78;
+    audio.loop = !(state.audioEnd > state.audioStart);
+    audio.addEventListener('play', () => { isPlaying = true; syncAudioUI(); });
+    audio.addEventListener('pause', () => { isPlaying = false; syncAudioUI(); });
+    audio.addEventListener('timeupdate', () => {
+      if (state.audioEnd > state.audioStart && audio.currentTime >= state.audioEnd) {
+        audio.currentTime = state.audioStart;
+      }
+    });
+  }
+
+  function startAudio() {
+    initAudio();
+    if (!audio) return;
+    audio.muted = false;
+    isMuted = false;
+    if (state.audioStart > 0 && audio.currentTime < 0.5) {
+      try { audio.currentTime = state.audioStart; } catch {}
+    }
+    audio.play().catch(() => {});
+    syncAudioUI();
+  }
+
+  function toggleAudio() {
+    initAudio();
+    if (!audio) return;
+    if (isMuted || audio.paused) {
+      startAudio();
+    } else {
+      audio.muted = true;
+      audio.pause();
+      isMuted = true;
+      syncAudioUI();
+    }
+  }
+
+  function spawnPetals(container, count) {
+    const cols = ['#e5497f','#f06292','#f59e0b','#fbd34b','#f7b6c8'];
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement('i');
+      p.className = 'petal';
+      const sz = 7 + (i % 5) * 1.8;
+      p.style.cssText = `left:${((i*37+13)%94)+3}%;width:${sz}px;height:${sz}px;background:${cols[i%5]};--d:${6.5+(i%4)*1.6}s;--x:${(i%2===0?1:-1)*(24+(i%5)*14)}px;animation-delay:-${i*0.8}s`;
+      container.appendChild(p);
+    }
+  }
+
+  function openDirections(vText) {
+    const q = vText || state.venue || 'Udaipur';
+    const url = (state.mapUrl && /^https?:\/\//i.test(state.mapUrl))
+      ? state.mapUrl
+      : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function openRsvp() {
+    $('rsvpSub').textContent = `Send your loving confirmation for ${state.firstName} & ${state.secondName}'s wedding`;
+    $('rsvpForm').classList.remove('hid');
+    $('rsvpDone').classList.add('hid');
+    $('rsvpModal').classList.remove('hid');
+  }
+
+  function renderGateAndCover() {
+    $('ambient').style.backgroundImage = `url(${A.terraceBg})`;
+    $('gate').style.backgroundImage = `url(${A.gateSilk})`;
+    $('bow').src = A.gateBow;
+    $('seal').src = A.waxSeal;
+    $('rsvpSeal').src = A.waxSeal;
+    $('mono').textContent = (state.firstName[0]||'R').toUpperCase() + ' ' + (state.secondName[0]||'A').toUpperCase();
+    $('gnm').textContent = `${state.firstName} ${state.joiner} ${state.secondName}`.toUpperCase();
+    $('coverScene').innerHTML = renderSceneHtml('wedding', false, true);
+    $('coverTxt').innerHTML = `<small class="eyebrow">${esc(state.eyebrow)}</small>`
+      + `<h1 class="couple-h1">${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`
+      + `<p style="font:500 3.4cqw var(--sans);color:#5a3a46">${esc(state.headline)}</p>`
+      + `<span class="pill">${esc(state.date).toUpperCase()}</span>`
+      + `<p style="font:600 3.3cqw var(--sans);color:#4a2b37">${esc(state.venue)}</p>`;
+  }
+
+  function renderStory() {
+    const chapters = buildChapters();
+    if (stepIdx < 0) stepIdx = 0;
+    if (stepIdx >= chapters.length) { showPhase('invite'); return; }
+    const ch = chapters[stepIdx];
+    $('bars').innerHTML = chapters.map((_, i) => `<div class="b${i<stepIdx?' done':''}"><i style="width:${i<stepIdx?'100%':'0'}"></i></div>`).join('');
+    $('storyScene').innerHTML = renderSceneHtml(ch.vKey, ch.pos === 'bot', Boolean(ch.easel));
+    if (ch.pos === 'bot' && ch.ev) {
+      const v = getVisuals(ch.vKey);
+      const targetMs = new Date(state.weddingDate).getTime();
+      const daysLeft = Number.isFinite(targetMs) ? Math.max(0, Math.ceil((targetMs - Date.now())/86400000)) : 0;
+      $('storyTxt').innerHTML = `<div class="bot-scrim" style="background:linear-gradient(transparent 0%,${v.scrim} 32%)">`
+        + `<small class="badge-days">In ${daysLeft} days</small>`
+        + `<h2 style="font:700 8.8cqw/1.05 var(--serif);color:var(--pl);margin:.8cqw 0">${esc(ch.ev.name)}</h2>`
+        + `<b style="display:block;font:700 4cqw/1.3 var(--sans)">${esc(ch.ev.date || state.date)}</b>`
+        + `<p style="font:600 3.6cqw/1.35 var(--sans);color:#5a3a46;margin-top:.4cqw">${esc(ch.ev.time || '')}</p>`
+        + `<div class="dot-line"></div>`
+        + `<p style="font:500 3.5cqw/1.35 var(--sans);color:#4a2b37">${esc(ch.ev.venue || state.venue)}</p>`
+        + `</div>`
+        + `<button class="dir-btn" id="dirBtn" type="button">📍 Directions</button>`;
+      $('dirBtn').onclick = e => { e.stopPropagation(); openDirections(ch.ev.venue); };
+    } else {
+      let inner = '';
+      if (ch.kind === 'blessing') {
+        inner = `<small class="eyebrow">${esc(state.eyebrow)}</small><h1 class="couple-h1">${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`;
+      } else if (ch.kind === 'names') {
+        inner = `<small class="eyebrow">The Wedding Celebration of</small><h1 class="couple-h1 xl">${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`;
+      } else if (ch.kind === 'elders') {
+        inner = `<p style="font:500 4cqw var(--sans);color:#7a5865">Together with their families</p><small class="eyebrow" style="margin-top:2cqw">With divine blessings</small><p style="font:600 4.8cqw/1.4 var(--serif);margin-top:1cqw">${esc(state.eldersBlessing)}</p>`;
+      } else if (ch.kind === 'parents') {
+        inner = `<small class="eyebrow">${esc(state.firstName)}</small><p style="font:500 4.1cqw/1.45 var(--sans);margin-bottom:2.4cqw">${esc(state.groomParents)}</p><small class="eyebrow">${esc(state.secondName)}</small><p style="font:500 4.1cqw/1.45 var(--sans)">${esc(state.brideParents)}</p>`;
+      } else if (ch.kind === 'hosts') {
+        inner = (state.lovingMemory ? `<small class="eyebrow">In loving memory of</small><p style="font:600 4cqw/1.35 var(--sans);margin-bottom:2cqw">${esc(state.lovingMemory)}</p>` : '')
+          + `<small class="eyebrow">Hosted by</small><p style="font:600 4.1cqw/1.35 var(--sans);margin-bottom:2cqw">${esc(state.host)}</p>`
+          + (state.littleOnes ? `<small class="eyebrow">From the little ones</small><p style="font:italic 600 3.8cqw/1.35 var(--serif);color:#5a3a46">${esc(state.littleOnes)}</p>` : '');
+      } else if (ch.kind === 'save-date') {
+        inner = `<img src="${A.waxSeal}" alt="" style="width:11cqw;height:11cqw;margin:0 auto 1.2cqw;display:block"><p style="font:500 4.2cqw/1.4 var(--sans)">${esc(state.headline)}</p><small class="eyebrow" style="margin-top:1.5cqw">Save the date</small><div class="dot-line"></div><b style="display:block;font:700 5.4cqw var(--serif)">${esc(state.date)}</b><p style="font:500 3.6cqw var(--sans);color:#5a3a46;margin-top:1cqw">${esc(state.venue)}</p>`;
+      } else if (ch.kind === 'closing') {
+        inner = `<h2 style="font:700 8.8cqw/1.05 var(--serif);color:var(--pl)">${esc(state.closingHeading)}</h2><p style="font:600 3.9cqw/1.45 var(--sans);color:var(--pk);margin-top:1.6cqw">${esc(state.closingNote)}</p><button class="gold-cta" id="seeDetBtn" type="button">See the details ⌄</button>`;
+      }
+      $('storyTxt').innerHTML = `<div class="txt-panel" style="top:${ch.pos==='mid'?'26%':'15.5%'}">${inner}</div>`;
+      if ($('seeDetBtn')) $('seeDetBtn').onclick = e => { e.stopPropagation(); showPhase('invite'); };
+    }
+  }
+
+  function renderInvite() {
+    $('inv').style.background = `#fbf6ec url(${A.paper}) center/cover fixed`;
+    $('invGarland').style.backgroundImage = `url(${A.garlandPinkWhite})`;
+    $('invOval').style.backgroundImage = `url(${A.terraceBg})`;
+    const gOval = state.groomPhotoUrl
+      ? `<div class="arch-frame" style="height:100%"><img src="${esc(state.groomPhotoUrl)}" alt="" style="object-position:${state.groomPhotoPositionX}% ${state.groomPhotoPositionY}%;transform:scale(${state.groomPhotoScale})"></div>`
+      : `<img src="${A.thankyouGroom}" alt="Groom" style="height:100%;width:auto;object-fit:contain">`;
+    const bOval = state.bridePhotoUrl
+      ? `<div class="arch-frame" style="height:100%"><img src="${esc(state.bridePhotoUrl)}" alt="" style="object-position:${state.bridePhotoPositionX}% ${state.bridePhotoPositionY}%;transform:scale(${state.bridePhotoScale})"></div>`
+      : `<img src="${A.thankyouBride}" alt="Bride" style="height:100%;width:auto;object-fit:contain">`;
+    $('invOval').innerHTML = `<div style="position:absolute;bottom:0;left:6%;width:45%;height:${state.groomPhotoUrl?'70%':'82%'};display:flex;align-items:flex-end;justify-content:center">${gOval}</div>`
+      + `<div style="position:absolute;bottom:0;right:6%;width:45%;height:${state.bridePhotoUrl?'70%':'82%'};display:flex;align-items:flex-end;justify-content:center">${bOval}</div>`
+      + `<img src="${A.waxSeal}" alt="" style="position:absolute;top:12px;left:50%;transform:translateX(-50%);width:54px;height:54px">`;
+
+    $('invCard').innerHTML = `<small style="font:600 12px var(--sans);letter-spacing:.26em;color:#6b3b4d;text-transform:uppercase">${esc(state.eyebrow)}</small>`
+      + `<h3>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h3>`
+      + `<p style="font:500 15.5px/1.65 var(--sans);color:#5a3a46;margin:0 auto 14px;max-width:390px">${esc(state.message)}</p>`
+      + `<div class="inv-dt">${esc(state.date)}${state.time?' • '+esc(state.time):''}</div>`
+      + `<p style="font:600 16px var(--sans);color:#4a2b37">${esc(state.venue)}${state.city?' • '+esc(state.city):''}</p>`
+      + `<div class="evl">${(state.events||[]).map(ev => `<div class="evrow"><b>${esc(ev.name)}</b><span>${esc(ev.date)} • ${esc(ev.time)}<br><small style="color:#7a5260">${esc(ev.venue)}</small></span></div>`).join('')}</div>`
+      + `<div style="margin-top:14px;font-size:13.5px;color:#5a3a46;line-height:1.6"><div><strong>Groom's Family:</strong> ${esc(state.groomParents)}</div><div><strong>Bride's Family:</strong> ${esc(state.brideParents)}</div>${state.host?`<div style="margin-top:4px;color:#9c1c52;font-weight:600">${esc(state.host)}</div>`:''}</div>`
+      + `<div class="inv-actions"><button class="btn-pk" id="invRsvpBtn" type="button">Reply to the invitation</button><button class="btn-out" id="invDirBtn" type="button">Venue Directions</button></div>`;
+    $('invRsvpBtn').onclick = openRsvp;
+    $('invDirBtn').onclick = () => openDirections(state.venue);
+  }
+
+  function showPhase(next) {
+    phase = next;
+    $('gate').classList.toggle('hid', next !== 'gate');
+    if (next === 'gate') $('gate').classList.remove('open');
+    $('cover').classList.toggle('hid', next !== 'cover' && next !== 'gate');
+    $('story').classList.toggle('hid', next !== 'story');
+    $('inv').classList.toggle('hid', next !== 'invite');
+    document.body.classList.toggle('stm', next === 'story');
+    if (next === 'story') { elapsed = 0; renderStory(); }
+    if (next === 'invite') renderInvite();
+  }
+
+  function renderAll() {
+    renderGateAndCover();
+    if (phase === 'story') renderStory();
+    if (phase === 'invite') renderInvite();
+  }
+
+  function updateCountdown() {
+    const t = new Date(state.weddingDate).getTime();
+    const diff = Math.max(0, (Number.isFinite(t) ? t : Date.now()) - Date.now());
+    const vals = [
+      [Math.floor(diff/864e5),'DAYS'],
+      [Math.floor((diff%864e5)/36e5),'HOURS'],
+      [Math.floor((diff%36e5)/6e4),'MINUTES'],
+      [Math.floor((diff%6e4)/1e3),'SECONDS']
+    ];
+    $('cd').innerHTML = vals.map(([v,l]) => `<div>${String(v).padStart(2,'0')}<small>${l}</small></div>`).join('');
+  }
+
+  // Gate open
+  $('gate').onclick = () => {
+    if ($('gate').classList.contains('open')) return;
+    startAudio();
+    $('gate').classList.add('open');
+    setTimeout(() => showPhase('cover'), 1450);
+  };
+  $('gRsvp').onclick = e => { e.stopPropagation(); startAudio(); openRsvp(); };
+  $('gDet').onclick = e => { e.stopPropagation(); startAudio(); showPhase('invite'); };
+  $('cont').onclick = () => { startAudio(); stepIdx = 0; paused = false; $('pa').textContent = '❚❚'; showPhase('story'); };
+  $('coverSnd').onclick = e => { e.stopPropagation(); toggleAudio(); };
+  $('mu').onclick = e => { e.stopPropagation(); toggleAudio(); };
+  $('invSnd').onclick = toggleAudio;
+  $('pa').onclick = e => { e.stopPropagation(); paused = !paused; $('pa').textContent = paused ? '▶' : '❚❚'; };
+  $('cl').onclick = e => { e.stopPropagation(); showPhase('invite'); };
+  $('pv').onclick = () => { elapsed = 0; stepIdx = Math.max(0, stepIdx - 1); renderStory(); };
+  $('nx').onclick = () => { elapsed = 0; stepIdx++; renderStory(); };
+  $('rp').onclick = () => { stepIdx = 0; paused = false; showPhase('gate'); };
+  $('rsvpModal').onclick = () => $('rsvpModal').classList.add('hid');
+  $('rsvpClose').onclick = () => $('rsvpModal').classList.add('hid');
+  $('rsvpSend').onclick = () => {
+    const digits = String(state.rsvp || '').replace(/[^\d]/g, '');
+    const nm = $('rsvpName').value.trim() || 'Warm wishes';
+    const cnt = $('rsvpCount').value.trim() || '2 Guests';
+    const msg = encodeURIComponent(`Namaste! ${nm} (${cnt}) joyfully confirms presence for ${state.firstName} & ${state.secondName}'s Wedding Celebration on ${state.date} at ${state.venue}!`);
+    $('rsvpForm').classList.add('hid');
+    $('rsvpDone').classList.remove('hid');
+    if (digits.length >= 10) window.open(`https://wa.me/${digits}?text=${msg}`, '_blank', 'noopener,noreferrer');
+  };
+
+  $('story').addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return;
+    held = false;
+    holdTimer = setTimeout(() => { held = true; paused = true; }, 220);
+  });
+  $('story').addEventListener('pointerup', e => {
+    if (e.target.closest('button')) return;
+    clearTimeout(holdTimer);
+    if (held) { held = false; paused = false; return; }
+    const r = $('story').getBoundingClientRect();
+    elapsed = 0;
+    if ((e.clientX - r.left) < r.width * 0.32) stepIdx = Math.max(0, stepIdx - 1);
+    else stepIdx++;
+    renderStory();
+  });
+
+  function tick(now) {
+    const dt = now - lastT; lastT = now;
+    if (phase === 'story' && !paused) {
+      const chapters = buildChapters();
+      const dur = (chapters[stepIdx] && chapters[stepIdx].dur) || 5500;
+      elapsed += dt;
+      const bar = $('bars').children[stepIdx];
+      if (bar && bar.firstChild) bar.firstChild.style.width = Math.min(100, elapsed/dur*100) + '%';
+      if (elapsed >= dur) { elapsed = 0; stepIdx++; renderStory(); }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Live postMessage sync
+  window.addEventListener('message', e => {
+    const msg = e && e.data;
+    if (!msg) return;
+    if (msg.action === 'pauseAudio') { if (audio) { audio.pause(); audio.muted = true; } isMuted = true; syncAudioUI(); return; }
+    if (msg.action === 'resumeAudio') { startAudio(); return; }
+    if (msg.action === 'toggleAudio') { toggleAudio(); return; }
+    if (msg.action === 'nextSlide') {
+      if (phase === 'gate') showPhase('cover');
+      else if (phase === 'cover') { stepIdx = 0; showPhase('story'); }
+      else if (phase === 'story') { elapsed = 0; stepIdx++; renderStory(); }
+      return;
+    }
+    if (msg.action === 'prevSlide') {
+      if (phase === 'invite') { stepIdx = buildChapters().length - 1; paused = true; showPhase('story'); }
+      else if (phase === 'story') { if (stepIdx <= 0) showPhase('cover'); else { elapsed = 0; stepIdx--; renderStory(); } }
+      else if (phase === 'cover') showPhase('gate');
+      return;
+    }
+    if (msg.type === 'INK_IVORY_FOCUS_SECTION' && msg.payload) {
+      const sec = msg.payload.section;
+      if (sec === 'hero' || sec === 'names') showPhase('cover');
+      else if (sec === 'photo' || sec === 'groomPhotoUrl' || sec === 'bridePhotoUrl') { stepIdx = 1; paused = true; showPhase('story'); }
+      else if (sec === 'family-elders') { stepIdx = 2; paused = true; showPhase('story'); }
+      else if (sec === 'family') { stepIdx = 3; paused = true; showPhase('story'); }
+      else if (sec === 'family-hosts') { stepIdx = 4; paused = true; showPhase('story'); }
+      else if (sec === 'when_where' || sec === 'details') { stepIdx = 5; paused = true; showPhase('story'); }
+      else if (sec === 'event' && typeof msg.payload.eventIndex === 'number') { stepIdx = 6 + msg.payload.eventIndex; paused = true; showPhase('story'); }
+      else if (sec === 'closing') { stepIdx = buildChapters().length - 1; paused = true; showPhase('story'); }
+      else if (sec === 'words' || sec === 'rsvp') showPhase('invite');
+      return;
+    }
+    if (msg.type === 'INK_IVORY_CUSTOM_UPDATE' && msg.payload) {
+      const p = msg.payload;
+      if (p.firstName !== undefined) state.firstName = String(p.firstName || 'Raghav');
+      if (p.secondName !== undefined) state.secondName = String(p.secondName || 'Ananya');
+      if (p.nameJoiner !== undefined) state.joiner = String(p.nameJoiner || '&');
+      if (p.names && p.firstName === undefined) {
+        const parts = String(p.names).split(/\s*(?:&|\+|and|weds)\s*/i);
+        if (parts[0]) state.firstName = parts[0].trim();
+        if (parts[1]) state.secondName = parts[1].trim();
+      }
+      ['eyebrow','headline','eldersBlessing','groomParents','brideParents','lovingMemory','host','littleOnes','date','time','venue','city','mapUrl','message','closingHeading','closingNote','rsvp','weddingDate'].forEach(k => {
+        if (p[k] !== undefined) state[k] = String(p[k]);
+      });
+      if (p.family !== undefined && p.host === undefined) state.host = String(p.family);
+      if (p.groomPhotoUrl !== undefined) state.groomPhotoUrl = String(p.groomPhotoUrl || '');
+      if (p.bridePhotoUrl !== undefined) state.bridePhotoUrl = String(p.bridePhotoUrl || '');
+      if (p.groomPhotoPositionX !== undefined) state.groomPhotoPositionX = Number(p.groomPhotoPositionX);
+      if (p.groomPhotoPositionY !== undefined) state.groomPhotoPositionY = Number(p.groomPhotoPositionY);
+      if (p.groomPhotoScale !== undefined) state.groomPhotoScale = Number(p.groomPhotoScale);
+      if (p.bridePhotoPositionX !== undefined) state.bridePhotoPositionX = Number(p.bridePhotoPositionX);
+      if (p.bridePhotoPositionY !== undefined) state.bridePhotoPositionY = Number(p.bridePhotoPositionY);
+      if (p.bridePhotoScale !== undefined) state.bridePhotoScale = Number(p.bridePhotoScale);
+      if (Array.isArray(p.events) && p.events.length) state.events = p.events;
+      if (p.audioSource) { state.audioSource = String(p.audioSource); initAudio(state.audioSource); }
+      if (p.audioStartTime !== undefined) state.audioStart = Number(p.audioStartTime) || 0;
+      if (p.audioEndTime !== undefined) state.audioEnd = Number(p.audioEndTime) || 0;
+      else if (p.audioClipDuration !== undefined) state.audioEnd = Number(p.audioClipDuration) > 0 ? state.audioStart + Number(p.audioClipDuration) : 0;
+      renderAll();
+    }
+  });
+
+  spawnPetals($('app'), 14);
+  renderAll();
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+  requestAnimationFrame(tick);
+  try { window.parent && window.parent.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*'); } catch {}
+})();
+</script>
+</body>
+</html>

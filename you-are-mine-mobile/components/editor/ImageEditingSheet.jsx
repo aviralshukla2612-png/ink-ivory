@@ -14,8 +14,11 @@ import { useEditorStore } from '../../store/editor.store';
 
 export function ImageEditingSheet() {
   const {
+    template,
     elements,
+    portraits,
     updateCouplePhoto,
+    updatePortraitPhoto,
     updatePhotoScale,
     removeCouplePhoto,
     setActiveTool,
@@ -24,8 +27,30 @@ export function ImageEditingSheet() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
+  const isTerraceTemplate =
+    String(template?.id || '').includes('terrace-06') ||
+    String(template?.liveDemoUrl || '').includes('template-06');
   const photoElement = elements.photo || {};
   const currentScale = photoElement.scale || 1.0;
+
+  const handlePortraitUpload = async (role) => {
+    try {
+      const asset = await MediaService.pickImageFromGallery();
+      if (!asset) return;
+      setIsUploading(true);
+      setUploadProgress(40);
+      const result = await MediaService.uploadImage(asset);
+      setUploadProgress(100);
+      if (result && result.url) {
+        updatePortraitPhoto(role, result.url);
+      }
+    } catch (err) {
+      Alert.alert('Upload Error', err.message || 'Failed to upload portrait to server.');
+    } finally {
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
+  };
 
   const handlePickAndUpload = async () => {
     try {
@@ -140,6 +165,56 @@ export function ImageEditingSheet() {
             </TouchableOpacity>
           </View>
         </View>
+
+        {isTerraceTemplate ? (
+          <View style={styles.portraitSection}>
+            <Text style={styles.controlLabel}>Groom &amp; Bride Portraits (Lakeside Palace)</Text>
+            <View style={styles.portraitBtnsRow}>
+              <View style={styles.portraitCol}>
+                <TouchableOpacity
+                  style={styles.portraitBtn}
+                  onPress={() => handlePortraitUpload('groom')}
+                  disabled={isUploading}
+                >
+                  <Upload size={14} color={Colors.textLight} />
+                  <Text style={styles.portraitBtnText}>
+                    {portraits?.groomPhotoUrl ? 'Replace Groom' : 'Groom Photo'}
+                  </Text>
+                </TouchableOpacity>
+                {portraits?.groomPhotoUrl ? (
+                  <TouchableOpacity
+                    style={styles.resetArtBtn}
+                    onPress={() => updatePortraitPhoto('groom', '')}
+                  >
+                    <Trash2 size={12} color={Colors.error} />
+                    <Text style={styles.resetArtText}>Use Watercolor Art</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              <View style={styles.portraitCol}>
+                <TouchableOpacity
+                  style={styles.portraitBtn}
+                  onPress={() => handlePortraitUpload('bride')}
+                  disabled={isUploading}
+                >
+                  <Upload size={14} color={Colors.textLight} />
+                  <Text style={styles.portraitBtnText}>
+                    {portraits?.bridePhotoUrl ? 'Replace Bride' : 'Bride Photo'}
+                  </Text>
+                </TouchableOpacity>
+                {portraits?.bridePhotoUrl ? (
+                  <TouchableOpacity
+                    style={styles.resetArtBtn}
+                    onPress={() => updatePortraitPhoto('bride', '')}
+                  >
+                    <Trash2 size={12} color={Colors.error} />
+                    <Text style={styles.resetArtText}>Use Watercolor Art</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </View>
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -264,6 +339,50 @@ const styles = StyleSheet.create({
   scaleFill: {
     height: '100%',
     backgroundColor: Colors.champagneGold,
+  },
+  portraitSection: {
+    gap: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: Colors.divider,
+  },
+  portraitBtnsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  portraitCol: {
+    flex: 1,
+    gap: 6,
+  },
+  portraitBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: Colors.deepBurgundy,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
+  resetArtBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    borderRadius: 12,
+    backgroundColor: Colors.errorBg,
+    borderWidth: 1,
+    borderColor: '#FFCDD2',
+  },
+  resetArtText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: Colors.error,
+  },
+  portraitBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.textLight,
   },
 });
 

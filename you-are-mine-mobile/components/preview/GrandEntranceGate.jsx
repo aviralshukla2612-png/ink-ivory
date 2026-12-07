@@ -84,7 +84,10 @@ export function GrandEntranceGate({
   let backgroundSource = require('../../assets/grand-entrance-gate.png');
   let effectiveButtonText = buttonText;
 
-  if (lowerId.includes('birthday')) {
+  if (lowerId.includes('terrace') || lowerId.includes('lakeside') || lowerId.includes('06')) {
+    backgroundSource = require('../../assets/showcase/lakeside-palace.jpg');
+    if (!buttonText || buttonText === 'ENTER CELEBRATION') effectiveButtonText = 'OPEN LAKESIDE INVITATION';
+  } else if (lowerId.includes('birthday')) {
     backgroundSource = require('../../assets/showcase/birthday.jpg');
     if (!buttonText || buttonText === 'ENTER CELEBRATION') effectiveButtonText = 'ENTER BIRTHDAY PARTY';
   } else if (lowerId.includes('valentin') || lowerId.includes('date-planner')) {

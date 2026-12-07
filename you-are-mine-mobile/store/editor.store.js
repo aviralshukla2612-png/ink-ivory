@@ -187,6 +187,10 @@ export const useEditorStore = create((set, get) => ({
   templateId: null,
   template: null,
   elements: {},
+  portraits: {
+    groomPhotoUrl: null,
+    bridePhotoUrl: null,
+  },
   music: {
     songTitle: 'Royal Celebration Theme',
     audioSource: '/audio/aaj-sajeya.mp3',
@@ -237,6 +241,10 @@ export const useEditorStore = create((set, get) => ({
       const activeDesign = localCached?.design || draft?.design || template.designConfig || {};
 
       const elements = createDefaultElements(template, activeFields, activeDesign);
+      const portraits = {
+        groomPhotoUrl: activeFields.groomPhotoUrl || null,
+        bridePhotoUrl: activeFields.bridePhotoUrl || null,
+      };
 
       const startSec = Number(activeFields.audioStartTime ?? activeDesign.audioStartTime) || 0;
       const endSec = Number(activeFields.audioEndTime ?? activeDesign.audioEndTime) || 0;
@@ -271,6 +279,7 @@ export const useEditorStore = create((set, get) => ({
         templateId: template.id,
         template,
         elements,
+        portraits,
         music,
         events,
         selectedElementId: null,
@@ -311,11 +320,16 @@ export const useEditorStore = create((set, get) => ({
   },
 
   triggerDebouncedAutosave: () => {
-    const { draftId, elements, music, events, template } = get();
+    const { draftId, elements, portraits, music, events, template } = get();
     if (!draftId) return;
 
     const fields = { ...(template?.defaultFields || {}) };
     const elementPositions = {};
+
+    if (portraits?.groomPhotoUrl) fields.groomPhotoUrl = portraits.groomPhotoUrl;
+    else if (portraits?.groomPhotoUrl === '') fields.groomPhotoUrl = '';
+    if (portraits?.bridePhotoUrl) fields.bridePhotoUrl = portraits.bridePhotoUrl;
+    else if (portraits?.bridePhotoUrl === '') fields.bridePhotoUrl = '';
 
     Object.entries(elements).forEach(([key, el]) => {
       if (el.type === 'text') {
@@ -520,6 +534,17 @@ export const useEditorStore = create((set, get) => ({
     get().triggerDebouncedAutosave();
   },
 
+  updatePortraitPhoto: (role, url) => {
+    set((state) => ({
+      portraits: {
+        ...(state.portraits || {}),
+        [role === 'bride' ? 'bridePhotoUrl' : 'groomPhotoUrl']: url || '',
+      },
+      saveStatus: 'unsaved',
+    }));
+    get().triggerDebouncedAutosave();
+  },
+
   /**
    * Music Selection Mutation
    */
@@ -637,7 +662,7 @@ export const useEditorStore = create((set, get) => ({
   canRedo: () => get().future.length > 0,
 
   saveCurrentDraft: async () => {
-    const { draftId, elements, music, events, template } = get();
+    const { draftId, elements, portraits, music, events, template } = get();
     if (!draftId) return;
 
     try {
@@ -645,6 +670,11 @@ export const useEditorStore = create((set, get) => ({
 
       const fields = { ...(template?.defaultFields || {}) };
       const elementPositions = {};
+
+      if (portraits?.groomPhotoUrl) fields.groomPhotoUrl = portraits.groomPhotoUrl;
+      else if (portraits?.groomPhotoUrl === '') fields.groomPhotoUrl = '';
+      if (portraits?.bridePhotoUrl) fields.bridePhotoUrl = portraits.bridePhotoUrl;
+      else if (portraits?.bridePhotoUrl === '') fields.bridePhotoUrl = '';
 
       Object.entries(elements).forEach(([key, el]) => {
         if (el.type === 'text') {

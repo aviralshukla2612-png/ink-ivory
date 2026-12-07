@@ -40,6 +40,7 @@ export type AccordionStepId =
 
 export interface TemplatePhotoConfig {
   hasHeroPhoto: boolean;
+  hasCouplePortraits?: boolean;
   heroLabel: string;
   heroHint: string;
   supportsFraming: boolean;
@@ -110,6 +111,21 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         memoryCount: 0,
         galleryCount: 0,
         totalSlots: 13,
+      };
+    case 'template-06':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: true,
+        heroLabel: 'Groom & Bride Portraits',
+        heroHint: 'Replace the watercolor Groom & Bride with your own photos across every ceremony.',
+        supportsFraming: true,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 2,
       };
     case 'birthday':
       return {
@@ -427,11 +443,10 @@ export function StudioDetailsSteps({
                         nameJoiner: lang.defaultJoiner,
                       })
                     }
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${
-                      selected
-                        ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold shadow-2xs'
-                        : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60 hover:bg-[#FAF7F2]'
-                    }`}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-all inline-flex items-center gap-1.5 cursor-pointer ${selected
+                      ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold shadow-2xs'
+                      : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60 hover:bg-[#FAF7F2]'
+                      }`}
                   >
                     <span>{lang.label}</span>
                     {selected && (
@@ -490,11 +505,10 @@ export function StudioDetailsSteps({
                     key={chip}
                     type="button"
                     onClick={() => updateNamesAndJoiner({ nameJoiner: chip })}
-                    className={`px-3.5 py-1 rounded-full text-xs border transition-all cursor-pointer ${
-                      isChipActive
-                        ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
-                        : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60'
-                    }`}
+                    className={`px-3.5 py-1 rounded-full text-xs border transition-all cursor-pointer ${isChipActive
+                      ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
+                      : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60'
+                      }`}
                   >
                     {chip}
                   </button>
@@ -953,7 +967,13 @@ export function StudioDetailsSteps({
                   </div>
                 </div>
 
-                <div>
+                <div
+                  onFocusCapture={
+                    templateKey === 'template-06'
+                      ? () => focusPreviewSection('family-hosts')
+                      : undefined
+                  }
+                >
                   <label className="block text-xs font-semibold text-[#49341F] mb-1 flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5 text-[#A77B35]" />
                     <span>Hosts / Family Blessings Line</span>
@@ -966,6 +986,58 @@ export function StudioDetailsSteps({
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
                   />
                 </div>
+
+                {templateKey === 'template-06' && (
+                  <div className="space-y-3 pt-1">
+                    <div onFocusCapture={() => focusPreviewSection('family-elders')}>
+                      <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                        Grandparents / Elders Blessing
+                      </label>
+                      <input
+                        type="text"
+                        value={fields.eldersBlessing || ''}
+                        onChange={(e) =>
+                          handleFieldChange('eldersBlessing', e.target.value)
+                        }
+                        placeholder="e.g. Smt. Kamla Devi & Shri Mohan Lal Singhania"
+                        className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                      />
+                    </div>
+                    <div
+                      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                      onFocusCapture={() => focusPreviewSection('family-hosts')}
+                    >
+                      <div>
+                        <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                          In Loving Memory Of (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={fields.lovingMemory || ''}
+                          onChange={(e) =>
+                            handleFieldChange('lovingMemory', e.target.value)
+                          }
+                          placeholder="e.g. Late Shri Hari Narayan Kapoor"
+                          className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                          From the Little Ones (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={fields.littleOnes || ''}
+                          onChange={(e) =>
+                            handleFieldChange('littleOnes', e.target.value)
+                          }
+                          placeholder="e.g. Do come to our chachu's wedding! — Ishaan & Myra"
+                          className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {templateKey === 'template-05' && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1028,14 +1100,13 @@ export function StudioDetailsSteps({
               ? 'Optional ceremony arch frames'
               : photoConfig.heroHint || 'Personalize template photos'
           }
-          badge={`${photoConfig.totalSlots} ${
-            photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'
-          }`}
+          badge={`${photoConfig.totalSlots} ${photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'
+            }`}
           isOpen={openStep === 'photos'}
           onToggle={() =>
             toggle(
               'photos',
-              photoConfig.hasHeroPhoto
+              photoConfig.hasHeroPhoto || photoConfig.hasCouplePortraits
                 ? 'photo'
                 : templateKey === 'valentine'
                   ? 'story'
@@ -1054,6 +1125,160 @@ export function StudioDetailsSteps({
               <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] font-medium flex items-center gap-2">
                 <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
                 <span>{photoUploadError}</span>
+              </div>
+            )}
+
+            {/* Replaceable Groom & Bride Portraits (template-06) */}
+            {photoConfig.hasCouplePortraits && (
+              <div className="space-y-3">
+                <div className="p-2.5 rounded-xl bg-[#F5EEDB]/60 border border-[#DFCDB0] text-[11px] text-[#5C4523] leading-relaxed">
+                  Leave empty to keep the hand-painted watercolor Groom &amp; Bride illustrations across every ceremony, or upload your own portraits to replace them live.
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    {
+                      key: 'groomPhotoUrl',
+                      posXKey: 'groomPhotoPositionX',
+                      posYKey: 'groomPhotoPositionY',
+                      scaleKey: 'groomPhotoScale',
+                      title: `${firstVal || 'Groom'} Portrait`,
+                      fallback: '/lakeside-palace-assets/webp/characters/groom-ivory-sherwani.webp',
+                    },
+                    {
+                      key: 'bridePhotoUrl',
+                      posXKey: 'bridePhotoPositionX',
+                      posYKey: 'bridePhotoPositionY',
+                      scaleKey: 'bridePhotoScale',
+                      title: `${secondVal || 'Bride'} Portrait`,
+                      fallback: '/lakeside-palace-assets/webp/characters/bride-blush-lehenga.webp',
+                    },
+                  ].map((item) => {
+                    const currentUrl = String((fields as any)[item.key] || '');
+                    const posX = Number((fields as any)[item.posXKey] ?? 50);
+                    const posY = Number((fields as any)[item.posYKey] ?? 25);
+                    const scale = Number((fields as any)[item.scaleKey] ?? 1);
+                    return (
+                      <div
+                        key={item.key}
+                        id={`studio-slot-${item.key}`}
+                        onClick={() => focusPreviewSection('photo', { eventName: item.key })}
+                        className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 ${hlClass(`studio-slot-${item.key}`)}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[#49341F] flex items-center gap-1.5">
+                            <Camera className="w-3.5 h-3.5 text-[#A77B35]" />
+                            <span className="truncate">{item.title}</span>
+                          </span>
+                          {currentUrl ? (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFieldChange(item.key as any, '');
+                              }}
+                              className="text-[10.5px] font-semibold text-red-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Use Art</span>
+                            </button>
+                          ) : null}
+                        </div>
+
+                        <div className="w-full h-36 rounded-xl overflow-hidden border border-[#DFCEAF] bg-[#EFE7D5]/45 flex items-center justify-center">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={currentUrl || item.fallback}
+                            alt={item.title}
+                            className={currentUrl ? 'w-full h-full object-cover' : 'h-full w-auto object-contain'}
+                            style={
+                              currentUrl
+                                ? {
+                                  objectPosition: `${posX}% ${posY}%`,
+                                  transform: `scale(${scale})`,
+                                }
+                                : undefined
+                            }
+                          />
+                        </div>
+
+                        <label className="cursor-pointer w-full text-[11.5px] font-semibold px-3 py-2 bg-[#A77B35] hover:bg-[#8F6E3B] text-white rounded-lg flex items-center justify-center gap-1.5 transition-all">
+                          {genericUploadProgress[item.key] ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{currentUrl ? 'Replace Photo' : 'Upload Photo'}</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={genericUploadProgress[item.key]}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleGenericImageUpload(item.key, f);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+
+                        {currentUrl ? (
+                          <div className="pt-1.5 border-t border-[#E4D8BA] space-y-2">
+                            <div>
+                              <div className="flex justify-between text-[10.5px] text-[#5C4523] mb-0.5">
+                                <span>Horizontal Focus</span>
+                                <span className="font-mono">{posX}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={1}
+                                value={posX}
+                                onChange={(e) => handleFieldChange(item.posXKey as any, Number(e.target.value))}
+                                className="w-full accent-[#A77B35] cursor-pointer"
+                              />
+                            </div>
+                            <div>
+                              <div className="flex justify-between text-[10.5px] text-[#5C4523] mb-0.5">
+                                <span>Vertical Focus</span>
+                                <span className="font-mono">{posY}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                step={1}
+                                value={posY}
+                                onChange={(e) => handleFieldChange(item.posYKey as any, Number(e.target.value))}
+                                className="w-full accent-[#A77B35] cursor-pointer"
+                              />
+                            </div>
+                            <div>
+                              <div className="flex justify-between text-[10.5px] text-[#5C4523] mb-0.5">
+                                <span>Zoom</span>
+                                <span className="font-mono">{Math.round(scale * 100)}%</span>
+                              </div>
+                              <input
+                                type="range"
+                                min={0.8}
+                                max={1.6}
+                                step={0.05}
+                                value={scale}
+                                onChange={(e) => handleFieldChange(item.scaleKey as any, Number(e.target.value))}
+                                className="w-full accent-[#A77B35] cursor-pointer"
+                              />
+                            </div>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
@@ -1088,9 +1313,8 @@ export function StudioDetailsSteps({
                       className="w-full h-full transition-all duration-150"
                       style={{
                         objectFit: fields.photoFit || 'cover',
-                        objectPosition: `${fields.photoPositionX ?? 50}% ${
-                          fields.photoPositionY ?? 50
-                        }%`,
+                        objectPosition: `${fields.photoPositionX ?? 50}% ${fields.photoPositionY ?? 50
+                          }%`,
                         transform: `scale(${fields.photoScale ?? 1})`,
                       }}
                     />
@@ -1155,22 +1379,20 @@ export function StudioDetailsSteps({
                         <button
                           type="button"
                           onClick={() => handleFieldChange('photoFit', 'cover')}
-                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${
-                            (fields.photoFit || 'cover') === 'cover'
-                              ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
-                              : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
-                          }`}
+                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${(fields.photoFit || 'cover') === 'cover'
+                            ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
+                            : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
+                            }`}
                         >
                           Fill Frame (Cover)
                         </button>
                         <button
                           type="button"
                           onClick={() => handleFieldChange('photoFit', 'contain')}
-                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${
-                            fields.photoFit === 'contain'
-                              ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
-                              : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
-                          }`}
+                          className={`py-1.5 px-2 text-xs rounded-lg border font-medium transition-all cursor-pointer ${fields.photoFit === 'contain'
+                            ? 'bg-[#8F6E3B] text-white border-[#8F6E3B]'
+                            : 'bg-white text-[#49341F] border-[#DFCEAF] hover:bg-[#FAF7F0]'
+                            }`}
                         >
                           Show Full (No Cut)
                         </button>
@@ -1382,9 +1604,9 @@ export function StudioDetailsSteps({
                     const defaultSrc =
                       photoConfig.eventPhotoMode === 'template-05'
                         ? `/images/templates/traditional-south-indian/ev${Math.min(
-                            idx + 1,
-                            4
-                          )}.jpg`
+                          idx + 1,
+                          4
+                        )}.jpg`
                         : '';
                     const activeSrc = customSrc || defaultSrc;
                     const busy = !!genericUploadProgress[`event_${idx}`];
@@ -1576,12 +1798,12 @@ export function StudioDetailsSteps({
                         onClear:
                           st.image || fields[`storyImg${idx + 1}`]
                             ? () => {
-                                handleStoryChange(idx, 'image', '');
-                                handleFieldChange(
-                                  `storyImg${idx + 1}` as any,
-                                  ''
-                                );
-                              }
+                              handleStoryChange(idx, 'image', '');
+                              handleFieldChange(
+                                `storyImg${idx + 1}` as any,
+                                ''
+                              );
+                            }
                             : undefined,
                       })}
                     </div>
@@ -1613,10 +1835,10 @@ export function StudioDetailsSteps({
                           itemType: 'gallery',
                           onClear: fields[`galleryImg${idx + 1}`]
                             ? () =>
-                                handleFieldChange(
-                                  `galleryImg${idx + 1}` as any,
-                                  ''
-                                )
+                              handleFieldChange(
+                                `galleryImg${idx + 1}` as any,
+                                ''
+                              )
                             : undefined,
                         })}
                       </div>
@@ -1654,9 +1876,9 @@ export function StudioDetailsSteps({
                       onClear:
                         mem.image || fields[`memPhoto${idx + 1}`]
                           ? () => {
-                              handleMemoryChange(idx, 'image', '');
-                              handleFieldChange(`memPhoto${idx + 1}` as any, '');
-                            }
+                            handleMemoryChange(idx, 'image', '');
+                            handleFieldChange(`memPhoto${idx + 1}` as any, '');
+                          }
                           : undefined,
                     })}
                   </div>
@@ -1732,21 +1954,57 @@ export function StudioDetailsSteps({
           {(templateKey === 'valentine' ||
             templateKey === 'birthday' ||
             templateKey === 'date-planner') && (
-            <div onFocusCapture={() => focusPreviewSection('letter')}>
-              <label className="block text-xs font-semibold text-[#49341F] mb-1">
-                {templateKey === 'valentine'
-                  ? 'Wax-Sealed Love Letter'
-                  : 'Heartfelt Envelope Letter'}
-              </label>
-              <textarea
-                rows={4}
-                value={fields.letterMessage || ''}
-                onChange={(e) =>
-                  handleFieldChange('letterMessage', e.target.value)
-                }
-                placeholder="Write a personal letter inside the envelope..."
-                className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-              />
+              <div onFocusCapture={() => focusPreviewSection('letter')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  {templateKey === 'valentine'
+                    ? 'Wax-Sealed Love Letter'
+                    : 'Heartfelt Envelope Letter'}
+                </label>
+                <textarea
+                  rows={4}
+                  value={fields.letterMessage || ''}
+                  onChange={(e) =>
+                    handleFieldChange('letterMessage', e.target.value)
+                  }
+                  placeholder="Write a personal letter inside the envelope..."
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
+
+          {templateKey === 'template-06' && (
+            <div
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1"
+              onFocusCapture={() => focusPreviewSection('closing')}
+            >
+              <div>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Closing Page Heading
+                </label>
+                <input
+                  type="text"
+                  value={fields.closingHeading ?? ''}
+                  onChange={(e) =>
+                    handleFieldChange('closingHeading', e.target.value)
+                  }
+                  placeholder="Your presence, our blessing"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Closing Page Note
+                </label>
+                <input
+                  type="text"
+                  value={fields.closingNote ?? ''}
+                  onChange={(e) =>
+                    handleFieldChange('closingNote', e.target.value)
+                  }
+                  placeholder="With folded hands and open hearts, we await you"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
             </div>
           )}
 

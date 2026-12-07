@@ -21,8 +21,8 @@ export const SONG_CATEGORIES = [
 export type SongCategory = (typeof SONG_CATEGORIES)[number];
 
 export const SONG_COUNTS = {
-  All: 116,
-  Wedding: 41,
+  All: 117,
+  Wedding: 42,
   Birthday: 25,
   Proposal: 25,
   Valentine: 25,
@@ -119,6 +119,17 @@ export const ALL_SONGS: SongItem[] = [
     tag: 'Trending Acoustic Love Anthem',
     source: '/audio/kaafi-hai-na.mp3',
     duration: 175,
+  },
+  {
+    id: 'song-tum-prem-ho',
+    number: 9,
+    title: 'Tum Prem Ho (Reprise)',
+    movie: 'RadhaKrishn',
+    artist: 'Mohit Lalwani, Bharat Kamal, Surya Raj Kamal • ML Records',
+    category: 'Wedding',
+    tag: 'Soulful Divine Devotional Romance',
+    source: '/audio/tum-prem-ho.mp3',
+    duration: 302,
   },
   {
     id: 'song-1',

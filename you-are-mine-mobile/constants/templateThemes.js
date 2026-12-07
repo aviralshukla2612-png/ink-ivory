@@ -157,6 +157,44 @@ export const TemplateThemes = {
       pillRadius: 999,
     },
   },
+
+  // Template 06: Raghav & Ananya — Lakeside Terrace Palace Wedding
+  'tpl-wedding-terrace-06': {
+    id: 'tpl-wedding-terrace-06',
+    name: 'Lakeside Terrace Palace',
+    colors: {
+      desk: '#28151f',
+      bg: '#f6e7df',
+      paper: '#fffaf5',
+      ink: '#3a1f2b',
+      plum: '#b3245f',
+      sage: '#5c8f68',
+      peach: '#f4cba9',
+      pink: '#e5497f',
+      mint: '#e6efe4',
+      line: '#c9a24b',
+      gold: '#c9a24b',
+      goldBorder: '#c9a24b',
+      doorGreen: '#d998a8',
+      doorDark: '#9c1c52',
+      cardBg: '#fffaf5',
+      cardShadow: 'rgba(58, 31, 43, 0.25)',
+    },
+    fonts: {
+      script: 'CormorantGaramond-Bold',
+      heading: 'Baloo2-Bold',
+      subheading: 'Baloo2-SemiBold',
+      serifHeading: 'CormorantGaramond-Bold',
+      serifBody: 'CormorantGaramond-Regular',
+      serifItalic: 'CormorantGaramond-Regular',
+      caps: 'Baloo2-Bold',
+    },
+    borders: {
+      archOuterRadius: 200,
+      cardRadius: 24,
+      pillRadius: 999,
+    },
+  },
 };
 
 /**
@@ -165,6 +203,9 @@ export const TemplateThemes = {
 export function getTemplateTheme(templateId) {
   const id = String(templateId || '').toLowerCase();
 
+  if (id.includes('06') || id.includes('terrace') || id.includes('lakeside')) {
+    return TemplateThemes['tpl-wedding-terrace-06'];
+  }
   if (id.includes('palace-04') || id.includes('udaipur') || id.includes('paper-palace')) {
     return TemplateThemes['tpl-wedding-paper-palace-04'];
   }

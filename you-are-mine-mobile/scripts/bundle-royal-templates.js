@@ -99,10 +99,11 @@ function bundleTemplate(templateNum, templateId, exportConstName, outputFile) {
   console.log(`Successfully bundled Template 0${templateNum} (${templateId}) -> ${outputFile} (Size: ${content.length} bytes)`);
 }
 
-// Bundle Templates 02, 03, 04, 05
+// Bundle Templates 02, 03, 04, 05, 06
 bundleTemplate(2, 'tpl-anniversary-gold-02', 'TEMPLATE_02_BUNDLED_HTML', 'bundledTemplate02Html.js');
 bundleTemplate(3, 'tpl-wedding-temple-03', 'TEMPLATE_03_BUNDLED_HTML', 'bundledTemplate03Html.js');
 bundleTemplate(4, 'tpl-wedding-paper-palace-04', 'TEMPLATE_04_BUNDLED_HTML', 'bundledTemplate04Html.js');
 bundleTemplate(5, 'tpl-wedding-south-indian-05', 'TEMPLATE_05_BUNDLED_HTML', 'bundledTemplate05Html.js');
+bundleTemplate(6, 'tpl-wedding-terrace-06', 'TEMPLATE_06_BUNDLED_HTML', 'bundledTemplate06Html.js');
 
 console.log('All royal celebration templates successfully packaged for offline hybrid mobile execution.');

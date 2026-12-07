@@ -30,6 +30,14 @@ function injectSharedOfflineFonts(html) {
 }
 
 function getTemplateMeta(rawId) {
+  if (rawId.includes('06') || rawId.includes('terrace') || rawId.includes('lakeside')) {
+    return {
+      key: '06',
+      defaultTitle: 'Lakeside Terrace Palace',
+      defaultNames: 'Raghav & Ananya',
+      defaultPaletteBg: '#f6e7df',
+    };
+  }
   if (rawId.includes('navy') || rawId === 'tpl-wedding-navy-01') {
     return {
       key: '01',
@@ -108,6 +116,9 @@ function loadOfflineBundledHtml(metaKey) {
       break;
     case '05':
       rawHtml = require('./bundledTemplate05Html').TEMPLATE_05_BUNDLED_HTML;
+      break;
+    case '06':
+      rawHtml = require('./bundledTemplate06Html').TEMPLATE_06_BUNDLED_HTML;
       break;
     case 'valentine':
       rawHtml = require('./bundledValentineHtml').TEMPLATE_VALENTINE_BUNDLED_HTML;
@@ -188,15 +199,39 @@ export function SharedWebInvitationViewport({
       groom: fields.groom || groomName,
       bride: fields.bride || brideName,
       date: fields.date || fields.weddingDate || 'Friday, 18 December 2026',
+      time: fields.time || '',
       weddingDate: fields.weddingDate || fields.date || 'Friday, 18 December 2026',
       venue: fields.venue || fields.venueName || 'The City Palace Complex, Udaipur',
       venueName: fields.venueName || fields.venue || 'The City Palace Complex, Udaipur',
       city: fields.city || 'Udaipur, Rajasthan',
+      mapUrl: fields.mapUrl || '',
+      rsvp: fields.rsvp || '',
       brideParents: fields.brideParents || 'Smt. Sunita & Shri Harshvardhan Singhania',
       groomParents: fields.groomParents || 'Smt. Gayatri & Shri Vikramaditya Kapoor',
       family: fields.family || fields.host || 'Singhania & Kapoor Families',
-      audioSource: fields.audioSource || '/music/mangal-rang.mp3',
+      host: fields.host || fields.family || 'Singhania & Kapoor Families',
+      eyebrow: fields.eyebrow,
+      headline: fields.headline,
+      message: fields.message,
+      eldersBlessing: fields.eldersBlessing,
+      lovingMemory: fields.lovingMemory,
+      littleOnes: fields.littleOnes,
+      closingHeading: fields.closingHeading,
+      closingNote: fields.closingNote,
+      groomPhotoUrl: fields.groomPhotoUrl,
+      bridePhotoUrl: fields.bridePhotoUrl,
+      groomPhotoPositionX: fields.groomPhotoPositionX,
+      groomPhotoPositionY: fields.groomPhotoPositionY,
+      groomPhotoScale: fields.groomPhotoScale,
+      bridePhotoPositionX: fields.bridePhotoPositionX,
+      bridePhotoPositionY: fields.bridePhotoPositionY,
+      bridePhotoScale: fields.bridePhotoScale,
+      events: fields.events,
+      cardLanguage: fields.cardLanguage,
+      audioSource: fields.audioSource || (offlineKey === '06' ? '/audio/tum-prem-ho.mp3' : '/music/mangal-rang.mp3'),
       audioStartTime: fields.audioStartTime || 0,
+      audioClipDuration: fields.audioClipDuration || 0,
+      audioEndTime: fields.audioEndTime || 0,
     };
   }, [draftData, template, defaultNames]);
 
@@ -233,6 +268,23 @@ export function SharedWebInvitationViewport({
       if (fields.groomParents) params.set('groomParents', String(fields.groomParents));
       if (fields.host || fields.family) params.set('family', String(fields.host || fields.family));
       if (fields.message) params.set('message', String(fields.message));
+      if (fields.eyebrow) params.set('eyebrow', String(fields.eyebrow));
+      if (fields.headline) params.set('headline', String(fields.headline));
+      if (fields.eldersBlessing) params.set('eldersBlessing', String(fields.eldersBlessing));
+      if (fields.lovingMemory) params.set('lovingMemory', String(fields.lovingMemory));
+      if (fields.littleOnes) params.set('littleOnes', String(fields.littleOnes));
+      if (fields.closingHeading) params.set('closingHeading', String(fields.closingHeading));
+      if (fields.closingNote) params.set('closingNote', String(fields.closingNote));
+      if (fields.rsvp) params.set('rsvp', String(fields.rsvp));
+      if (fields.mapUrl) params.set('mapUrl', String(fields.mapUrl));
+      if (fields.groomPhotoUrl && !String(fields.groomPhotoUrl).startsWith('data:')) params.set('groomPhotoUrl', String(fields.groomPhotoUrl));
+      if (fields.bridePhotoUrl && !String(fields.bridePhotoUrl).startsWith('data:')) params.set('bridePhotoUrl', String(fields.bridePhotoUrl));
+      if (fields.groomPhotoPositionX !== undefined) params.set('groomPhotoPositionX', String(fields.groomPhotoPositionX));
+      if (fields.groomPhotoPositionY !== undefined) params.set('groomPhotoPositionY', String(fields.groomPhotoPositionY));
+      if (fields.groomPhotoScale !== undefined) params.set('groomPhotoScale', String(fields.groomPhotoScale));
+      if (fields.bridePhotoPositionX !== undefined) params.set('bridePhotoPositionX', String(fields.bridePhotoPositionX));
+      if (fields.bridePhotoPositionY !== undefined) params.set('bridePhotoPositionY', String(fields.bridePhotoPositionY));
+      if (fields.bridePhotoScale !== undefined) params.set('bridePhotoScale', String(fields.bridePhotoScale));
       if (fields.audioSource) params.set('audioSource', String(fields.audioSource));
       if (fields.audioStartTime) params.set('audioStartTime', String(fields.audioStartTime));
     }
@@ -268,7 +320,7 @@ export function SharedWebInvitationViewport({
         if (liveTemplateUrl && typeof window !== 'undefined') {
           try {
             targetOrigin = new URL(liveTemplateUrl, window.location.origin).origin;
-          } catch {}
+          } catch { }
         }
         if (targetOrigin) {
           iframeRef.current?.contentWindow?.postMessage(

@@ -18,6 +18,7 @@ const THEME_PALETTES = {
   'template-03': { bg: '#0b1812', glow: '#f4c554', accent: '#f7de8a' },
   'template-04': { bg: '#160e0b', glow: '#e8b959', accent: '#fff2d8' },
   'template-05': { bg: '#1b0b12', glow: '#efb46b', accent: '#fce7f0' },
+  'template-06': { bg: '#28151f', glow: '#f5b8c8', accent: '#fbf6ec' },
   valentine: { bg: '#220b14', glow: '#f497ad', accent: '#ffe6ee' },
   birthday: { bg: '#1b1024', glow: '#f4c762', accent: '#fff4d8' },
   'date-planner': { bg: '#1f0e16', glow: '#f2b880', accent: '#fff0e2' },

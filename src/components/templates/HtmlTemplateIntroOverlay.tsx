@@ -6,7 +6,8 @@ export type HtmlIntroVariant =
   | 'template-02'
   | 'template-03'
   | 'template-04'
-  | 'template-05';
+  | 'template-05'
+  | 'template-06';
 
 interface HtmlTemplateIntroOverlayProps {
   variant: HtmlIntroVariant;
@@ -183,10 +184,12 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       }
     };
 
-    if (variant === 'template-02' || variant === 'template-04') {
+    if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06') {
       const pal =
         variant === 'template-02'
           ? ['#ffd875', '#ffb48a', '#fff1c1']
+          : variant === 'template-06'
+          ? ['#f6b6c8', '#ffd875', '#fff2d6', '#e5497f', '#c9a24b']
           : ['#f9c4d2', '#ffd875', '#fff2d6', '#e9a7b8', '#9ad0b8'];
       burstAt(W * 0.28, H * 0.28, pal[0]);
       burstAt(W * 0.72, H * 0.24, pal[1]);
@@ -290,10 +293,12 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
 
       ctx.clearRect(0, 0, W, H);
 
-      if (variant === 'template-02' || variant === 'template-04') {
+      if (variant === 'template-02' || variant === 'template-04' || variant === 'template-06') {
         const pal =
           variant === 'template-02'
             ? ['#ffd875', '#ffb48a', '#fff1c1']
+            : variant === 'template-06'
+            ? ['#f6b6c8', '#ffd875', '#fff2d6', '#e5497f', '#c9a24b']
             : ['#f9c4d2', '#ffd875', '#fff2d6', '#e9a7b8', '#9ad0b8'];
         if (elapsed > nextFw && elapsed < 2.9) {
           spawnRocket(pal);
@@ -458,6 +463,8 @@ export const HtmlTemplateIntroOverlay: React.FC<HtmlTemplateIntroOverlayProps> =
       ? 'radial-gradient(ellipse at center, #152b22 0%, #091812 60%, #040b08 100%)'
       : variant === 'template-04'
       ? 'radial-gradient(ellipse at center, #3b1728 0%, #1b0b13 65%, #0d0509 100%)'
+      : variant === 'template-06'
+      ? 'radial-gradient(ellipse at center, #4b2436 0%, #24101b 65%, #12070d 100%)'
       : 'radial-gradient(ellipse at center, #520d20 0%, #240610 65%, #110207 100%)';
 
   return (

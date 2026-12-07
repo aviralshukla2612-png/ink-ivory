@@ -85,6 +85,23 @@ export default function NativeEditorScreen() {
     }
   }, [editorData, initEditor]);
 
+  const activeTemplate = editorData?.template || template || null;
+  const resolvedPrice = Number.isFinite(Number(activeTemplate?.price)) ? Number(activeTemplate.price) : 299;
+  const inCart = cartItems.some((item) => item.template?.id === activeTemplate?.id);
+
+  const liveStudioUrl = useMemo(() => {
+    const base = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (!base || Platform.OS === 'web') return null;
+    const rawPath =
+      typeof activeTemplate?.customizeUrl === 'string' && activeTemplate.customizeUrl.startsWith('/')
+        ? activeTemplate.customizeUrl
+        : `/customize/${encodeURIComponent(activeTemplate?.id || targetId)}`;
+    const joinChar = rawPath.includes('?') ? '&' : '?';
+    return `${base}${rawPath}${joinChar}embedded=app`;
+  }, [activeTemplate, targetId]);
+
+  const useLiveWebStudio = Boolean(viewMode === 'website' && liveStudioUrl && !webStudioFailed);
+
   if (isFetchingData || isInitializing || isSwitchingTemplate) {
     return (
       <RoyalLoadingScreen
@@ -112,23 +129,6 @@ export default function NativeEditorScreen() {
       </SafeAreaView>
     );
   }
-
-  const activeTemplate = editorData.template;
-  const resolvedPrice = Number.isFinite(Number(activeTemplate?.price)) ? Number(activeTemplate.price) : 299;
-  const inCart = cartItems.some((item) => item.template?.id === activeTemplate?.id);
-
-  const liveStudioUrl = useMemo(() => {
-    const base = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
-    if (!base || Platform.OS === 'web') return null;
-    const rawPath =
-      typeof activeTemplate?.customizeUrl === 'string' && activeTemplate.customizeUrl.startsWith('/')
-        ? activeTemplate.customizeUrl
-        : `/customize/${encodeURIComponent(activeTemplate?.id || targetId)}`;
-    const joinChar = rawPath.includes('?') ? '&' : '?';
-    return `${base}${rawPath}${joinChar}embedded=app`;
-  }, [activeTemplate, targetId]);
-
-  const useLiveWebStudio = Boolean(viewMode === 'website' && liveStudioUrl && !webStudioFailed);
 
   const persistNativeDraftFromStudio = async (payload = {}) => {
     const tpl = payload.template || activeTemplate;

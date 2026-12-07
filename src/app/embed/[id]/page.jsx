@@ -13,6 +13,7 @@ import { StageBackdropLayer } from '@/components/studio/StageBackdropLayer';
 
 function resolveTemplateSlug(rawId) {
   const id = String(rawId || '').toLowerCase();
+  if (id.includes('06') || id.includes('terrace') || id.includes('lakeside')) return 'template-06';
   if (id.includes('02') || id.includes('lake') || id.includes('anniversary') || id.includes('arjun')) return 'template-02';
   if (id.includes('03') || id.includes('thirumanam') || id.includes('temple') || id.includes('garden-03')) return 'template-03';
   if (id.includes('04') || id.includes('udaipur') || id.includes('paper-palace')) return 'template-04';

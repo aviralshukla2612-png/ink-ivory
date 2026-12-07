@@ -43,6 +43,12 @@ const SHOWCASE_SLIDES = [
     subtitle: 'Golden Gopuram & Temple Bells',
   },
   {
+    image: require('../../assets/showcase/lakeside-palace.jpg'),
+    badge: 'WATERCOLOR 12-CHAPTER STORY',
+    title: 'Raghav & Ananya — Lakeside Terrace',
+    subtitle: 'Silk Bow Gate & Hand-Painted Palace',
+  },
+  {
     image: require('../../assets/showcase/birthday.jpg'),
     badge: 'CHIC BIRTHDAY CELEBRATION',
     title: 'Golden Birthday Surprise',

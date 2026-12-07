@@ -598,6 +598,27 @@ function getDefaultData(): DBStore {
         },
         designConfig: { themeColor: "#fbf4e4", accentColor: "#b08a3e" },
       },
+      {
+        id: "tpl-wedding-terrace-06",
+        slug: "royal-terrace-palace-wedding",
+        title: "Raghav & Ananya — Lakeside Terrace Palace Wedding",
+        occasion: "Wedding",
+        rendererId: "wedding-terrace-palace",
+        description: "Hand-painted lakeside palace terrace watercolor story deck featuring silk ribbon & lotus wax-seal gate, 5 ceremony chapters, replaceable groom & bride portraits, and full heritage invitation card soundtracked by Tum Prem Ho.",
+        previewImage: "/images/templates/lakeside-palace-card.webp",
+        liveDemoUrl: "/template-06",
+        badge: "🎨 STORY • 12 CHAPTERS",
+        tier: "SIGNATURE",
+        status: "ACTIVE",
+        isActive: true,
+        defaultFields: {
+          headline: "invite you to celebrate their wedding",
+          names: "Raghav & Ananya",
+          date: "Saturday, 13 February 2027",
+          venue: "Taj Lake Palace, Udaipur",
+        },
+        designConfig: { themeColor: "#f6e7df", accentColor: "#b3245f" },
+      },
     ],
     prices: [
       { id: "prc_navy", templateId: "tpl-wedding-navy-01", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -605,6 +626,7 @@ function getDefaultData(): DBStore {
       { id: "prc_temple", templateId: "tpl-engagement-garden-03", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_palace_wedding", templateId: "tpl-wedding-paper-palace-04", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_south_indian", templateId: "tpl-wedding-south-indian-05", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
+      { id: "prc_terrace", templateId: "tpl-wedding-terrace-06", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_birthday", templateId: "tpl-birthday-botanical-04", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_valentine", templateId: "tpl-valentine-interactive-05", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_date_planner", templateId: "tpl-date-planner-07", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -659,7 +681,15 @@ class StoreService {
         if (!this.data!.webhookEvents) this.data!.webhookEvents = [];
         if (!this.data!.publicationJobs) this.data!.publicationJobs = [];
         if (!this.data!.prices) this.data!.prices = [];
-        // Repair legacy broken previewImage path in persisted store files so cards never 404
+        // Repair legacy broken previewImage path & merge any newly added core templates on boot
+        const seedTemplates = getDefaultData().templates;
+        let mergedNewTemplates = false;
+        for (const seedTpl of seedTemplates) {
+          if (!(this.data!.templates || []).some((t) => t.id === seedTpl.id || t.slug === seedTpl.slug)) {
+            this.data!.templates.push(seedTpl);
+            mergedNewTemplates = true;
+          }
+        }
         let repairedStaleImage = false;
         for (const tpl of this.data!.templates || []) {
           if (tpl.previewImage === "/images/templates/udaipur-royal-palace-card.jpg") {
@@ -667,7 +697,7 @@ class StoreService {
             repairedStaleImage = true;
           }
         }
-        if (repairedStaleImage) {
+        if (repairedStaleImage || mergedNewTemplates) {
           this.save();
         }
         // Ensure every core template has a backing price record without overriding admin edits

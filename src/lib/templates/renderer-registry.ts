@@ -81,6 +81,18 @@ export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
     previewThumbnail: "/images/templates/traditional-south-indian/hero.jpg",
     isAvailable: true,
   },
+  "wedding-terrace-palace": {
+    id: "wedding-terrace-palace",
+    name: "Lakeside Terrace Palace Wedding",
+    category: "Wedding",
+    tier: "SIGNATURE",
+    description: "Hand-painted lakeside palace terrace watercolor story deck featuring silk ribbon & lotus wax-seal gate, 5 ceremony chapters, replaceable groom & bride portraits, and full invitation card.",
+    targetRoute: "/template-06",
+    supportedSections: ["gate", "cover", "story", "events", "family", "venue", "rsvp", "music"],
+    defaultPriceINR: 299,
+    previewThumbnail: "/images/templates/lakeside-palace-card.webp",
+    isAvailable: true,
+  },
   "birthday-interactive": {
     id: "birthday-interactive",
     name: "Interactive Birthday Surprise",
