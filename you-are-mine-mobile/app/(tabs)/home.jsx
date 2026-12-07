@@ -58,7 +58,24 @@ export default function HomeScreen() {
     });
   };
 
-  const featuredTemplates = templates.slice(0, 5);
+  const dynamicOccasions = React.useMemo(() => {
+    const base = ['Wedding', 'Birthday', 'Proposal', 'Anniversary'];
+    const seen = new Set(base.map((b) => b.toLowerCase()));
+    const list = [...base];
+    for (const t of templates) {
+      const occ = String(t?.occasion || '').replace(/\\/g, '').trim();
+      if (occ && !seen.has(occ.toLowerCase())) {
+        seen.add(occ.toLowerCase());
+        list.push(occ);
+      }
+    }
+    return list;
+  }, [templates]);
+
+  const featuredTemplates = React.useMemo(() => {
+    const featured = templates.filter((t) => t.isFeatured);
+    return (featured.length > 0 ? [...featured, ...templates.filter((t) => !t.isFeatured)] : templates).slice(0, 6);
+  }, [templates]);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -80,7 +97,7 @@ export default function HomeScreen() {
         <HeroBanner onCtaPress={() => router.push('/(tabs)/explore')} />
 
         {/* 2. Occasion Category Circles */}
-        <OccasionCircles onSelectOccasion={handleSelectOccasion} />
+        <OccasionCircles occasions={dynamicOccasions} onSelectOccasion={handleSelectOccasion} />
 
         {/* 3. Loading State */}
         {isLoading && !isRefetching ? (

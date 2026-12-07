@@ -197,9 +197,25 @@ export default function CustomizePage() {
         (templateId === 'template-05' && t.liveDemoUrl === '/template-05')
     ) || templatesData[0];
 
-  // Resolve template key
+  // Dynamic admin-managed template metadata and price
+  const [liveTemplate, setLiveTemplate] = useState<Template>(baseTemplate);
+  const [templatePrice, setTemplatePrice] = useState<number>(baseTemplate.price);
+  const [isAppEmbedded, setIsAppEmbedded] = useState(false);
+
+  const liveDemoRoute = useMemo(() => {
+    const raw = String(liveTemplate?.liveDemoUrl || '').trim();
+    if (!raw) return '';
+    const pathOnly = raw.startsWith('http')
+      ? (() => { try { return new URL(raw).pathname; } catch { return ''; } })()
+      : raw.split('?')[0];
+    return pathOnly.startsWith('/') ? pathOnly : '';
+  }, [liveTemplate]);
+
+  // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
+    const route = liveDemoRoute.toLowerCase();
     if (
+      route === '/date-planner' ||
       templateId === 'date-planner' ||
       templateId === 'tpl-date-planner-07' ||
       templateId === 'our-date-planner' ||
@@ -209,6 +225,7 @@ export default function CustomizePage() {
       return 'date-planner';
     }
     if (
+      route === '/template-05' ||
       templateId === 'template-05' ||
       templateId === 'tpl-wedding-south-indian-05' ||
       templateId === 'traditional-south-indian-wedding' ||
@@ -218,6 +235,7 @@ export default function CustomizePage() {
       return 'template-05';
     }
     if (
+      route === '/template-04' ||
       templateId === 'template-04' ||
       templateId === 'tpl-wedding-paper-palace-04' ||
       templateId === 'paper-palace-wedding' ||
@@ -227,6 +245,7 @@ export default function CustomizePage() {
       return 'template-04';
     }
     if (
+      route === '/template-02' ||
       templateId === 'template-02' ||
       templateId === 'tpl-anniversary-gold-02' ||
       baseTemplate.id === 'tpl-anniversary-gold-02' ||
@@ -235,6 +254,7 @@ export default function CustomizePage() {
       return 'template-02';
     }
     if (
+      route === '/template-03' ||
       templateId === 'template-03' ||
       templateId === 'tpl-engagement-garden-03' ||
       baseTemplate.id === 'tpl-engagement-garden-03' ||
@@ -243,6 +263,7 @@ export default function CustomizePage() {
       return 'template-03';
     }
     if (
+      route === '/valentine' ||
       templateId === 'valentine' ||
       templateId === 'tpl-valentine-velvet-05' ||
       baseTemplate.id === 'tpl-valentine-velvet-05' ||
@@ -251,6 +272,7 @@ export default function CustomizePage() {
       return 'valentine';
     }
     if (
+      route === '/birthday' ||
       templateId === 'birthday' ||
       templateId === 'tpl-birthday-botanical-04' ||
       templateId === 'interactive-birthday-celebration' ||
@@ -266,10 +288,6 @@ export default function CustomizePage() {
   const photoConfig = useMemo(() => getTemplatePhotoConfig(templateKey), [templateKey]);
   const { cart, addToCart } = useCart();
 
-  // Dynamic admin-managed template metadata and price
-  const [liveTemplate, setLiveTemplate] = useState<Template>(baseTemplate);
-  const [templatePrice, setTemplatePrice] = useState<number>(baseTemplate.price);
-
   useEffect(() => {
     fetch(`/api/templates/${encodeURIComponent(templateId)}`, { cache: 'no-store' })
       .then((res) => res.json())
@@ -278,6 +296,13 @@ export default function CustomizePage() {
           setLiveTemplate((prev: Template) => ({ ...prev, ...data.data }));
           if (typeof data.data.price === 'number') {
             setTemplatePrice(data.data.price);
+          }
+          if (data.data.defaultFields && typeof data.data.defaultFields === 'object') {
+            setFields((prev) => ({
+              ...data.data.defaultFields,
+              ...prev,
+              names: prev.names || data.data.defaultFields.names,
+            }));
           }
         }
       })
@@ -388,11 +413,17 @@ export default function CustomizePage() {
   const [isPublishModalOpen, setIsPublishModalOpen] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
-  // Load existing draft or cart item if in query params, and bootstrap guest session cookie for studio actions
+  // Load existing draft or cart item if in query params, bootstrap guest session cookie, and bridge Expo WebView messages
   useEffect(() => {
     if (typeof window === 'undefined') return;
     fetch('/api/user/me', { credentials: 'include' }).catch(() => { });
     const sp = new URLSearchParams(window.location.search);
+    const embeddedApp = sp.get('embedded') === 'app';
+    setIsAppEmbedded(embeddedApp);
+    if (embeddedApp) {
+      // Ensure guest cookie exists cleanly before uploading photos inside Expo WebView
+      fetch('/api/drafts', { credentials: 'include' }).catch(() => { });
+    }
     const existingDraftId = sp.get('draftId');
     const cartItemId = sp.get('cartItemId');
 
@@ -418,6 +449,26 @@ export default function CustomizePage() {
         .catch((err) => console.error('Failed to load draft:', err));
     }
   }, [cart]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleNativeHydrate = (event: MessageEvent) => {
+      try {
+        const msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'YAM_APP_HYDRATE_FIELDS' && msg.payload) {
+          if (msg.payload.fields && typeof msg.payload.fields === 'object') {
+            setFields((prev) => ({ ...prev, ...msg.payload.fields }));
+          }
+          if (msg.payload.design && typeof msg.payload.design === 'object') {
+            setDesign((prev) => ({ ...prev, ...msg.payload.design }));
+          }
+        }
+      } catch { }
+    };
+    window.addEventListener('message', handleNativeHydrate);
+    return () => window.removeEventListener('message', handleNativeHydrate);
+  }, []);
 
   const hasTrackedViewContentRef = useRef(false);
   const hasTrackedCustomizeRef = useRef(false);
@@ -446,8 +497,8 @@ export default function CustomizePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: draftId || undefined,
-          templateId: baseTemplate.id,
-          title: `${fields.names || baseTemplate.title} Invitation`,
+          templateId: liveTemplate.id || baseTemplate.id,
+          title: `${fields.names || liveTemplate.title || baseTemplate.title} Invitation`,
           fields: compactFields,
           design,
           customAudioUrl: fields.audioSource,
@@ -878,12 +929,28 @@ export default function CustomizePage() {
     safeSessionSave(fields);
     postCustomUpdate(fields);
     await saveDraftToServer();
+    if (isAppEmbedded && typeof window !== 'undefined' && (window as any).ReactNativeWebView) {
+      (window as any).ReactNativeWebView.postMessage(
+        JSON.stringify({
+          type: 'YAM_APP_DRAFT_SYNC',
+          payload: {
+            templateId: liveTemplate.id || baseTemplate.id,
+            title: `${fields.names || liveTemplate.title || baseTemplate.title} Invitation`,
+            fields: buildCompactDraftFields(fields),
+            design,
+            customAudioUrl: fields.audioSource,
+            customAudioTitle: fields.songTitle,
+          },
+        })
+      );
+    }
     setSaveBannerMessage('✓ Dates, photos and details saved & updated in preview!');
     setTimeout(() => setSaveBannerMessage(null), 5000);
   };
 
   /**
    * Persist current draft, sync it to cart, and navigate directly to Checkout (or Cart).
+   * Inside the APK WebView (`embedded=app`), dispatches customized draft straight back to native Checkout/Cart.
    */
   const handleSaveAndContinue = async (destination: '/checkout' | '/cart' = '/checkout') => {
     setAddingToCart(true);
@@ -893,6 +960,30 @@ export default function CustomizePage() {
       price: templatePrice,
       title: liveTemplate.title || baseTemplate.title,
     };
+    const compactFields = buildCompactDraftFields(fields);
+
+    if (isAppEmbedded && typeof window !== 'undefined' && (window as any).ReactNativeWebView) {
+      try {
+        (window as any).ReactNativeWebView.postMessage(
+          JSON.stringify({
+            type: 'YAM_APP_CHECKOUT',
+            payload: {
+              destination,
+              template: resolvedTemplate,
+              title: `${fields.names || resolvedTemplate.title} Invitation`,
+              fields: compactFields,
+              design,
+              customAudioUrl: fields.audioSource,
+              customAudioTitle: fields.songTitle,
+            },
+          })
+        );
+      } finally {
+        setAddingToCart(false);
+      }
+      return;
+    }
+
     const sp = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
     const cartItemId = sp?.get('cartItemId') || undefined;
     try {
@@ -1652,15 +1743,20 @@ export default function CustomizePage() {
     if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-    return `/template-01?${params.toString()}`;
+    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/valentine', '/birthday', '/date-planner'];
+    const defaultTargetPath =
+      liveDemoRoute && !BUILTIN_ROUTES.includes(liveDemoRoute)
+        ? liveDemoRoute
+        : `/${templateKey}`;
+    return `${defaultTargetPath}?${params.toString()}`;
   };
 
-  // Keep iframe URL stable per templateKey so live edits sync seamlessly without resetting entrance gates!
+  // Keep iframe URL stable per templateKey/liveDemoRoute so live edits sync seamlessly without resetting entrance gates!
   const initialPreviewUrl = useMemo(() => {
     const u = buildPreviewUrl(fields);
     return u + (u.includes('?') ? '&studio=1' : '?studio=1');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [templateKey]);
+  }, [templateKey, liveDemoRoute]);
 
   const fullInvitationUrl = (() => {
     const raw = buildPreviewUrl(fields);
@@ -1746,7 +1842,8 @@ export default function CustomizePage() {
 
   return (
     <div className="w-full h-screen max-h-screen bg-[#F4EFE6] flex flex-col select-none overflow-hidden">
-      {/* Top Studio Bar */}
+      {/* Top Studio Bar (Hidden when embedded inside APK native EditorHeader to avoid double headers) */}
+      {!isAppEmbedded && (
       <div className="bg-[#FAF7F2] border-b border-[#DFCEAF] px-2 sm:px-6 py-2 sm:py-3 flex items-center justify-between gap-1.5 sm:gap-2 z-30 sticky top-0 max-w-full overflow-hidden shrink-0">
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 mr-1 overflow-hidden">
           <Link
@@ -1760,11 +1857,11 @@ export default function CustomizePage() {
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-[11px] font-medium text-[#7A634E] hidden md:inline shrink-0">Personalizing:</span>
               <h1 className="text-xs sm:text-sm font-serif italic text-[#8F6E3B] font-semibold truncate leading-tight max-w-[175px] xs:max-w-[220px] sm:max-w-xs md:max-w-md">
-                {baseTemplate.title}
+                {liveTemplate.title || baseTemplate.title}
               </h1>
             </div>
             <p className="text-[10px] text-[#7A634E] hidden sm:block truncate">
-              {baseTemplate.occasion} • Full Digital Invitation Suite &amp; Live Music Studio
+              {liveTemplate.occasion || baseTemplate.occasion} • Full Digital Invitation Suite &amp; Live Music Studio
             </p>
           </div>
         </div>
@@ -1855,6 +1952,7 @@ export default function CustomizePage() {
           </button>
         </div>
       </div>
+      )}
 
       {/* Mobile View Toggle Bar: Live Preview vs Customize Form */}
       <div className="md:hidden flex items-center justify-between px-3 py-2 bg-[#FAF7F2] border-b border-[#DFCEAF] gap-2 shrink-0">

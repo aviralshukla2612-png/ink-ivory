@@ -1,5 +1,6 @@
 import { store } from "@/lib/store";
 import { templatesData } from "@/data/templates";
+import { APPROVED_RENDERER_REGISTRY } from "@/lib/templates/renderer-registry";
 import { Template } from "@/types";
 
 /**
@@ -37,6 +38,11 @@ export async function getPublicTemplates(): Promise<Template[]> {
             ? Math.round(priceRec.amount / 100)
             : base.price ?? 299;
 
+        const resolvedLiveDemoUrl =
+          storeTpl.liveDemoUrl ||
+          APPROVED_RENDERER_REGISTRY[(storeTpl as any).rendererId || ""]?.targetRoute ||
+          base.liveDemoUrl;
+
         result.push({
           ...base,
           title: storeTpl.title || base.title,
@@ -50,6 +56,10 @@ export async function getPublicTemplates(): Promise<Template[]> {
             storeTpl.previewImage !== "/images/templates/udaipur-royal-palace-card.jpg"
               ? storeTpl.previewImage
               : base.previewImage,
+          liveDemoUrl: resolvedLiveDemoUrl,
+          rendererId: (storeTpl as any).rendererId || base.rendererId,
+          embedUrl: `/embed/${encodeURIComponent(storeTpl.slug || base.slug || base.id)}`,
+          customizeUrl: `/customize/${encodeURIComponent(base.id)}`,
           price: priceINR,
           originalPrice: storeTpl.originalPriceINR || base.originalPrice || 999,
           originalPriceINR: storeTpl.originalPriceINR || base.originalPrice || 999,
@@ -57,7 +67,11 @@ export async function getPublicTemplates(): Promise<Template[]> {
           isFree: priceINR === 0,
         });
       } else {
-        result.push(base);
+        result.push({
+          ...base,
+          embedUrl: `/embed/${encodeURIComponent(base.slug || base.id)}`,
+          customizeUrl: `/customize/${encodeURIComponent(base.id)}`,
+        });
       }
     }
 
@@ -72,6 +86,9 @@ export async function getPublicTemplates(): Promise<Template[]> {
             : st.priceINR !== undefined
             ? st.priceINR
             : 349;
+        const rendererDef = APPROVED_RENDERER_REGISTRY[(st as any).rendererId || ""];
+        const liveDemoUrl = st.liveDemoUrl || rendererDef?.targetRoute || "/template-01";
+        const origINR = st.originalPriceINR || 999;
 
         result.push({
           id: st.id,
@@ -80,12 +97,18 @@ export async function getPublicTemplates(): Promise<Template[]> {
           occasion: (st.occasion as any) || "Wedding",
           description: st.description || "",
           price: priceINR,
+          originalPrice: origINR,
+          originalPriceINR: origINR,
+          discountBadge: st.discountBadge || "70% OFF",
           isFree: priceINR === 0,
           isFeatured: false,
           rating: 5.0,
           reviewsCount: 1,
-          previewImage: st.previewImage || "/images/templates/royal-navy-wedding-card.jpg",
-          liveDemoUrl: st.liveDemoUrl || "/template-01",
+          previewImage: st.previewImage || rendererDef?.previewThumbnail || "/images/templates/royal-navy-wedding-card.jpg",
+          liveDemoUrl,
+          rendererId: (st as any).rendererId,
+          embedUrl: `/embed/${encodeURIComponent(st.slug || st.id)}`,
+          customizeUrl: `/customize/${encodeURIComponent(st.id)}`,
           tags: [st.occasion || "Wedding", st.tier || "SIGNATURE"],
           badge: st.badge || "NEW",
           tier: st.tier || "SIGNATURE",

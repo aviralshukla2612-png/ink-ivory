@@ -161,11 +161,13 @@ export function SharedWebInvitationViewport({
   const templateKey = useMemo(() => resolveStageBackdropKey(rawId), [rawId]);
   const websiteRoute = useMemo(() => resolveWebsiteTemplateRoute(rawId), [rawId]);
 
-  // Resolve lightweight template metadata without evaluating offline HTML strings eagerly
-  const { key: offlineKey, defaultTitle, defaultNames, defaultPaletteBg } = useMemo(
+  // Resolve server-driven metadata cleanly before falling back to local template constants
+  const { key: offlineKey, defaultTitle: fallbackTitle, defaultNames, defaultPaletteBg: fallbackBg } = useMemo(
     () => getTemplateMeta(rawId),
     [rawId]
   );
+  const defaultTitle = template?.title || fallbackTitle;
+  const defaultPaletteBg = template?.designConfig?.themeColor || fallbackBg;
 
   // Prepare custom invitation data payload
   const customPayload = useMemo(() => {
@@ -198,7 +200,7 @@ export function SharedWebInvitationViewport({
     };
   }, [draftData, template, defaultNames]);
 
-  // Build live website URL so app reflects exact website template updates when online
+  // Build live website URL dynamically from API template metadata (works for all future VPS templates with zero APK updates)
   const liveTemplateUrl = useMemo(() => {
     const base = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
     if (!base) return null;
@@ -208,6 +210,11 @@ export function SharedWebInvitationViewport({
       params.set('studio', '1');
     } else {
       params.set('published', 'true');
+    }
+
+    const customRoute = template?.liveDemoUrl || websiteRoute;
+    if (customRoute && typeof customRoute === 'string' && customRoute.startsWith('/')) {
+      params.set('route', customRoute);
     }
 
     const fields = draftData?.fields;
@@ -230,9 +237,14 @@ export function SharedWebInvitationViewport({
       if (fields.audioStartTime) params.set('audioStartTime', String(fields.audioStartTime));
     }
 
+    const rawEmbedPath =
+      typeof template?.embedUrl === 'string' && template.embedUrl.startsWith('/')
+        ? template.embedUrl
+        : `/embed/${encodeURIComponent(template?.slug || template?.id || draftData?.templateId || templateKey)}`;
     const qs = params.toString();
-    return `${base}/embed/${encodeURIComponent(templateKey)}${qs ? `?${qs}` : ''}`;
-  }, [templateKey, websiteRoute, isEditable, draftData]);
+    const joinChar = rawEmbedPath.includes('?') ? '&' : '?';
+    return `${base}${rawEmbedPath}${qs ? `${joinChar}${qs}` : ''}`;
+  }, [template, websiteRoute, templateKey, isEditable, draftData]);
 
   useEffect(() => {
     setUseFallbackHtml(!liveTemplateUrl);

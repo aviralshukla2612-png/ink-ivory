@@ -11,6 +11,7 @@ export function EditorHeader({
   onToggleViewMode,
   onPublishNow,
   isPublishing = false,
+  isLiveStudio = false,
 }) {
   const router = useRouter();
   const {
@@ -55,7 +56,7 @@ export function EditorHeader({
         {title}
       </Text>
 
-      {/* Mode Switcher: Website Template vs Canvas */}
+      {/* Mode Switcher: Live Web Studio vs Canvas */}
       {onToggleViewMode && (
         <TouchableOpacity
           style={styles.modeTogglePill}
@@ -63,12 +64,12 @@ export function EditorHeader({
           activeOpacity={0.8}
         >
           <Text style={styles.modeToggleText}>
-            {viewMode === 'website' ? '✨ Website' : '🎨 Canvas'}
+            {viewMode === 'website' ? '✨ Live Studio' : '🎨 Canvas'}
           </Text>
         </TouchableOpacity>
       )}
 
-      {/* Action Controls: Undo/Redo (Canvas only), Preview, Save, Quick Publish */}
+      {/* Action Controls: Undo/Redo (Canvas only), Preview, Save (hidden when Live Studio already provides it), Quick Publish */}
       <View style={styles.rightCluster}>
         {viewMode === 'canvas' ? (
           <>
@@ -102,30 +103,32 @@ export function EditorHeader({
           <Eye size={17} color={Colors.primary} />
         </TouchableOpacity>
 
-        {/* Save Status / Button */}
-        <TouchableOpacity
-          style={[
-            styles.saveButton,
-            saveStatus === 'saved' && styles.savedBtn,
-            saveStatus === 'saving' && styles.savingBtn,
-            saveStatus === 'offline' && styles.offlineBtn,
-          ]}
-          onPress={handleSave}
-          disabled={saveStatus === 'saving'}
-          activeOpacity={0.8}
-        >
-          {saveStatus === 'saving' ? (
-            <ActivityIndicator size="small" color={Colors.textLight} />
-          ) : (
-            <Text style={styles.saveBtnText}>
-              {saveStatus === 'saved'
-                ? 'Saved'
-                : saveStatus === 'offline'
-                ? 'Offline'
-                : 'Save'}
-            </Text>
-          )}
-        </TouchableOpacity>
+        {/* Save Status / Button (Live Studio handles its own save + Publish & Pay bar) */}
+        {!isLiveStudio ? (
+          <TouchableOpacity
+            style={[
+              styles.saveButton,
+              saveStatus === 'saved' && styles.savedBtn,
+              saveStatus === 'saving' && styles.savingBtn,
+              saveStatus === 'offline' && styles.offlineBtn,
+            ]}
+            onPress={handleSave}
+            disabled={saveStatus === 'saving'}
+            activeOpacity={0.8}
+          >
+            {saveStatus === 'saving' ? (
+              <ActivityIndicator size="small" color={Colors.textLight} />
+            ) : (
+              <Text style={styles.saveBtnText}>
+                {saveStatus === 'saved'
+                  ? 'Saved'
+                  : saveStatus === 'offline'
+                  ? 'Offline'
+                  : 'Save'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        ) : null}
 
         {/* Compact Express Publish button in Canvas header (Website mode has dedicated bottom dock) */}
         {viewMode === 'canvas' && onPublishNow ? (

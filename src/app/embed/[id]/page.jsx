@@ -23,10 +23,56 @@ function resolveTemplateSlug(rawId) {
   return 'template-01';
 }
 
+function normalizeRelativeRoute(route) {
+  const raw = String(route || '').trim();
+  if (!raw) return '';
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    try {
+      return new URL(raw).pathname || '';
+    } catch {
+      return '';
+    }
+  }
+  const cleanPath = raw.split('?')[0].split('#')[0];
+  return cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+}
+
 function EmbedTemplateInner() {
   const params = useParams();
   const searchParams = useSearchParams();
-  const templateKey = resolveTemplateSlug(params?.id);
+  const rawParamId = String(params?.id || '');
+  const queryRoute = normalizeRelativeRoute(searchParams?.get('route'));
+  const fallbackTemplateKey = resolveTemplateSlug(rawParamId);
+  const [liveRoute, setLiveRoute] = useState(queryRoute || '');
+  const [liveTemplateKey, setLiveTemplateKey] = useState(fallbackTemplateKey);
+
+  useEffect(() => {
+    if (queryRoute) {
+      setLiveRoute(queryRoute);
+      setLiveTemplateKey(resolveTemplateSlug(`${rawParamId} ${queryRoute}`));
+      return;
+    }
+    if (!rawParamId) return;
+    let active = true;
+    fetch(`/api/templates/${encodeURIComponent(rawParamId)}`, { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.success || !data?.data) return;
+        const tpl = data.data;
+        const candidateRoute = normalizeRelativeRoute(tpl.liveDemoUrl);
+        if (candidateRoute) {
+          setLiveRoute(candidateRoute);
+          setLiveTemplateKey(resolveTemplateSlug(`${tpl.id || ''} ${tpl.slug || ''} ${candidateRoute}`));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [rawParamId, queryRoute]);
+
+  const templateKey = liveTemplateKey;
+  const resolvedBaseRoute = liveRoute || `/${templateKey}`;
 
   const isStudio = searchParams.get('studio') === '1';
   const skipOpeningParam = searchParams.get('skipOpening') === 'true';
@@ -111,6 +157,7 @@ function EmbedTemplateInner() {
   // Forward query params (names, date, venue, audioSource, published, studio, etc.)
   const { phoneUrl, laptopUrl } = useMemo(() => {
     const baseParams = new URLSearchParams(searchParams?.toString() || '');
+    baseParams.delete('route');
     baseParams.set('skipOpening', 'true');
     if (!baseParams.get('mode') && !isStudio) {
       baseParams.set('mode', 'demo');
@@ -123,10 +170,10 @@ function EmbedTemplateInner() {
     laptopParams.set('view', 'laptop');
 
     return {
-      phoneUrl: `/${templateKey}?${phoneParams.toString()}`,
-      laptopUrl: `/${templateKey}?${laptopParams.toString()}`,
+      phoneUrl: `${resolvedBaseRoute}?${phoneParams.toString()}`,
+      laptopUrl: `${resolvedBaseRoute}?${laptopParams.toString()}`,
     };
-  }, [templateKey, searchParams, isStudio]);
+  }, [resolvedBaseRoute, searchParams, isStudio]);
 
   const stageTheme = useMemo(
     () => resolveStageBackdrop(`${params?.id || ''} ${templateKey}`),

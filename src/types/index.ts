@@ -142,6 +142,10 @@ export interface Template {
   photoOption?: string;
   useItFor?: string;
   liveDemoUrl?: string;
+  rendererId?: string;
+  embedUrl?: string;
+  customizeUrl?: string;
+  stageBackdropUrl?: string;
   layoutVariant?: string;
   aspectRatio?: 'portrait' | 'story' | 'square';
   supportedSections?: string[];

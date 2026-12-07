@@ -3,18 +3,34 @@ import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Heart, Gift, Calendar, Sparkles } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
 
-const OCCASIONS = [
+const DEFAULT_OCCASIONS = [
   { id: 'wedding', label: 'Wedding', icon: Sparkles },
   { id: 'birthday', label: 'Birthday', icon: Gift },
   { id: 'proposal', label: 'Proposal', icon: Heart },
   { id: 'anniversary', label: 'Anniversary', icon: Calendar },
 ];
 
-export function OccasionCircles({ onSelectOccasion }) {
+function getIconForOccasion(label) {
+  const lower = String(label || '').toLowerCase();
+  if (lower.includes('birth')) return Gift;
+  if (lower.includes('prop') || lower.includes('valen') || lower.includes('love')) return Heart;
+  if (lower.includes('anniv') || lower.includes('date')) return Calendar;
+  return Sparkles;
+}
+
+export function OccasionCircles({ occasions, onSelectOccasion }) {
+  const resolvedList = Array.isArray(occasions) && occasions.length > 0
+    ? occasions.slice(0, 6).map((label) => ({
+        id: String(label).toLowerCase().replace(/\s+/g, '-'),
+        label: String(label),
+        icon: getIconForOccasion(label),
+      }))
+    : DEFAULT_OCCASIONS;
+
   return (
     <View style={styles.container}>
       <View style={styles.row}>
-        {OCCASIONS.map((occ) => {
+        {resolvedList.map((occ) => {
           const Icon = occ.icon;
           return (
             <TouchableOpacity

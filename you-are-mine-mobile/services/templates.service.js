@@ -4,11 +4,21 @@ import { FALLBACK_TEMPLATES } from '../constants/templates.data.js';
 
 function normalizeTemplate(tpl) {
   if (!tpl) return null;
+  const resolveAssetUrl = (pathOrUrl) => {
+    if (!pathOrUrl || typeof pathOrUrl !== 'string') return null;
+    if (pathOrUrl.startsWith('http://') || pathOrUrl.startsWith('https://')) {
+      return pathOrUrl;
+    }
+    const cleanPath = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
+    return `${Config.API_BASE_URL}${cleanPath}`;
+  };
+
   return {
     ...tpl,
-    previewImageUrl: tpl.previewImage?.startsWith('http')
-      ? tpl.previewImage
-      : `${Config.API_BASE_URL}${tpl.previewImage || ''}`,
+    previewImageUrl: resolveAssetUrl(tpl.previewImage) || `${Config.API_BASE_URL}/images/templates/royal-navy-wedding-card.jpg`,
+    stageBackdropUrl: resolveAssetUrl(tpl.stageBackdropUrl),
+    embedUrl: tpl.embedUrl || `/embed/${encodeURIComponent(tpl.slug || tpl.id)}`,
+    customizeUrl: tpl.customizeUrl || `/customize/${encodeURIComponent(tpl.id)}`,
     priceDisplay: `₹${tpl.price ?? 299}`,
     occasionBadge: (tpl.occasion || 'Wedding').replace(/\\/g, ''),
     tierBadge: tpl.tier || 'PREMIUM',

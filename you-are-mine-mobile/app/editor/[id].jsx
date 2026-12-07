@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
+import React, { useEffect, useState, useRef, useMemo } from 'react';
+import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import { WebView } from 'react-native-webview';
 import { ShoppingBag, Check, ArrowRight } from 'lucide-react-native';
 import { Colors } from '../../constants/colors';
+import { Config } from '../../constants/config';
 import { EditorHeader } from '../../components/editor/EditorHeader';
 import { InvitationCanvas } from '../../components/editor/InvitationCanvas';
 import { EditorToolbar } from '../../components/editor/EditorToolbar';
@@ -25,8 +27,11 @@ export default function NativeEditorScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const targetId = String(id || 'tpl-wedding-navy-01');
-  const [viewMode, setViewMode] = useState('website'); // Default: website multi-slide template
+  const [viewMode, setViewMode] = useState('website'); // Default: live VPS Web Studio (auto-receives all website & template updates)
   const [isPublishing, setIsPublishing] = useState(false);
+  const [webStudioReady, setWebStudioReady] = useState(false);
+  const [webStudioFailed, setWebStudioFailed] = useState(false);
+  const webStudioRef = useRef(null);
 
   const {
     initEditor,
@@ -112,6 +117,109 @@ export default function NativeEditorScreen() {
   const resolvedPrice = Number.isFinite(Number(activeTemplate?.price)) ? Number(activeTemplate.price) : 299;
   const inCart = cartItems.some((item) => item.template?.id === activeTemplate?.id);
 
+  const liveStudioUrl = useMemo(() => {
+    const base = String(Config.API_BASE_URL || '').trim().replace(/\/+$/, '');
+    if (!base || Platform.OS === 'web') return null;
+    const rawPath =
+      typeof activeTemplate?.customizeUrl === 'string' && activeTemplate.customizeUrl.startsWith('/')
+        ? activeTemplate.customizeUrl
+        : `/customize/${encodeURIComponent(activeTemplate?.id || targetId)}`;
+    const joinChar = rawPath.includes('?') ? '&' : '?';
+    return `${base}${rawPath}${joinChar}embedded=app`;
+  }, [activeTemplate, targetId]);
+
+  const useLiveWebStudio = Boolean(viewMode === 'website' && liveStudioUrl && !webStudioFailed);
+
+  const persistNativeDraftFromStudio = async (payload = {}) => {
+    const tpl = payload.template || activeTemplate;
+    const nextFields = payload.fields || activeTemplate?.defaultFields || {};
+    const nextDesign = payload.design || activeTemplate?.designConfig || {};
+    const nextTitle = payload.title || `${nextFields.names || tpl?.title || 'Invitation'} Invitation`;
+    const nextStatus = payload.destination === '/checkout' ? 'READY_TO_PUBLISH' : 'DRAFT';
+    const currentId = useEditorStore.getState().draftId || draftId;
+
+    if (currentId && !String(currentId).startsWith('drf_local_')) {
+      try {
+        const updated = await DraftsService.updateDraft(currentId, {
+          title: nextTitle,
+          fields: nextFields,
+          design: nextDesign,
+          status: nextStatus,
+        });
+        useEditorStore.setState({ saveStatus: 'saved' });
+        return updated?.id || currentId;
+      } catch (err) {
+        console.warn('[Editor] Existing draft update failed, minting fresh draft:', err?.message);
+      }
+    }
+
+    const created = await DraftsService.createDraft({
+      templateId: tpl?.id || activeTemplate.id,
+      title: nextTitle,
+      fields: nextFields,
+      design: nextDesign,
+    });
+    const resolvedId = created?.id || currentId || activeTemplate.id;
+    useEditorStore.setState({ draftId: resolvedId, saveStatus: 'saved' });
+    return resolvedId;
+  };
+
+  const handleWebStudioMessage = async (event) => {
+    try {
+      const raw = event?.nativeEvent?.data;
+      if (!raw) return;
+      const msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'YAM_APP_CLOSE') {
+        router.back();
+        return;
+      }
+
+      if (msg.type === 'YAM_APP_DRAFT_SYNC' && msg.payload) {
+        await persistNativeDraftFromStudio(msg.payload);
+        return;
+      }
+
+      if (msg.type === 'YAM_APP_CHECKOUT' && msg.payload) {
+        if (isPublishing) return;
+        setIsPublishing(true);
+        try {
+          const payload = msg.payload;
+          const resolvedId = await persistNativeDraftFromStudio(payload);
+          await addToCart(payload.template || activeTemplate, { draftId: resolvedId });
+          if (payload.destination === '/cart') {
+            router.push('/cart');
+          } else {
+            router.push(`/checkout/${resolvedId}`);
+          }
+        } finally {
+          setIsPublishing(false);
+        }
+      }
+    } catch (err) {
+      console.warn('[Editor] WebStudio bridge error:', err?.message);
+    }
+  };
+
+  const hydrateWebStudioDraft = () => {
+    if (!webStudioRef.current || !editorData?.draft?.fields) return;
+    try {
+      const serialized = JSON.stringify({
+        fields: editorData.draft.fields,
+        design: editorData.draft.design || {},
+      });
+      webStudioRef.current.injectJavaScript(`
+        (function() {
+          try {
+            window.postMessage({ type: 'YAM_APP_HYDRATE_FIELDS', payload: ${serialized} }, '*');
+          } catch (e) {}
+        })();
+        true;
+      `);
+    } catch {}
+  };
+
   const handleSaveAndContinue = async (goCheckout = true) => {
     if (isPublishing) return;
     setIsPublishing(true);
@@ -141,60 +249,113 @@ export default function NativeEditorScreen() {
         onToggleViewMode={() => setViewMode((prev) => (prev === 'website' ? 'canvas' : 'website'))}
         onPublishNow={() => handleSaveAndContinue(true)}
         isPublishing={isPublishing}
+        isLiveStudio={useLiveWebStudio}
       />
 
-      {/* 2. Main Content: Website Template Presentation (Default) OR Canvas Layout */}
+      {/* 2. Main Content: Live VPS Web Studio (Default when online) -> Offline Template Fallback -> Native Canvas */}
       {viewMode === 'website' ? (
         <View style={styles.websiteEditorWrapper}>
-          <View style={styles.websiteViewportFlex}>
-            <TemplateRendererRouter
-              template={activeTemplate}
-              draftData={editorData.draft}
-              isEditable={true}
-            />
-          </View>
-
-          {/* Express Bottom Action Bar (1-Tap Publish & Pay without forced Cart detour) */}
-          <View style={styles.expressBottomBar}>
-            <View style={styles.priceCol}>
-              <Text style={styles.priceLabel}>INSTANT LIVE</Text>
-              <Text style={styles.priceValue}>₹{resolvedPrice}</Text>
+          {useLiveWebStudio ? (
+            <View style={styles.websiteViewportFlex}>
+              <WebView
+                ref={webStudioRef}
+                source={{ uri: liveStudioUrl }}
+                originWhitelist={
+                  __DEV__
+                    ? ['https://*', 'http://*', 'about:blank', 'data:*']
+                    : ['https://*', 'about:blank', 'data:*']
+                }
+                javaScriptEnabled={true}
+                domStorageEnabled={true}
+                sharedCookiesEnabled={true}
+                allowsInlineMediaPlayback={true}
+                mediaPlaybackRequiresUserAction={false}
+                onMessage={handleWebStudioMessage}
+                onShouldStartLoadWithRequest={(req) => {
+                  const reqUrl = String(req?.url || '');
+                  if (reqUrl.startsWith('about:blank') || reqUrl.startsWith('data:')) return true;
+                  try {
+                    const apiHost = new URL(String(Config.API_BASE_URL || '')).hostname;
+                    const reqHost = new URL(reqUrl).hostname;
+                    if (apiHost && reqHost === apiHost) return true;
+                    if (__DEV__ && (reqHost === 'localhost' || reqHost === '127.0.0.1' || reqHost.startsWith('192.168.'))) {
+                      return true;
+                    }
+                  } catch {}
+                  return false;
+                }}
+                onLoadEnd={() => {
+                  setWebStudioReady(true);
+                  hydrateWebStudioDraft();
+                }}
+                onHttpError={(e) => {
+                  if ((e?.nativeEvent?.statusCode || 0) >= 400) {
+                    setWebStudioFailed(true);
+                  }
+                }}
+                onError={() => setWebStudioFailed(true)}
+                style={styles.websiteViewportFlex}
+              />
+              {!webStudioReady ? (
+                <View style={styles.studioLoadingOverlay}>
+                  <ActivityIndicator size="large" color={Colors.primary} />
+                  <Text style={styles.studioLoadingText}>Loading Live Customization Studio...</Text>
+                </View>
+              ) : null}
             </View>
+          ) : (
+            <>
+              <View style={styles.websiteViewportFlex}>
+                <TemplateRendererRouter
+                  template={activeTemplate}
+                  draftData={editorData.draft}
+                  isEditable={true}
+                />
+              </View>
 
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={inCart ? 'View in Cart' : 'Save to Cart'}
-              style={[styles.cartChipBtn, inCart && styles.cartChipBtnActive]}
-              onPress={() => handleSaveAndContinue(false)}
-              disabled={isPublishing}
-              activeOpacity={0.8}
-            >
-              {inCart ? (
-                <Check size={16} color={Colors.champagneGold} />
-              ) : (
-                <ShoppingBag size={16} color={Colors.deepBurgundy} />
-              )}
-              <Text style={[styles.cartChipText, inCart && styles.cartChipTextActive]}>
-                {inCart ? 'In Cart' : 'Cart'}
-              </Text>
-            </TouchableOpacity>
+              {/* Express Bottom Action Bar for Offline / Web Preview Mode */}
+              <View style={styles.expressBottomBar}>
+                <View style={styles.priceCol}>
+                  <Text style={styles.priceLabel}>INSTANT LIVE</Text>
+                  <Text style={styles.priceValue}>₹{resolvedPrice}</Text>
+                </View>
 
-            <TouchableOpacity
-              style={styles.publishCtaBtn}
-              onPress={() => handleSaveAndContinue(true)}
-              disabled={isPublishing}
-              activeOpacity={0.85}
-            >
-              {isPublishing ? (
-                <ActivityIndicator size="small" color={Colors.champagne} />
-              ) : (
-                <>
-                  <Text style={styles.publishCtaText}>Publish &amp; Pay</Text>
-                  <ArrowRight size={16} color={Colors.champagne} style={{ marginLeft: 6 }} />
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={inCart ? 'View in Cart' : 'Save to Cart'}
+                  style={[styles.cartChipBtn, inCart && styles.cartChipBtnActive]}
+                  onPress={() => handleSaveAndContinue(false)}
+                  disabled={isPublishing}
+                  activeOpacity={0.8}
+                >
+                  {inCart ? (
+                    <Check size={16} color={Colors.champagneGold} />
+                  ) : (
+                    <ShoppingBag size={16} color={Colors.deepBurgundy} />
+                  )}
+                  <Text style={[styles.cartChipText, inCart && styles.cartChipTextActive]}>
+                    {inCart ? 'In Cart' : 'Cart'}
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.publishCtaBtn}
+                  onPress={() => handleSaveAndContinue(true)}
+                  disabled={isPublishing}
+                  activeOpacity={0.85}
+                >
+                  {isPublishing ? (
+                    <ActivityIndicator size="small" color={Colors.champagne} />
+                  ) : (
+                    <>
+                      <Text style={styles.publishCtaText}>Publish &amp; Pay</Text>
+                      <ArrowRight size={16} color={Colors.champagne} style={{ marginLeft: 6 }} />
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </>
+          )}
         </View>
       ) : (
         <>
@@ -229,9 +390,23 @@ const styles = StyleSheet.create({
   },
   websiteEditorWrapper: {
     flex: 1,
+    position: 'relative',
   },
   websiteViewportFlex: {
     flex: 1,
+  },
+  studioLoadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: Colors.background,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    zIndex: 10,
+  },
+  studioLoadingText: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontStyle: 'italic',
   },
   expressBottomBar: {
     flexDirection: 'row',

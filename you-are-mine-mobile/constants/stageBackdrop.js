@@ -28,11 +28,22 @@ export function resolveStageBackdropKey(templateOrId) {
 }
 
 export function getStageBackdropSource(templateOrId) {
+  if (
+    templateOrId &&
+    typeof templateOrId === 'object' &&
+    typeof templateOrId.stageBackdropUrl === 'string' &&
+    (templateOrId.stageBackdropUrl.startsWith('https://') || templateOrId.stageBackdropUrl.startsWith('http://'))
+  ) {
+    return { uri: templateOrId.stageBackdropUrl };
+  }
   const key = resolveStageBackdropKey(templateOrId);
   return STAGE_BACKDROPS[key] || STAGE_BACKDROPS['template-01'];
 }
 
 export function resolveWebsiteTemplateRoute(templateOrId) {
+  if (templateOrId && typeof templateOrId === 'object' && typeof templateOrId.liveDemoUrl === 'string' && templateOrId.liveDemoUrl.trim()) {
+    return templateOrId.liveDemoUrl.trim();
+  }
   const key = resolveStageBackdropKey(templateOrId);
   return `/${key}`;
 }

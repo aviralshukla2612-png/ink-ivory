@@ -8,7 +8,29 @@ import { Config } from '../../constants/config';
 import { useFavoritesStore } from '../../store/favorites.store';
 import { useCartStore } from '../../store/cart.store';
 
+const CANONICAL_STATIC_IMAGE_PATHS = new Set([
+  '/images/templates/royal-navy-wedding-card.jpg',
+  '/images/templates/royal-navy-wedding-card.webp',
+  '/images/templates/arjun-sia-heritage-card.jpg',
+  '/images/templates/thirumanam-temple-card.jpg',
+  '/images/templates/udaipur-palace-wedding-card.webp',
+  '/images/templates/traditional-south-indian/hero.jpg',
+  '/images/birthday/birthday-preview-card.jpg',
+  '/images/valentine/valentine-preview-card.jpg',
+  '/images/date-planner/sunset-date.jpg',
+]);
+
 export function getTemplateShowcaseImage(template) {
+  const rawPreviewPath = String(template?.previewImage || '').trim();
+  const hasRemotePreview =
+    typeof template?.previewImageUrl === 'string' &&
+    (template.previewImageUrl.startsWith('https://') || template.previewImageUrl.startsWith('http://'));
+
+  // Always prefer server-hosted artwork when a template uses a new/custom image path (enables instant VPS updates)
+  if (hasRemotePreview && rawPreviewPath && !CANONICAL_STATIC_IMAGE_PATHS.has(rawPreviewPath)) {
+    return { uri: template.previewImageUrl };
+  }
+
   const id = String(template?.id || '').toLowerCase();
   if (id.includes('navy')) return require('../../assets/showcase/navy-wedding.jpg');
   if (id.includes('anniversary') || id.includes('arjun') || id.includes('lake')) return require('../../assets/showcase/arjun-sia.jpg');
@@ -17,7 +39,7 @@ export function getTemplateShowcaseImage(template) {
   if (id.includes('birthday')) return require('../../assets/showcase/birthday.jpg');
   if (id.includes('valentine') || id.includes('date-planner')) return require('../../assets/showcase/valentine.jpg');
 
-  if (template?.previewImageUrl && typeof template.previewImageUrl === 'string' && template.previewImageUrl.startsWith('http')) {
+  if (hasRemotePreview) {
     return { uri: template.previewImageUrl };
   }
   return require('../../assets/showcase/navy-wedding.jpg');

@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Colors } from '../../constants/colors';
 import { Header } from '../../components/common/Header';
 import { SearchBar } from '../../components/templates/SearchBar';
-import { CategoryChip } from '../../components/templates/CategoryChip';
+import { CategoryChip, OCCASION_CATEGORIES } from '../../components/templates/CategoryChip';
 import { TemplateCard } from '../../components/templates/TemplateCard';
 import { Button } from '../../components/common/Button';
 import { TemplatesService } from '../../services/templates.service';
@@ -40,6 +40,19 @@ export default function ExploreScreen() {
     queryKey: ['templates'],
     queryFn: TemplatesService.getTemplates,
   });
+
+  const dynamicCategories = useMemo(() => {
+    const seen = new Set(OCCASION_CATEGORIES.map((c) => c.toLowerCase()));
+    const list = [...OCCASION_CATEGORIES];
+    for (const tpl of templates) {
+      const occ = String(tpl?.occasion || '').replace(/\\/g, '').trim();
+      if (occ && !seen.has(occ.toLowerCase())) {
+        seen.add(occ.toLowerCase());
+        list.push(occ);
+      }
+    }
+    return list;
+  }, [templates]);
 
   // Client-side search and category filtering over real backend catalog
   const filteredTemplates = useMemo(() => {
@@ -82,6 +95,7 @@ export default function ExploreScreen() {
 
       {/* Screen 4: Category Pills */}
       <CategoryChip
+        categories={dynamicCategories}
         selectedCategory={selectedCategory}
         onSelectCategory={setSelectedCategory}
       />
