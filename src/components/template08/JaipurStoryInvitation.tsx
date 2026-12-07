@@ -562,7 +562,9 @@ export default function JaipurStoryInvitation({
           el.style.display = 'block';
           el.style.opacity = String(sc.f ? ease(clamp(lt / sc.f)) : 1);
 
-          const [, fx, fy, z] = camAt(sc.cam, lt);
+          const [, fx, fy, rawZ] = camAt(sc.cam, lt);
+          const isWide = W / Math.max(1, H) > 1.15;
+          const z = isWide && sc.id === 'coup' ? Math.max(1.0, rawZ + 0.44) : rawZ;
           const Wl = ((H * IW) / IH) * z;
           const Hl = H * z;
           let left = W / 2 - fx * Wl;
@@ -1256,7 +1258,15 @@ export default function JaipurStoryInvitation({
             <div className="jp-gate-card">
               <EmblemSvg />
               <p className="jp-gate-eyebrow">{customState.eyebrow || 'SHREE GANESHAYA NAMAH'}</p>
-              <h1 className="jp-gate-names">{customState.names || 'Shreya & Jay'}</h1>
+              <div className="jp-gate-couple">
+                <h1 className="jp-gate-name">{customState.firstName || 'Kunwari Shreya Kanwar'}</h1>
+                {customState.secondName && (
+                  <>
+                    <span className="jp-gate-amp">{customState.joiner || '&'}</span>
+                    <h1 className="jp-gate-name">{customState.secondName}</h1>
+                  </>
+                )}
+              </div>
               <p className="jp-gate-sub">Royal Wedding Invitation</p>
               <span className="jp-gate-btn">▶ Open Royal Invitation</span>
             </div>
@@ -1430,13 +1440,13 @@ const JAIPUR_STORY_CSS = `
 }
 
 .jp-stage--laptop {
-  aspect-ratio: 9 / 16;
-  height: min(94dvh, 930px);
-  max-width: min(92vw, 540px);
-  border-radius: 22px;
+  width: min(96vw, calc(94dvh * 1376 / 768));
+  height: min(94dvh, calc(96vw * 768 / 1376));
+  aspect-ratio: 1376 / 768;
+  border-radius: 18px;
   box-shadow:
     0 28px 80px rgba(0, 0, 0, 0.68),
-    0 0 0 1.5px rgba(236, 194, 112, 0.42);
+    0 0 0 1.5px rgba(236, 194, 112, 0.45);
 }
 
 .jp-scene {
@@ -1757,14 +1767,14 @@ const JAIPUR_STORY_CSS = `
   position: absolute;
   left: 50%;
   top: 6.2%;
-  padding: 1.6cqw 8cqw;
-  border-radius: 5cqw;
+  padding: min(1.6cqw, 1.1cqh) min(8cqw, 5.2cqh);
+  border-radius: 999px;
   background: linear-gradient(#fff6e4, #f6e3be);
-  border: 0.5cqw solid #e5c78d;
+  border: 2px solid #e5c78d;
   font-family: 'Kaushan Script', 'Great Vibes Local', 'Great Vibes', Georgia, serif;
-  font-size: 8.2cqw;
+  font-size: min(8.2cqw, 5.4cqh);
   color: #8c1130;
-  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.25);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
   white-space: nowrap;
   opacity: 0;
   transform: translateX(-50%) translateY(14px);
@@ -1784,46 +1794,69 @@ const JAIPUR_STORY_CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: radial-gradient(circle at 50% 45%, rgba(44, 14, 20, 0.38) 0%, rgba(20, 7, 10, 0.72) 100%);
-  backdrop-filter: blur(2px);
+  padding: 20px;
+  background: radial-gradient(circle at 50% 45%, rgba(44, 14, 20, 0.28) 0%, rgba(20, 7, 10, 0.56) 100%);
 }
 
 .jp-gate-card {
-  width: min(86%, 340px);
-  padding: 26px 22px;
+  width: min(88%, 350px);
+  padding: 24px 22px;
   border-radius: 22px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(255, 248, 232, 0.95) 0%, rgba(247, 232, 202, 0.94) 100%);
-  border: 1.5px solid rgba(212, 165, 76, 0.85);
-  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(140, 17, 48, 0.14);
+  background: linear-gradient(180deg, rgba(255, 248, 232, 0.94) 0%, rgba(247, 232, 202, 0.93) 100%);
+  border: 1.5px solid rgba(212, 165, 76, 0.88);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.5), inset 0 0 0 4px rgba(140, 17, 48, 0.14);
+  backdrop-filter: blur(8px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.jp-stage--laptop .jp-gate-card {
+  width: min(56%, 500px);
+  padding: clamp(20px, 3.6cqh, 30px) clamp(28px, 3.6cqw, 44px);
+  gap: 6px;
 }
 
 .jp-gate-eyebrow {
-  font-size: 10px;
+  font-size: clamp(9.5px, 1.5cqh, 11.5px);
   font-weight: 700;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: #9a6620;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
-.jp-gate-names {
+.jp-gate-couple {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  margin: 4px 0;
+}
+
+.jp-gate-name {
+  margin: 0;
   font-family: 'Great Vibes Local', 'Great Vibes', 'Kaushan Script', Georgia, serif;
-  font-size: 34px;
+  font-size: clamp(25px, min(7.2cqw, 5.2cqh), 38px);
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.12;
   color: #8c1130;
+}
+
+.jp-gate-amp {
+  font-family: 'Cormorant Garamond', 'Cormorant Local', Georgia, serif;
+  font-style: italic;
+  font-size: clamp(16px, min(4.2cqw, 2.8cqh), 22px);
+  line-height: 1;
+  color: #b47a2c;
 }
 
 .jp-gate-sub {
   font-family: 'Cormorant Garamond', 'Cormorant Local', Georgia, serif;
   font-style: italic;
-  font-size: 15px;
+  font-size: clamp(14px, 2.1cqh, 17px);
   color: #6b4c3b;
   margin-bottom: 8px;
 }
@@ -1832,7 +1865,7 @@ const JAIPUR_STORY_CSS = `
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 11px 22px;
+  padding: 11px 26px;
   border-radius: 999px;
   background: linear-gradient(135deg, #9b183a 0%, #6f1029 100%);
   color: #fff6e0;
