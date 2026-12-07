@@ -259,6 +259,16 @@ const SCOPED_CSS = `
   user-select: none;
 }
 
+.ym6-root.ym6-laptop-mode::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: url('/lakeside-palace-assets/webp/bg/terrace-bg.webp') center / cover no-repeat;
+  filter: blur(22px) brightness(0.32) saturate(0.95);
+  pointer-events: none;
+  z-index: 0;
+}
+
 :where(.ym6-root) button {
   font: inherit;
   color: inherit;
@@ -268,19 +278,87 @@ const SCOPED_CSS = `
 }
 
 .ym6-phone {
+  --u: 1cqw;
   position: relative;
+  z-index: 1;
   height: min(100dvh, calc(100vw * 1.822));
   aspect-ratio: 506 / 922;
   container-type: size;
   overflow: hidden;
   background: #f3e6c9;
   border-radius: 26px;
-  box-shadow: 0 0 0 3px #2a2522, 0 20px 60px #000;
+  box-shadow: 0 0 0 3px rgba(201, 162, 75, 0.35), 0 24px 70px rgba(0, 0, 0, 0.72);
   user-select: none;
   touch-action: pan-y;
 }
 
+.ym6-root.ym6-laptop-mode .ym6-phone {
+  --u: min(1cqw, 0.72cqh);
+  height: min(96dvh, 920px);
+  width: min(90vw, clamp(540px, 88dvh, 720px));
+  aspect-ratio: auto;
+  border-radius: 22px;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-bg {
+  object-position: center 72%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-gar {
+  height: auto;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-gar img {
+  height: auto;
+  object-fit: contain;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-cv-sh {
+  top: 21.5%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-cv-n {
+  top: 26%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-arch {
+  left: 11%;
+  right: 11%;
+  top: 10%;
+  height: 50%;
+  padding: calc(14 * var(--u)) 8% 3%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-arch.tall {
+  height: 63%;
+  padding: calc(13 * var(--u)) 8% 4%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-cor {
+  width: 42%;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-ppl {
+  left: 3%;
+  width: 64%;
+  height: 36cqh;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-ppl.ctr {
+  left: 0;
+  width: 100%;
+  height: 46cqh;
+}
+
+.ym6-root.ym6-laptop-mode .ym6-easel {
+  right: 2.5%;
+  bottom: 3.5%;
+  width: 25%;
+  height: 24%;
+}
+
 .ym6-root.ym6-phone-mode .ym6-phone {
+  --u: 1cqw;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
@@ -288,10 +366,11 @@ const SCOPED_CSS = `
   box-shadow: none;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 680px) {
   .ym6-root .ym6-phone {
-    width: 100vw;
-    height: 100dvh;
+    --u: 1cqw;
+    width: 100vw !important;
+    height: 100dvh !important;
     aspect-ratio: auto;
     border-radius: 0;
     box-shadow: none;
@@ -456,88 +535,88 @@ const SCOPED_CSS = `
   pointer-events: none;
 }
 
-/* Exact Flipbook Typography */
+/* Exact Flipbook Typography (scales cleanly via --u on both phone and larger laptop card) */
 .ym6-t {
-  font: 600 5.6cqw/1.15 'Cinzel', Georgia, serif;
+  font: 600 calc(5.6 * var(--u))/1.15 'Cinzel', Georgia, serif;
   color: var(--mar);
   letter-spacing: 0.05em;
-  margin-bottom: 1.6cqw;
+  margin-bottom: calc(1.6 * var(--u));
   text-transform: uppercase;
 }
 
 .ym6-d {
-  font: 600 4.2cqw/1.28 'Cormorant Garamond', Georgia, serif;
+  font: 600 calc(4.2 * var(--u))/1.28 'Cormorant Garamond', Georgia, serif;
   color: var(--ink);
-  margin-bottom: 1.6cqw;
+  margin-bottom: calc(1.6 * var(--u));
 }
 
 .ym6-s {
-  font: 600 2.3cqw/1 'Cinzel', Georgia, serif;
+  font: 600 calc(2.3 * var(--u))/1 'Cinzel', Georgia, serif;
   letter-spacing: 0.24em;
   color: #a07a2c;
-  margin-top: 2cqw;
-  margin-bottom: 0.8cqw;
+  margin-top: calc(2 * var(--u));
+  margin-bottom: calc(0.8 * var(--u));
   text-transform: uppercase;
 }
 
 .ym6-m {
-  font: 600 4.2cqw/1.2 'Cormorant Garamond', Georgia, serif;
+  font: 600 calc(4.2 * var(--u))/1.2 'Cormorant Garamond', Georgia, serif;
   color: var(--ink);
 }
 
 .ym6-v {
-  font: 600 4.5cqw/1.25 'Cormorant Garamond', Georgia, serif;
+  font: 600 calc(4.5 * var(--u))/1.25 'Cormorant Garamond', Georgia, serif;
   color: var(--ink);
-  margin-top: 1.8cqw;
+  margin-top: calc(1.8 * var(--u));
 }
 
 .ym6-a {
-  font: italic 500 3.4cqw/1.25 'Cormorant Garamond', Georgia, serif;
+  font: italic 500 calc(3.4 * var(--u))/1.25 'Cormorant Garamond', Georgia, serif;
   color: var(--ink);
-  margin-bottom: 1.6cqw;
+  margin-bottom: calc(1.6 * var(--u));
 }
 
 .ym6-n {
-  font: italic 400 9.6cqw/1.02 'Pinyon Script', 'Great Vibes', Georgia, serif;
+  font: italic 400 calc(9.6 * var(--u))/1.02 'Pinyon Script', 'Great Vibes', Georgia, serif;
   color: var(--mar);
 }
 
 .ym6-n2 {
-  font: italic 400 8.5cqw/1.06 'Pinyon Script', 'Great Vibes', Georgia, serif;
+  font: italic 400 calc(8.5 * var(--u))/1.06 'Pinyon Script', 'Great Vibes', Georgia, serif;
   color: var(--mar);
-  margin-bottom: 2cqw;
+  margin-bottom: calc(2 * var(--u));
 }
 
 .ym6-n3 {
-  font: italic 400 7.8cqw/1.1 'Pinyon Script', 'Great Vibes', Georgia, serif;
+  font: italic 400 calc(7.8 * var(--u))/1.1 'Pinyon Script', 'Great Vibes', Georgia, serif;
   color: var(--mar);
-  margin-top: 1.8cqw;
+  margin-top: calc(1.8 * var(--u));
 }
 
 .ym6-x {
-  font: italic 500 3.3cqw/1.32 'Cormorant Garamond', Georgia, serif;
+  font: italic 500 calc(3.3 * var(--u))/1.32 'Cormorant Garamond', Georgia, serif;
   color: var(--ink);
-  margin: 0.7cqw 0;
+  margin: calc(0.7 * var(--u)) 0;
 }
 
 .ym6-g {
-  font: 600 3.2cqw/1.25 'Cinzel', Georgia, serif;
+  font: 600 calc(3.2 * var(--u))/1.25 'Cinzel', Georgia, serif;
   color: var(--mar);
   letter-spacing: 0.1em;
-  margin-bottom: 1.2cqw;
+  margin-bottom: calc(1.2 * var(--u));
 }
 
 .ym6-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font: 600 2.3cqw/1 'Cinzel', Georgia, serif;
+  font: 600 calc(2.3 * var(--u))/1 'Cinzel', Georgia, serif;
   letter-spacing: 0.1em;
   color: #fff;
   background: linear-gradient(#d9b86a, #a57d34);
-  padding: 1.6cqw 4.2cqw;
-  border-radius: 2cqw;
-  margin-top: 1.4cqw;
+  padding: calc(1.6 * var(--u)) calc(4.2 * var(--u));
+  border-radius: calc(2 * var(--u));
+  margin-top: calc(1.4 * var(--u));
   box-shadow: 0 0.8cqw 1.6cqw rgba(0, 0, 0, 0.25);
   transition: transform 0.18s ease, filter 0.18s ease;
 }
@@ -572,7 +651,7 @@ const SCOPED_CSS = `
   right: 0;
   top: 19%;
   text-align: center;
-  font: 500 3cqw/1.2 'Cinzel', Georgia, serif;
+  font: 500 calc(3 * var(--u))/1.2 'Cinzel', Georgia, serif;
   letter-spacing: 0.2em;
   color: var(--mar);
   z-index: 5;
@@ -584,7 +663,7 @@ const SCOPED_CSS = `
   right: 4%;
   top: 23.5%;
   text-align: center;
-  font: italic 400 12.6cqw/1.05 'Pinyon Script', 'Great Vibes', Georgia, serif;
+  font: italic 400 calc(12.6 * var(--u))/1.05 'Pinyon Script', 'Great Vibes', Georgia, serif;
   color: var(--mar);
   z-index: 5;
   text-shadow: 0 1px 10px rgba(255, 251, 232, 0.85);
@@ -598,8 +677,8 @@ const SCOPED_CSS = `
   position: absolute;
   left: 50%;
   top: 56%;
-  width: 28cqw;
-  height: 28cqw;
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
   transform: translate(-50%, -50%);
   z-index: 6;
   padding: 0;
@@ -627,7 +706,7 @@ const SCOPED_CSS = `
   right: 0;
   top: 68.5%;
   text-align: center;
-  font: 500 2.6cqw/1.2 'Cinzel', Georgia, serif;
+  font: 500 calc(2.6 * var(--u))/1.2 'Cinzel', Georgia, serif;
   letter-spacing: 0.25em;
   color: var(--mar);
   z-index: 5;
@@ -640,7 +719,7 @@ const SCOPED_CSS = `
   right: 0;
   bottom: 5%;
   text-align: center;
-  font: italic 600 4.2cqw/1.2 'Cormorant Garamond', Georgia, serif;
+  font: italic 600 calc(4.2 * var(--u))/1.2 'Cormorant Garamond', Georgia, serif;
   color: var(--mar);
   z-index: 5;
 }
@@ -758,7 +837,7 @@ const SCOPED_CSS = `
 }
 
 .ym6-cp {
-  font: 700 1.92cqw/1.22 'Kalam', 'Cormorant Garamond', Georgia, serif;
+  font: 700 calc(1.92 * var(--u))/1.22 'Kalam', 'Cormorant Garamond', Georgia, serif;
   color: var(--mar);
   display: block;
 }
@@ -776,14 +855,14 @@ const SCOPED_CSS = `
 /* Navigation Controls */
 .ym6-arrow {
   position: absolute;
-  top: 3.5cqw;
-  width: 9cqw;
-  height: 9cqw;
+  top: calc(3.2 * var(--u));
+  width: calc(8.6 * var(--u));
+  height: calc(8.6 * var(--u));
   border-radius: 50%;
   background: var(--mar);
   border: 1.5px solid #e9cfa0;
   color: #fff;
-  font-size: 5cqw;
+  font-size: calc(4.8 * var(--u));
   line-height: 1;
   display: grid;
   place-items: center;
@@ -793,17 +872,17 @@ const SCOPED_CSS = `
 }
 
 .ym6-arrow:active { transform: scale(0.92); }
-.ym6-arrow.prev { left: 3.5cqw; }
-.ym6-arrow.next { right: 3.5cqw; }
+.ym6-arrow.prev { left: calc(3.2 * var(--u)); }
+.ym6-arrow.next { right: calc(3.2 * var(--u)); }
 .ym6-arrow.hid { opacity: 0; pointer-events: none; }
 
 /* Music Toggle Button (matching maroon & gold ring) */
 .ym6-mus {
   position: absolute;
-  left: 3.5cqw;
-  bottom: 2.8cqw;
-  width: 7.4cqw;
-  height: 7.4cqw;
+  left: calc(3.2 * var(--u));
+  bottom: calc(2.6 * var(--u));
+  width: calc(7.2 * var(--u));
+  height: calc(7.2 * var(--u));
   border-radius: 50%;
   background: rgba(122, 42, 63, 0.86);
   border: 1.5px solid #e9cfa0;
@@ -816,13 +895,13 @@ const SCOPED_CSS = `
 
 .ym6-eq {
   display: flex;
-  gap: 0.6cqw;
+  gap: calc(0.6 * var(--u));
   align-items: flex-end;
-  height: 3.2cqw;
+  height: calc(3.1 * var(--u));
 }
 
 .ym6-eq i {
-  width: 0.9cqw;
+  width: calc(0.85 * var(--u));
   background: #fff;
   height: 34%;
   border-radius: 1px;
@@ -840,11 +919,11 @@ const SCOPED_CSS = `
 .ym6-dots {
   position: absolute;
   left: 50%;
-  bottom: 3cqw;
+  bottom: calc(2.8 * var(--u));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 1.5cqw;
+  gap: calc(1.4 * var(--u));
   z-index: 60;
   transition: opacity 0.35s ease;
 }
@@ -852,8 +931,8 @@ const SCOPED_CSS = `
 .ym6-dots.hid { opacity: 0; pointer-events: none; }
 
 .ym6-dot {
-  width: 1.5cqw;
-  height: 1.5cqw;
+  width: calc(1.5 * var(--u));
+  height: calc(1.5 * var(--u));
   border-radius: 999px;
   background: #b8a58a;
   padding: 0;
@@ -861,7 +940,7 @@ const SCOPED_CSS = `
 }
 
 .ym6-dot.act {
-  width: 5cqw;
+  width: calc(4.8 * var(--u));
   background: var(--mar);
 }
 
