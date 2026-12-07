@@ -1929,885 +1929,886 @@ export default function CustomizePage() {
               <span>{cart.length > 0 ? `Cart (${cart.length})` : 'Add to Cart'}</span>
             </button>
 
-          {/* Desktop Primary CTA: High-Contrast Publish & Pay */}
-          <button
-            onClick={() => handleSaveAndContinue('/checkout')}
-            disabled={addingToCart}
-            className="hidden sm:flex px-5 py-2 text-[13px] font-bold rounded-xl publish-cta-highlight text-white items-center gap-2 transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 shrink-0"
-          >
-            {addingToCart ? (
-              <>
-                <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                <span>Preparing Checkout...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
-                <span>Publish &amp; Pay</span>
-                <span className="px-2 py-0.5 rounded-md bg-[#F7D77E] text-[#1D1408] text-xs font-extrabold leading-none shadow-2xs">
-                  ₹{templatePrice}
-                </span>
-                <ArrowRight className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
-              </>
-            )}
-          </button>
+            {/* Desktop Primary CTA: High-Contrast Publish & Pay */}
+            <button
+              onClick={() => handleSaveAndContinue('/checkout')}
+              disabled={addingToCart}
+              className="hidden sm:flex px-5 py-2 text-[13px] font-bold rounded-xl publish-cta-highlight text-white items-center gap-2 transition-all cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-60 shrink-0"
+            >
+              {addingToCart ? (
+                <>
+                  <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  <span>Preparing Checkout...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
+                  <span>Publish &amp; Pay</span>
+                  <span className="px-2 py-0.5 rounded-md bg-[#F7D77E] text-[#1D1408] text-xs font-extrabold leading-none shadow-2xs">
+                    ₹{templatePrice}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
+                </>
+              )}
+            </button>
+          </div>
         </div>
       )}
 
-      {/* Mobile View Toggle Bar: Live Preview vs Customize Form */}
-      <div className="md:hidden flex items-center justify-between px-3 py-2 bg-[#FAF7F2] border-b border-[#DFCEAF] gap-2 shrink-0">
-        <div className="flex items-center gap-1.5 bg-[#EFE7D5]/80 p-1 rounded-xl flex-1 shadow-inner">
-          <button
-            type="button"
-            onClick={() => setMobileView('preview')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'preview'
-              ? 'bg-[#8F6E3B] text-white shadow-xs'
-              : 'text-[#6B533E] hover:text-[#2C2114]'
-              }`}
-          >
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>📱 Live Preview</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileView('edit')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'edit'
-              ? 'bg-[#8F6E3B] text-white shadow-xs'
-              : 'text-[#6B533E] hover:text-[#2C2114]'
-              }`}
-          >
-            <Sliders className="w-3.5 h-3.5" />
-            <span>✍️ Edit Form</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Studio Work Area */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 h-full overflow-hidden">
-        {/* LEFT / CENTER: Interactive Live Mockup Viewport (Col 7) */}
-        <div
-          className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${mobileView === 'preview' ? 'flex' : 'hidden md:flex'
-            }`}
-          style={{ backgroundColor: studioStageTheme.baseColor }}
-        >
-          {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
-          <StageBackdropLayer theme={studioStageTheme} variant="studio" />
-
-          {/* Header Status Badge */}
-          <div
-            className="relative z-10 flex items-center gap-2 px-4 py-1.5 rounded-full border mb-3 text-xs font-semibold backdrop-blur-md"
-            style={studioStageTheme.studioBadgeStyle}
-          >
-            <Smartphone className="w-3.5 h-3.5" style={{ color: studioStageTheme.studioBadgeIconColor }} />
-            <span>
-              📱 Live Mobile Invitation • {templateKey.toUpperCase()} Real-Time Preview
-            </span>
+          {/* Mobile View Toggle Bar: Live Preview vs Customize Form */}
+          <div className="md:hidden flex items-center justify-between px-3 py-2 bg-[#FAF7F2] border-b border-[#DFCEAF] gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 bg-[#EFE7D5]/80 p-1 rounded-xl flex-1 shadow-inner">
+              <button
+                type="button"
+                onClick={() => setMobileView('preview')}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'preview'
+                  ? 'bg-[#8F6E3B] text-white shadow-xs'
+                  : 'text-[#6B533E] hover:text-[#2C2114]'
+                  }`}
+              >
+                <Smartphone className="w-3.5 h-3.5" />
+                <span>📱 Live Preview</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileView('edit')}
+                className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'edit'
+                  ? 'bg-[#8F6E3B] text-white shadow-xs'
+                  : 'text-[#6B533E] hover:text-[#2C2114]'
+                  }`}
+              >
+                <Sliders className="w-3.5 h-3.5" />
+                <span>✍️ Edit Form</span>
+              </button>
+            </div>
           </div>
 
-          {/* SMARTPHONE MOCKUP */}
-          <div className="relative z-10 flex flex-col items-center my-auto w-full">
+          {/* Main Studio Work Area */}
+          <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 h-full overflow-hidden">
+            {/* LEFT / CENTER: Interactive Live Mockup Viewport (Col 7) */}
             <div
-              className="relative w-[320px] sm:w-[360px] h-[640px] sm:h-[680px] max-h-[70vh] rounded-[44px] border-[10px] bg-black overflow-hidden flex flex-col"
-              style={studioStageTheme.phoneFrameStyle}
-            >
-              {/* Dynamic Island */}
-              <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-24 h-4 bg-[#181F2C] rounded-full flex items-center justify-end px-3">
-                <div className="w-2 h-2 rounded-full bg-[#0E1524]" />
-              </div>
-
-              {/* Dynamic Live Invitation Iframe */}
-              <iframe
-                ref={iframeRef}
-                key={templateKey}
-                src={initialPreviewUrl}
-                onLoad={handleIframeLoad}
-                title="Live Mobile Invitation Preview"
-                className="w-full h-full border-none bg-[#091321] no-scrollbar"
-                allow="autoplay; encrypted-media"
-              />
-            </div>
-
-            {/* External Fullscreen Link */}
-            <a
-              href={fullInvitationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-3 px-4 py-1.5 rounded-full border text-xs font-manrope font-semibold flex items-center gap-1.5 transition-all backdrop-blur-md hover:brightness-105"
-              style={studioStageTheme.studioLinkStyle}
-            >
-              <span>Open Fullscreen Invitation ({fields.songTitle || 'Selected Song'})</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </div>
-
-          {/* Bottom status note */}
-          <div className="relative z-10 mt-3 text-center">
-            <p
-              className="text-[11px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1 rounded-full border backdrop-blur-md"
-              style={studioStageTheme.studioNoteStyle}
-            >
-              <Sparkles className="w-3 h-3" style={{ color: studioStageTheme.studioBadgeIconColor }} />
-              <span>Real-time instant synchronization • All edits update your live page immediately</span>
-            </p>
-          </div>
-
-          {/* Mobile shortcut to switch to edit */}
-          <div className="md:hidden w-full mt-4 pb-2">
-            <button
-              type="button"
-              onClick={() => setMobileView('edit')}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A77B35] to-[#7A5722] text-white font-serif font-bold text-xs tracking-wide shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Sliders className="w-4 h-4 text-[#FFF2D4]" />
-              <span>Customize Details &amp; Music &rarr;</span>
-            </button>
-          </div>
-        </div>
-
-        {/* RIGHT PANEL: Customization Controls (Col 5) */}
-        <div className={`md:col-span-6 lg:col-span-5 bg-white border-t md:border-t-0 md:border-l border-[#DFCEAF] flex-col h-full min-h-0 overflow-y-auto ${mobileView === 'edit' ? 'flex' : 'hidden md:flex'
-          }`}>
-          {/* Mobile view quick switcher to preview */}
-          <div className="md:hidden flex items-center justify-between px-4 py-2 bg-[#FAF7F0] border-b border-[#EFE7D5] text-xs shrink-0">
-            <span className="text-[11px] text-[#7A634E] font-medium">
-              Editing: {activeTab === 'text' ? 'Invitation Details' : 'Music Freedom'}
-            </span>
-            <button
-              type="button"
-              onClick={() => setMobileView('preview')}
-              className="text-[#8F6E3B] font-semibold text-xs flex items-center gap-1.5 hover:underline cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-[#DFCEAF] shadow-2xs"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-[#8F6E3B]" />
-              <span>View in Phone Preview ↗</span>
-            </button>
-          </div>
-
-          {/* Tabs Navigation */}
-          <div className="flex border-b border-[#EFE7D5] bg-[#FAF7F2] sticky top-0 z-10 shrink-0">
-            <button
-              onClick={() => setActiveTab('text')}
-              className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border-b-2 cursor-pointer ${activeTab === 'text'
-                ? 'border-[#8F6E3B] text-[#8F6E3B] bg-white'
-                : 'border-transparent text-[#6B533E] hover:text-[#2C2114]'
+              className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${mobileView === 'preview' ? 'flex' : 'hidden md:flex'
                 }`}
+              style={{ backgroundColor: studioStageTheme.baseColor }}
             >
-              <Type className="w-3.5 h-3.5" />
-              <span>Details</span>
-            </button>
+              {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
+              <StageBackdropLayer theme={studioStageTheme} variant="studio" />
 
-            <button
-              onClick={() => setActiveTab('music')}
-              className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border-b-2 cursor-pointer ${activeTab === 'music'
-                ? 'border-[#8F6E3B] text-[#8F6E3B] bg-white'
-                : 'border-transparent text-[#6B533E] hover:text-[#2C2114]'
-                }`}
-            >
-              <Music className="w-3.5 h-3.5" />
-              <span>Music Freedom</span>
-            </button>
-          </div>
-
-          {/* TAB 1: DETAILS (IVORY & GOLD ACCORDION STUDIO) */}
-          {activeTab === 'text' && (
-            <div className="p-4 sm:p-5 space-y-4 pb-8 md:pb-36 bg-[#FAF7F2]/40">
-              <div className="text-xs text-[#7A634E] pb-2.5 border-b border-[#EFE7D5] flex flex-wrap items-center justify-between gap-2">
+              {/* Header Status Badge */}
+              <div
+                className="relative z-10 flex items-center gap-2 px-4 py-1.5 rounded-full border mb-3 text-xs font-semibold backdrop-blur-md"
+                style={studioStageTheme.studioBadgeStyle}
+              >
+                <Smartphone className="w-3.5 h-3.5" style={{ color: studioStageTheme.studioBadgeIconColor }} />
                 <span>
-                  Open any step to customize. Editing a ceremony or section automatically opens it on the left preview.
+                  📱 Live Mobile Invitation • {templateKey.toUpperCase()} Real-Time Preview
                 </span>
-                {photoConfig.totalSlots > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOpenStep('photos');
-                      focusPreviewSection(photoConfig.hasHeroPhoto ? 'photo' : templateKey === 'valentine' ? 'story' : 'event');
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] border border-[#DFCDB0] text-[#8F6E3B] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
-                  >
-                    <Camera className="w-3 h-3" />
-                    <span>{photoConfig.hasHeroPhoto ? 'Main Photo' : 'Your Photos'}</span>
-                  </button>
-                )}
               </div>
 
-              <StudioDetailsSteps
-                templateKey={templateKey}
-                fields={fields}
-                defaultEvents={baseTemplate.defaultFields.events}
-                photoConfig={photoConfig}
-                openStep={openStep}
-                setOpenStep={setOpenStep}
-                handleFieldChange={handleFieldChange}
-                updateNamesAndJoiner={updateNamesAndJoiner}
-                handleEventChange={handleEventChange}
-                handleAddEvent={handleAddEvent}
-                handleRemoveEvent={handleRemoveEvent}
-                handleStoryChange={handleStoryChange}
-                handleMemoryChange={handleMemoryChange}
-                handleGenericImageUpload={handleGenericImageUpload}
-                genericUploadProgress={genericUploadProgress}
-                renderItemPhotoUploader={renderItemPhotoUploader}
-                focusPreviewSection={focusPreviewSection}
-                photoInputRef={photoInputRef}
-                handlePhotoUpload={handlePhotoUpload}
-                activeHighlightSlot={activeHighlightSlot}
-                isUploadingPhoto={isUploadingPhoto}
-                photoUploadSuccess={photoUploadSuccess}
-                photoUploadError={photoUploadError}
-                customPhotoUrlInput={customPhotoUrlInput}
-                setCustomPhotoUrlInput={setCustomPhotoUrlInput}
-                handleApplyCustomPhotoUrl={handleApplyCustomPhotoUrl}
-                getEffectivePhoto={getEffectivePhoto}
-                isPlayingAudio={isPlayingAudio}
-                toggleAudioPreview={toggleAudioPreview}
-                formatSeconds={formatSeconds}
-                onOpenMusicTab={() => setActiveTab('music')}
-              />
-              {renderSaveChangesBar(
-                photoConfig.totalSlots > 0
-                  ? '✦ Saves all custom dates, names, venues & photos'
-                  : '✦ Saves all custom dates, names, venues & functions'
-              )}
-            </div>
-          )}
+              {/* SMARTPHONE MOCKUP */}
+              <div className="relative z-10 flex flex-col items-center my-auto w-full">
+                <div
+                  className="relative w-[320px] sm:w-[360px] h-[640px] sm:h-[680px] max-h-[70vh] rounded-[44px] border-[10px] bg-black overflow-hidden flex flex-col"
+                  style={studioStageTheme.phoneFrameStyle}
+                >
+                  {/* Dynamic Island */}
+                  <div className="absolute top-2.5 left-1/2 -translate-x-1/2 z-30 w-24 h-4 bg-[#181F2C] rounded-full flex items-center justify-end px-3">
+                    <div className="w-2 h-2 rounded-full bg-[#0E1524]" />
+                  </div>
 
-          {/* TAB 2: MUSIC FREEDOM ("USE WHATEVER SONG WE WANT") */}
-          {activeTab === 'music' && (
-            <div className="p-4 sm:p-6 space-y-6 pb-8 md:pb-36">
-              {/* Introduction Note */}
-              <div className="p-4 rounded-xl bg-[#FAF7F0] border border-[#E8DFC8] space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-[#8F6E3B] uppercase tracking-wider">
-                  <Music className="w-4 h-4" />
-                  <span>Music Freedom Studio</span>
+                  {/* Dynamic Live Invitation Iframe */}
+                  <iframe
+                    ref={iframeRef}
+                    key={templateKey}
+                    src={initialPreviewUrl}
+                    onLoad={handleIframeLoad}
+                    title="Live Mobile Invitation Preview"
+                    className="w-full h-full border-none bg-[#091321] no-scrollbar"
+                    allow="autoplay; encrypted-media"
+                  />
                 </div>
-                <p className="text-xs text-[#5C4523] leading-relaxed">
-                  Choose from our curated iconic soundtracks, <strong>upload your own song</strong> from your device, or paste any audio URL. Crop the start time just like an Instagram Story!
+
+                {/* External Fullscreen Link */}
+                <a
+                  href={fullInvitationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 px-4 py-1.5 rounded-full border text-xs font-manrope font-semibold flex items-center gap-1.5 transition-all backdrop-blur-md hover:brightness-105"
+                  style={studioStageTheme.studioLinkStyle}
+                >
+                  <span>Open Fullscreen Invitation ({fields.songTitle || 'Selected Song'})</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+
+              {/* Bottom status note */}
+              <div className="relative z-10 mt-3 text-center">
+                <p
+                  className="text-[11px] inline-flex items-center justify-center gap-1.5 px-3.5 py-1 rounded-full border backdrop-blur-md"
+                  style={studioStageTheme.studioNoteStyle}
+                >
+                  <Sparkles className="w-3 h-3" style={{ color: studioStageTheme.studioBadgeIconColor }} />
+                  <span>Real-time instant synchronization • All edits update your live page immediately</span>
                 </p>
               </div>
 
-              {/* Real-time Status / Alert Banners */}
-              {isUploadingAudio && (
-                <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2.5 text-xs font-semibold animate-pulse">
-                  <Loader2 className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
-                  <span>Uploading your audio to You Are Mine cloud...</span>
-                </div>
-              )}
-
-              {audioUploadMessage && (
-                <div className="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-900 flex items-center gap-2.5 text-xs font-semibold animate-fade-in">
-                  <Check className="w-4 h-4 text-green-600 shrink-0" />
-                  <span>{audioUploadMessage}</span>
-                </div>
-              )}
-
-              {audioUploadError && (
-                <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-center gap-2.5 text-xs font-semibold animate-fade-in">
-                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
-                  <span>{audioUploadError}</span>
-                </div>
-              )}
-
-              {/* SECTION A: Upload Custom Song */}
-              <div className="space-y-3">
-                <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
-                  📁 Option 1: Upload Your Own Song (MP3 / Audio)
-                </label>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="audio/*,.mp3,.wav,.aac,.m4a,.ogg"
-                  onChange={handleAudioUpload}
-                  disabled={isUploadingAudio}
-                  className="hidden"
-                />
+              {/* Mobile shortcut to switch to edit */}
+              <div className="md:hidden w-full mt-4 pb-2">
                 <button
                   type="button"
-                  disabled={isUploadingAudio}
-                  onClick={() => fileInputRef.current?.click()}
-                  className={`w-full p-4 rounded-xl border-2 border-dashed border-[#A77B35] bg-[#FFFDF9] hover:bg-[#FAF5EA] text-[#5C4523] flex flex-col items-center justify-center gap-2 transition-all cursor-pointer group ${isUploadingAudio ? 'opacity-60 cursor-not-allowed' : ''
-                    }`}
+                  onClick={() => setMobileView('edit')}
+                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A77B35] to-[#7A5722] text-white font-serif font-bold text-xs tracking-wide shadow-lg flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {isUploadingAudio ? (
-                    <Loader2 className="w-6 h-6 text-[#A77B35] animate-spin" />
-                  ) : (
-                    <Upload className="w-6 h-6 text-[#A77B35] group-hover:scale-110 transition-transform" />
-                  )}
-                  <span className="text-xs font-bold text-[#2C2114]">
-                    {isUploadingAudio ? 'Uploading Song...' : 'Choose Song From Your Device'}
-                  </span>
-                  <span className="text-[11px] text-[#7A634E]">
-                    Supports MP3, WAV, AAC, M4A &bull; Plays instantly
-                  </span>
+                  <Sliders className="w-4 h-4 text-[#FFF2D4]" />
+                  <span>Customize Details &amp; Music &rarr;</span>
+                </button>
+              </div>
+            </div>
+
+            {/* RIGHT PANEL: Customization Controls (Col 5) */}
+            <div className={`md:col-span-6 lg:col-span-5 bg-white border-t md:border-t-0 md:border-l border-[#DFCEAF] flex-col h-full min-h-0 overflow-y-auto ${mobileView === 'edit' ? 'flex' : 'hidden md:flex'
+              }`}>
+              {/* Mobile view quick switcher to preview */}
+              <div className="md:hidden flex items-center justify-between px-4 py-2 bg-[#FAF7F0] border-b border-[#EFE7D5] text-xs shrink-0">
+                <span className="text-[11px] text-[#7A634E] font-medium">
+                  Editing: {activeTab === 'text' ? 'Invitation Details' : 'Music Freedom'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileView('preview')}
+                  className="text-[#8F6E3B] font-semibold text-xs flex items-center gap-1.5 hover:underline cursor-pointer bg-white px-2.5 py-1 rounded-lg border border-[#DFCEAF] shadow-2xs"
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-[#8F6E3B]" />
+                  <span>View in Phone Preview ↗</span>
                 </button>
               </div>
 
-              {/* SECTION B: Custom Web Audio URL */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
-                  🔗 Option 2: Paste Any Direct Audio Link
-                </label>
-                <form onSubmit={handleCustomUrlSubmit} className="flex gap-2">
-                  <input
-                    type="url"
-                    value={customUrlInput}
-                    onChange={(e) => setCustomUrlInput(e.target.value)}
-                    placeholder="https://example.com/your-song.mp3"
-                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
-                  />
-                  <button
-                    type="submit"
-                    className="px-4 py-2 rounded-lg bg-[#8F6E3B] text-white text-xs font-semibold hover:bg-[#7D5F31] transition-colors cursor-pointer"
-                  >
-                    Apply
-                  </button>
-                </form>
+              {/* Tabs Navigation */}
+              <div className="flex border-b border-[#EFE7D5] bg-[#FAF7F2] sticky top-0 z-10 shrink-0">
+                <button
+                  onClick={() => setActiveTab('text')}
+                  className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border-b-2 cursor-pointer ${activeTab === 'text'
+                    ? 'border-[#8F6E3B] text-[#8F6E3B] bg-white'
+                    : 'border-transparent text-[#6B533E] hover:text-[#2C2114]'
+                    }`}
+                >
+                  <Type className="w-3.5 h-3.5" />
+                  <span>Details</span>
+                </button>
+
+                <button
+                  onClick={() => setActiveTab('music')}
+                  className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors border-b-2 cursor-pointer ${activeTab === 'music'
+                    ? 'border-[#8F6E3B] text-[#8F6E3B] bg-white'
+                    : 'border-transparent text-[#6B533E] hover:text-[#2C2114]'
+                    }`}
+                >
+                  <Music className="w-3.5 h-3.5" />
+                  <span>Music Freedom</span>
+                </button>
               </div>
 
-              {/* SECTION C: Curated Iconic Soundtracks */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
-                      ✨ Option 3: Iconic Soundtrack Collection ({ALL_SONGS.length} Songs)
-                    </label>
-                    <p className="text-[11px] text-[#7A634E] mt-0.5">
-                      Explore hand-curated Bollywood &amp; celebration hits with instant audio preview.
-                    </p>
+              {/* TAB 1: DETAILS (IVORY & GOLD ACCORDION STUDIO) */}
+              {activeTab === 'text' && (
+                <div className="p-4 sm:p-5 space-y-4 pb-8 md:pb-36 bg-[#FAF7F2]/40">
+                  <div className="text-xs text-[#7A634E] pb-2.5 border-b border-[#EFE7D5] flex flex-wrap items-center justify-between gap-2">
+                    <span>
+                      Open any step to customize. Editing a ceremony or section automatically opens it on the left preview.
+                    </span>
+                    {photoConfig.totalSlots > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenStep('photos');
+                          focusPreviewSection(photoConfig.hasHeroPhoto ? 'photo' : templateKey === 'valentine' ? 'story' : 'event');
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] border border-[#DFCDB0] text-[#8F6E3B] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+                      >
+                        <Camera className="w-3 h-3" />
+                        <span>{photoConfig.hasHeroPhoto ? 'Main Photo' : 'Your Photos'}</span>
+                      </button>
+                    )}
                   </div>
-                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#8F6E3B]/10 text-[#8F6E3B]">
-                    {filteredSongs.length} Songs
-                  </span>
-                </div>
 
-                {/* Search Bar */}
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8F6E3B]">
-                    <Search className="w-4 h-4" />
-                  </div>
-                  <input
-                    type="text"
-                    value={songSearchQuery}
-                    onChange={(e) => handleSearchChange(e.target.value)}
-                    placeholder="Search by song name, movie, singer, or # (e.g. Alfaaz, Mangal Rang, Kesariya)..."
-                    className="w-full pl-9 pr-9 py-2.5 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-2 focus:ring-[#8F6E3B] placeholder:text-[#A08A75] text-[#2C2114] transition-all"
+                  <StudioDetailsSteps
+                    templateKey={templateKey}
+                    fields={fields}
+                    defaultEvents={baseTemplate.defaultFields.events}
+                    photoConfig={photoConfig}
+                    openStep={openStep}
+                    setOpenStep={setOpenStep}
+                    handleFieldChange={handleFieldChange}
+                    updateNamesAndJoiner={updateNamesAndJoiner}
+                    handleEventChange={handleEventChange}
+                    handleAddEvent={handleAddEvent}
+                    handleRemoveEvent={handleRemoveEvent}
+                    handleStoryChange={handleStoryChange}
+                    handleMemoryChange={handleMemoryChange}
+                    handleGenericImageUpload={handleGenericImageUpload}
+                    genericUploadProgress={genericUploadProgress}
+                    renderItemPhotoUploader={renderItemPhotoUploader}
+                    focusPreviewSection={focusPreviewSection}
+                    photoInputRef={photoInputRef}
+                    handlePhotoUpload={handlePhotoUpload}
+                    activeHighlightSlot={activeHighlightSlot}
+                    isUploadingPhoto={isUploadingPhoto}
+                    photoUploadSuccess={photoUploadSuccess}
+                    photoUploadError={photoUploadError}
+                    customPhotoUrlInput={customPhotoUrlInput}
+                    setCustomPhotoUrlInput={setCustomPhotoUrlInput}
+                    handleApplyCustomPhotoUrl={handleApplyCustomPhotoUrl}
+                    getEffectivePhoto={getEffectivePhoto}
+                    isPlayingAudio={isPlayingAudio}
+                    toggleAudioPreview={toggleAudioPreview}
+                    formatSeconds={formatSeconds}
+                    onOpenMusicTab={() => setActiveTab('music')}
                   />
-                  {songSearchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => handleSearchChange('')}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#8F6E3B] hover:text-[#5C4523] cursor-pointer"
-                      title="Clear search"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
+                  {renderSaveChangesBar(
+                    photoConfig.totalSlots > 0
+                      ? '✦ Saves all custom dates, names, venues & photos'
+                      : '✦ Saves all custom dates, names, venues & functions'
                   )}
                 </div>
+              )}
 
-                {/* Category Filter Pills */}
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  {SONG_CATEGORIES.map((cat) => {
-                    const count = SONG_COUNTS[cat];
-                    const isActive = selectedSongCategory === cat;
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => handleCategoryChange(cat)}
-                        className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${isActive
-                          ? 'bg-[#8F6E3B] text-white shadow-sm'
-                          : 'bg-[#F4EFE6] text-[#6B533E] hover:bg-[#EAE2D2]'
-                          }`}
-                      >
-                        <span>{cat}</span>
-                        <span
-                          className={`text-[9.5px] px-1.5 py-0.2 rounded-full ${isActive
-                            ? 'bg-white/20 text-white'
-                            : 'bg-black/5 text-[#8F6E3B]'
-                            }`}
-                        >
-                          {count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Active Song Banner */}
-                {fields.songTitle && (
-                  <div className="p-2.5 rounded-lg bg-[#FAF7F0] border border-[#8F6E3B]/30 flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
-                      <span className="text-[11px] text-[#5C4523] truncate">
-                        Active Soundtrack: <strong className="text-[#2C2114]">{fields.songTitle}</strong>
-                      </span>
+              {/* TAB 2: MUSIC FREEDOM ("USE WHATEVER SONG WE WANT") */}
+              {activeTab === 'music' && (
+                <div className="p-4 sm:p-6 space-y-6 pb-8 md:pb-36">
+                  {/* Introduction Note */}
+                  <div className="p-4 rounded-xl bg-[#FAF7F0] border border-[#E8DFC8] space-y-2">
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#8F6E3B] uppercase tracking-wider">
+                      <Music className="w-4 h-4" />
+                      <span>Music Freedom Studio</span>
                     </div>
-                  </div>
-                )}
-
-                {/* Paginated Songs List */}
-                {paginatedSongs.length === 0 ? (
-                  <div className="p-8 text-center bg-[#FAF7F0] rounded-xl border border-dashed border-[#DFCEAF] space-y-2">
-                    <Music className="w-8 h-8 text-[#A08A75] mx-auto opacity-60" />
-                    <p className="text-xs font-semibold text-[#5C4523]">
-                      No songs found matching &ldquo;{songSearchQuery}&rdquo;
+                    <p className="text-xs text-[#5C4523] leading-relaxed">
+                      Choose from our curated iconic soundtracks, <strong>upload your own song</strong> from your device, or paste any audio URL. Crop the start time just like an Instagram Story!
                     </p>
+                  </div>
+
+                  {/* Real-time Status / Alert Banners */}
+                  {isUploadingAudio && (
+                    <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center gap-2.5 text-xs font-semibold animate-pulse">
+                      <Loader2 className="w-4 h-4 animate-spin text-amber-600 shrink-0" />
+                      <span>Uploading your audio to You Are Mine cloud...</span>
+                    </div>
+                  )}
+
+                  {audioUploadMessage && (
+                    <div className="p-3.5 rounded-xl bg-green-50 border border-green-200 text-green-900 flex items-center gap-2.5 text-xs font-semibold animate-fade-in">
+                      <Check className="w-4 h-4 text-green-600 shrink-0" />
+                      <span>{audioUploadMessage}</span>
+                    </div>
+                  )}
+
+                  {audioUploadError && (
+                    <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-900 flex items-center gap-2.5 text-xs font-semibold animate-fade-in">
+                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+                      <span>{audioUploadError}</span>
+                    </div>
+                  )}
+
+                  {/* SECTION A: Upload Custom Song */}
+                  <div className="space-y-3">
+                    <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
+                      📁 Option 1: Upload Your Own Song (MP3 / Audio)
+                    </label>
+                    <input
+                      type="file"
+                      ref={fileInputRef}
+                      accept="audio/*,.mp3,.wav,.aac,.m4a,.ogg"
+                      onChange={handleAudioUpload}
+                      disabled={isUploadingAudio}
+                      className="hidden"
+                    />
                     <button
                       type="button"
-                      onClick={() => {
-                        setSongSearchQuery('');
-                        setSelectedSongCategory('All');
-                        setSongCurrentPage(1);
-                      }}
-                      className="text-xs text-[#8F6E3B] underline font-semibold hover:text-[#5C4523] cursor-pointer"
+                      disabled={isUploadingAudio}
+                      onClick={() => fileInputRef.current?.click()}
+                      className={`w-full p-4 rounded-xl border-2 border-dashed border-[#A77B35] bg-[#FFFDF9] hover:bg-[#FAF5EA] text-[#5C4523] flex flex-col items-center justify-center gap-2 transition-all cursor-pointer group ${isUploadingAudio ? 'opacity-60 cursor-not-allowed' : ''
+                        }`}
                     >
-                      Reset filters &amp; view all {ALL_SONGS.length} songs
+                      {isUploadingAudio ? (
+                        <Loader2 className="w-6 h-6 text-[#A77B35] animate-spin" />
+                      ) : (
+                        <Upload className="w-6 h-6 text-[#A77B35] group-hover:scale-110 transition-transform" />
+                      )}
+                      <span className="text-xs font-bold text-[#2C2114]">
+                        {isUploadingAudio ? 'Uploading Song...' : 'Choose Song From Your Device'}
+                      </span>
+                      <span className="text-[11px] text-[#7A634E]">
+                        Supports MP3, WAV, AAC, M4A &bull; Plays instantly
+                      </span>
                     </button>
                   </div>
-                ) : (
+
+                  {/* SECTION B: Custom Web Audio URL */}
                   <div className="space-y-2">
-                    {paginatedSongs.map((song) => {
-                      const isSelected =
-                        fields.audioSource === song.source ||
-                        fields.songTitle === `${song.title} (${song.movie})` ||
-                        fields.songTitle === `${song.title} — ${song.movie}` ||
-                        fields.songTitle === song.title ||
-                        (Boolean(fields.songTitle) &&
-                          fields.songTitle?.toLowerCase().includes(song.title.toLowerCase()) &&
-                          fields.songTitle?.toLowerCase().includes(song.movie.toLowerCase()));
+                    <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
+                      🔗 Option 2: Paste Any Direct Audio Link
+                    </label>
+                    <form onSubmit={handleCustomUrlSubmit} className="flex gap-2">
+                      <input
+                        type="url"
+                        value={customUrlInput}
+                        onChange={(e) => setCustomUrlInput(e.target.value)}
+                        placeholder="https://example.com/your-song.mp3"
+                        className="flex-1 px-3 py-2 text-xs rounded-lg border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
+                      />
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-lg bg-[#8F6E3B] text-white text-xs font-semibold hover:bg-[#7D5F31] transition-colors cursor-pointer"
+                      >
+                        Apply
+                      </button>
+                    </form>
+                  </div>
 
-                      const isPlayingThis = isSelected && isPlayingAudio;
+                  {/* SECTION C: Curated Iconic Soundtracks */}
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <label className="block text-xs font-bold text-[#2C2114] uppercase tracking-wider">
+                          ✨ Option 3: Iconic Soundtrack Collection ({ALL_SONGS.length} Songs)
+                        </label>
+                        <p className="text-[11px] text-[#7A634E] mt-0.5">
+                          Explore hand-curated Bollywood &amp; celebration hits with instant audio preview.
+                        </p>
+                      </div>
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#8F6E3B]/10 text-[#8F6E3B]">
+                        {filteredSongs.length} Songs
+                      </span>
+                    </div>
 
-                      return (
-                        <div
-                          key={song.id}
-                          onClick={() => handleSelectSong(song)}
-                          className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer group ${isSelected
-                            ? 'bg-[#FAF7F0] border-[#8F6E3B] ring-1.5 ring-[#8F6E3B] shadow-sm'
-                            : 'bg-white border-[#E8DFC8] hover:bg-[#FAF7F2] hover:border-[#D5C4A6]'
-                            }`}
+                    {/* Search Bar */}
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#8F6E3B]">
+                        <Search className="w-4 h-4" />
+                      </div>
+                      <input
+                        type="text"
+                        value={songSearchQuery}
+                        onChange={(e) => handleSearchChange(e.target.value)}
+                        placeholder="Search by song name, movie, singer, or # (e.g. Alfaaz, Mangal Rang, Kesariya)..."
+                        className="w-full pl-9 pr-9 py-2.5 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:ring-2 focus:ring-[#8F6E3B] placeholder:text-[#A08A75] text-[#2C2114] transition-all"
+                      />
+                      {songSearchQuery && (
+                        <button
+                          type="button"
+                          onClick={() => handleSearchChange('')}
+                          className="absolute inset-y-0 right-0 pr-3 flex items-center text-[#8F6E3B] hover:text-[#5C4523] cursor-pointer"
+                          title="Clear search"
                         >
-                          <div className="flex items-center gap-3 min-w-0 pr-2">
-                            {/* Interactive Song Number & Play/Pause Button */}
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleToggleSongPlay(song);
-                              }}
-                              className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 text-center transition-all cursor-pointer shadow-xs ${isPlayingThis
-                                ? 'bg-amber-600 text-white ring-2 ring-amber-400/50 scale-105'
-                                : isSelected
-                                  ? 'bg-[#8F6E3B] text-white'
-                                  : 'bg-[#F2ECE0] text-[#6B533E] group-hover:bg-[#E4D9C5] group-hover:text-[#4A3723]'
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Category Filter Pills */}
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {SONG_CATEGORIES.map((cat) => {
+                        const count = SONG_COUNTS[cat];
+                        const isActive = selectedSongCategory === cat;
+                        return (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => handleCategoryChange(cat)}
+                            className={`px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${isActive
+                              ? 'bg-[#8F6E3B] text-white shadow-sm'
+                              : 'bg-[#F4EFE6] text-[#6B533E] hover:bg-[#EAE2D2]'
+                              }`}
+                          >
+                            <span>{cat}</span>
+                            <span
+                              className={`text-[9.5px] px-1.5 py-0.2 rounded-full ${isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-black/5 text-[#8F6E3B]'
                                 }`}
-                              title={isPlayingThis ? 'Pause music' : 'Play audio preview'}
                             >
-                              {isPlayingThis ? (
-                                <Pause className="w-4 h-4 fill-white" />
-                              ) : (
-                                <Play className="w-4 h-4 ml-0.5 fill-current opacity-85 group-hover:opacity-100" />
-                              )}
-                              <span className="text-[8px] font-mono font-bold leading-none mt-0.5">
-                                #{song.number}
-                              </span>
-                            </button>
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
 
-                            {/* Song Metadata */}
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="block text-xs font-bold text-[#2C2114] truncate">
-                                  {song.title}
-                                </span>
-                                <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F0E8D8] text-[#7A634E] font-medium shrink-0">
-                                  {song.movie}
-                                </span>
-                                {isPlayingThis && (
-                                  <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold shrink-0 flex items-center gap-1 shadow-xs">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
-                                    <span>Playing Full Song 🔊</span>
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[10px] text-[#8C7662] truncate">
-                                  {song.artist}
-                                </span>
-                                <span className="text-[10px] text-[#C4B39B]">•</span>
-                                <span className="text-[9.5px] text-[#A08A75] italic shrink-0">
-                                  {song.tag}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
+                    {/* Active Song Banner */}
+                    {fields.songTitle && (
+                      <div className="p-2.5 rounded-lg bg-[#FAF7F0] border border-[#8F6E3B]/30 flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2 truncate">
+                          <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
+                          <span className="text-[11px] text-[#5C4523] truncate">
+                            Active Soundtrack: <strong className="text-[#2C2114]">{fields.songTitle}</strong>
+                          </span>
+                        </div>
+                      </div>
+                    )}
 
-                          {/* Action Controls & Active Status */}
-                          <div className="shrink-0 flex items-center gap-2">
-                            {isSelected ? (
-                              <div className="flex items-center gap-1.5">
+                    {/* Paginated Songs List */}
+                    {paginatedSongs.length === 0 ? (
+                      <div className="p-8 text-center bg-[#FAF7F0] rounded-xl border border-dashed border-[#DFCEAF] space-y-2">
+                        <Music className="w-8 h-8 text-[#A08A75] mx-auto opacity-60" />
+                        <p className="text-xs font-semibold text-[#5C4523]">
+                          No songs found matching &ldquo;{songSearchQuery}&rdquo;
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSongSearchQuery('');
+                            setSelectedSongCategory('All');
+                            setSongCurrentPage(1);
+                          }}
+                          className="text-xs text-[#8F6E3B] underline font-semibold hover:text-[#5C4523] cursor-pointer"
+                        >
+                          Reset filters &amp; view all {ALL_SONGS.length} songs
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="space-y-2">
+                        {paginatedSongs.map((song) => {
+                          const isSelected =
+                            fields.audioSource === song.source ||
+                            fields.songTitle === `${song.title} (${song.movie})` ||
+                            fields.songTitle === `${song.title} — ${song.movie}` ||
+                            fields.songTitle === song.title ||
+                            (Boolean(fields.songTitle) &&
+                              fields.songTitle?.toLowerCase().includes(song.title.toLowerCase()) &&
+                              fields.songTitle?.toLowerCase().includes(song.movie.toLowerCase()));
+
+                          const isPlayingThis = isSelected && isPlayingAudio;
+
+                          return (
+                            <div
+                              key={song.id}
+                              onClick={() => handleSelectSong(song)}
+                              className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-all cursor-pointer group ${isSelected
+                                ? 'bg-[#FAF7F0] border-[#8F6E3B] ring-1.5 ring-[#8F6E3B] shadow-sm'
+                                : 'bg-white border-[#E8DFC8] hover:bg-[#FAF7F2] hover:border-[#D5C4A6]'
+                                }`}
+                            >
+                              <div className="flex items-center gap-3 min-w-0 pr-2">
+                                {/* Interactive Song Number & Play/Pause Button */}
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleToggleSongPlay(song);
                                   }}
-                                  className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-xs ${isPlayingAudio
-                                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                                    : 'bg-[#8F6E3B] hover:bg-[#7D5F31] text-white'
+                                  className={`w-10 h-10 rounded-xl flex flex-col items-center justify-center shrink-0 text-center transition-all cursor-pointer shadow-xs ${isPlayingThis
+                                    ? 'bg-amber-600 text-white ring-2 ring-amber-400/50 scale-105'
+                                    : isSelected
+                                      ? 'bg-[#8F6E3B] text-white'
+                                      : 'bg-[#F2ECE0] text-[#6B533E] group-hover:bg-[#E4D9C5] group-hover:text-[#4A3723]'
                                     }`}
+                                  title={isPlayingThis ? 'Pause music' : 'Play audio preview'}
                                 >
-                                  {isPlayingAudio ? (
-                                    <>
-                                      <Pause className="w-3 h-3 fill-current" />
-                                      <span>Pause</span>
-                                    </>
+                                  {isPlayingThis ? (
+                                    <Pause className="w-4 h-4 fill-white" />
                                   ) : (
-                                    <>
-                                      <Play className="w-3 h-3 fill-current" />
-                                      <span>Play</span>
-                                    </>
+                                    <Play className="w-4 h-4 ml-0.5 fill-current opacity-85 group-hover:opacity-100" />
                                   )}
+                                  <span className="text-[8px] font-mono font-bold leading-none mt-0.5">
+                                    #{song.number}
+                                  </span>
                                 </button>
-                                <span className="px-2.5 py-1 rounded-full bg-[#8F6E3B]/15 border border-[#8F6E3B]/30 text-[#8F6E3B] text-[10px] font-bold flex items-center gap-1">
-                                  <Check className="w-3 h-3 stroke-[2.5]" />
-                                  <span>Active</span>
-                                </span>
+
+                                {/* Song Metadata */}
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span className="block text-xs font-bold text-[#2C2114] truncate">
+                                      {song.title}
+                                    </span>
+                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F0E8D8] text-[#7A634E] font-medium shrink-0">
+                                      {song.movie}
+                                    </span>
+                                    {isPlayingThis && (
+                                      <span className="text-[9.5px] px-2 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-800 font-bold shrink-0 flex items-center gap-1 shadow-xs">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
+                                        <span>Playing Full Song 🔊</span>
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-0.5">
+                                    <span className="text-[10px] text-[#8C7662] truncate">
+                                      {song.artist}
+                                    </span>
+                                    <span className="text-[10px] text-[#C4B39B]">•</span>
+                                    <span className="text-[9.5px] text-[#A08A75] italic shrink-0">
+                                      {song.tag}
+                                    </span>
+                                  </div>
+                                </div>
                               </div>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleSelectSong(song);
-                                }}
-                                className="px-3 py-1.5 rounded-full bg-[#8F6E3B] hover:bg-[#7A5D2E] text-white text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs group-hover:scale-105 active:scale-95 cursor-pointer"
-                              >
-                                <Play className="w-2.5 h-2.5 fill-current" />
-                                <span>Play &amp; Choose</span>
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
 
-                {/* Pagination Controls */}
-                {totalSongPages > 1 && (
-                  <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E8DFC8]">
-                    <span className="text-[11px] text-[#7A634E]">
-                      Showing {(activeSongPage - 1) * SONGS_PER_PAGE + 1}–
-                      {Math.min(activeSongPage * SONGS_PER_PAGE, filteredSongs.length)} of{' '}
-                      {filteredSongs.length} songs (Page {activeSongPage} of {totalSongPages})
-                    </span>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={activeSongPage <= 1}
-                        onClick={() => setSongCurrentPage((p) => Math.max(1, p - 1))}
-                        className="px-2.5 py-1 rounded-lg border border-[#DFCEAF] bg-white text-xs font-semibold text-[#5C4523] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#FAF7F2] flex items-center gap-0.5 transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="w-3.5 h-3.5" />
-                        <span>Prev</span>
-                      </button>
-
-                      {/* Dynamic page pill numbers */}
-                      <div className="flex items-center gap-1 px-1">
-                        {Array.from({ length: totalSongPages }, (_, i) => i + 1)
-                          .filter((pageNum) => {
-                            if (totalSongPages <= 6) return true;
-                            if (pageNum === 1 || pageNum === totalSongPages) return true;
-                            return Math.abs(pageNum - activeSongPage) <= 1;
-                          })
-                          .map((pageNum, idx, arr) => {
-                            const prevPage = arr[idx - 1];
-                            const showEllipsis = prevPage && pageNum - prevPage > 1;
-                            const isCurrent = pageNum === activeSongPage;
-
-                            return (
-                              <React.Fragment key={pageNum}>
-                                {showEllipsis && (
-                                  <span className="text-xs text-[#A08A75] px-0.5">...</span>
+                              {/* Action Controls & Active Status */}
+                              <div className="shrink-0 flex items-center gap-2">
+                                {isSelected ? (
+                                  <div className="flex items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleToggleSongPlay(song);
+                                      }}
+                                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 transition-all cursor-pointer shadow-xs ${isPlayingAudio
+                                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                                        : 'bg-[#8F6E3B] hover:bg-[#7D5F31] text-white'
+                                        }`}
+                                    >
+                                      {isPlayingAudio ? (
+                                        <>
+                                          <Pause className="w-3 h-3 fill-current" />
+                                          <span>Pause</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Play className="w-3 h-3 fill-current" />
+                                          <span>Play</span>
+                                        </>
+                                      )}
+                                    </button>
+                                    <span className="px-2.5 py-1 rounded-full bg-[#8F6E3B]/15 border border-[#8F6E3B]/30 text-[#8F6E3B] text-[10px] font-bold flex items-center gap-1">
+                                      <Check className="w-3 h-3 stroke-[2.5]" />
+                                      <span>Active</span>
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleSelectSong(song);
+                                    }}
+                                    className="px-3 py-1.5 rounded-full bg-[#8F6E3B] hover:bg-[#7A5D2E] text-white text-[10px] font-bold flex items-center gap-1 transition-all shadow-xs group-hover:scale-105 active:scale-95 cursor-pointer"
+                                  >
+                                    <Play className="w-2.5 h-2.5 fill-current" />
+                                    <span>Play &amp; Choose</span>
+                                  </button>
                                 )}
-                                <button
-                                  type="button"
-                                  onClick={() => setSongCurrentPage(pageNum)}
-                                  className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${isCurrent
-                                    ? 'bg-[#8F6E3B] text-white shadow-xs'
-                                    : 'bg-white border border-[#DFCEAF] text-[#5C4523] hover:bg-[#FAF7F2]'
-                                    }`}
-                                >
-                                  {pageNum}
-                                </button>
-                              </React.Fragment>
-                            );
-                          })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {/* Pagination Controls */}
+                    {totalSongPages > 1 && (
+                      <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-[#E8DFC8]">
+                        <span className="text-[11px] text-[#7A634E]">
+                          Showing {(activeSongPage - 1) * SONGS_PER_PAGE + 1}–
+                          {Math.min(activeSongPage * SONGS_PER_PAGE, filteredSongs.length)} of{' '}
+                          {filteredSongs.length} songs (Page {activeSongPage} of {totalSongPages})
+                        </span>
+
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={activeSongPage <= 1}
+                            onClick={() => setSongCurrentPage((p) => Math.max(1, p - 1))}
+                            className="px-2.5 py-1 rounded-lg border border-[#DFCEAF] bg-white text-xs font-semibold text-[#5C4523] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#FAF7F2] flex items-center gap-0.5 transition-colors cursor-pointer"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Prev</span>
+                          </button>
+
+                          {/* Dynamic page pill numbers */}
+                          <div className="flex items-center gap-1 px-1">
+                            {Array.from({ length: totalSongPages }, (_, i) => i + 1)
+                              .filter((pageNum) => {
+                                if (totalSongPages <= 6) return true;
+                                if (pageNum === 1 || pageNum === totalSongPages) return true;
+                                return Math.abs(pageNum - activeSongPage) <= 1;
+                              })
+                              .map((pageNum, idx, arr) => {
+                                const prevPage = arr[idx - 1];
+                                const showEllipsis = prevPage && pageNum - prevPage > 1;
+                                const isCurrent = pageNum === activeSongPage;
+
+                                return (
+                                  <React.Fragment key={pageNum}>
+                                    {showEllipsis && (
+                                      <span className="text-xs text-[#A08A75] px-0.5">...</span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => setSongCurrentPage(pageNum)}
+                                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-all cursor-pointer ${isCurrent
+                                        ? 'bg-[#8F6E3B] text-white shadow-xs'
+                                        : 'bg-white border border-[#DFCEAF] text-[#5C4523] hover:bg-[#FAF7F2]'
+                                        }`}
+                                    >
+                                      {pageNum}
+                                    </button>
+                                  </React.Fragment>
+                                );
+                              })}
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={activeSongPage >= totalSongPages}
+                            onClick={() => setSongCurrentPage((p) => Math.min(totalSongPages, p + 1))}
+                            className="px-2.5 py-1 rounded-lg border border-[#DFCEAF] bg-white text-xs font-semibold text-[#5C4523] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#FAF7F2] flex items-center gap-0.5 transition-colors cursor-pointer"
+                          >
+                            <span>Next</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* SECTION D: Instagram Story-Style Live Trimmer & Scrubber */}
+                  <div className="p-4 rounded-2xl bg-gradient-to-b from-[#182338] to-[#0E1524] border border-[#D6B477]/40 text-[#FAF5ED] shadow-luxury space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-full bg-[#D6B477] text-[#091321] flex items-center justify-center font-bold text-sm shadow-md">
+                          <Music className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-[#FFFDF7] tracking-wide">
+                              {fields.songTitle || 'Current Soundtrack'}
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-[#D6B477]/20 border border-[#D6B477]/40 text-[9px] font-semibold text-[#E7CEA0]">
+                              Story Trimmer
+                            </span>
+                          </div>
+                          <span className="text-[10px] text-[#A7B5CC]">
+                            Full Song Playback &bull; Custom Start Cropping
+                          </span>
+                        </div>
                       </div>
 
                       <button
                         type="button"
-                        disabled={activeSongPage >= totalSongPages}
-                        onClick={() => setSongCurrentPage((p) => Math.min(totalSongPages, p + 1))}
-                        className="px-2.5 py-1 rounded-lg border border-[#DFCEAF] bg-white text-xs font-semibold text-[#5C4523] disabled:opacity-40 disabled:cursor-not-allowed hover:bg-[#FAF7F2] flex items-center gap-0.5 transition-colors cursor-pointer"
+                        onClick={toggleAudioPreview}
+                        className="px-3.5 py-1.5 rounded-full bg-[#D6B477] hover:bg-[#E7CEA0] text-[#091321] text-xs font-bold flex items-center gap-1.5 shadow-md transition-all cursor-pointer active:scale-95"
                       >
-                        <span>Next</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
+                        {isPlayingAudio ? (
+                          <>
+                            <Pause className="w-3.5 h-3.5" />
+                            <span>Pause</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-3.5 h-3.5" />
+                            <span>Play</span>
+                          </>
+                        )}
                       </button>
                     </div>
-                  </div>
-                )}
-              </div>
 
-              {/* SECTION D: Instagram Story-Style Live Trimmer & Scrubber */}
-              <div className="p-4 rounded-2xl bg-gradient-to-b from-[#182338] to-[#0E1524] border border-[#D6B477]/40 text-[#FAF5ED] shadow-luxury space-y-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-full bg-[#D6B477] text-[#091321] flex items-center justify-center font-bold text-sm shadow-md">
-                      <Music className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#FFFDF7] tracking-wide">
-                          {fields.songTitle || 'Current Soundtrack'}
+                    {/* Waveform graphic */}
+                    <div className="relative pt-2 pb-1">
+                      <div className="h-9 flex items-center justify-between gap-[2px] px-1 pointer-events-none opacity-85">
+                        {[
+                          35, 45, 20, 60, 80, 50, 90, 40, 75, 95, 30, 85, 100, 70, 90,
+                          60, 40, 80, 100, 85, 60, 95, 75, 50, 90, 100, 80, 65, 45, 30,
+                          85, 95, 70, 90, 100, 60, 85, 40, 60, 35
+                        ].map((height, i) => {
+                          const barTime = (i / 40) * audioDuration;
+                          const selectedStart = Number(fields.audioStartTime) || 0;
+                          const clipDur = Number(fields.audioClipDuration) || 0;
+                          const isHighlighted = clipDur === 0
+                            ? barTime >= selectedStart
+                            : barTime >= selectedStart && barTime <= selectedStart + clipDur;
+                          const isPlayed = barTime <= audioCurrentTime;
+                          return (
+                            <div
+                              key={i}
+                              className={`flex-1 rounded-full transition-all duration-150 ${isPlayed
+                                ? 'bg-[#E5A842] shadow-[0_0_8px_rgba(229,168,66,0.8)]'
+                                : isHighlighted
+                                  ? 'bg-[#D6B477]/70'
+                                  : 'bg-white/20'
+                                }`}
+                              style={{ height: `${height}%` }}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      <input
+                        type="range"
+                        min="0"
+                        max={Math.max(60, audioDuration - 10)}
+                        step="1"
+                        value={Number(fields.audioStartTime) || 0}
+                        onChange={(e) => handleSeekAudio(Number(e.target.value))}
+                        className="w-full h-2 bg-[#253552] rounded-lg appearance-none cursor-pointer accent-[#E5A842] mt-2"
+                      />
+
+                      <div className="flex items-center justify-between text-[10px] text-[#A7B5CC] font-mono mt-1.5">
+                        <span>
+                          From:{' '}
+                          <strong className="text-[#E5A842]">
+                            {formatSeconds(Number(fields.audioStartTime) || 0)}
+                          </strong>
+                          {' → '}
+                          To:{' '}
+                          <strong className="text-[#E5A842]">
+                            {Number(fields.audioClipDuration) > 0
+                              ? formatSeconds((Number(fields.audioStartTime) || 0) + Number(fields.audioClipDuration))
+                              : formatSeconds(audioDuration || 180)}
+                          </strong>
+                          {Number(fields.audioClipDuration) > 0 && (
+                            <span className="text-[#E5A842] ml-1 font-semibold">({fields.audioClipDuration}s)</span>
+                          )}
                         </span>
-                        <span className="px-1.5 py-0.5 rounded-full bg-[#D6B477]/20 border border-[#D6B477]/40 text-[9px] font-semibold text-[#E7CEA0]">
-                          Story Trimmer
+                        <span>
+                          Playing:{' '}
+                          <strong className="text-[#FFFDF7]">
+                            {formatSeconds(audioCurrentTime)}
+                          </strong>{' '}
+                          / {formatSeconds(audioDuration)}
                         </span>
                       </div>
-                      <span className="text-[10px] text-[#A7B5CC]">
-                        Full Song Playback &bull; Custom Start Cropping
-                      </span>
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={toggleAudioPreview}
-                    className="px-3.5 py-1.5 rounded-full bg-[#D6B477] hover:bg-[#E7CEA0] text-[#091321] text-xs font-bold flex items-center gap-1.5 shadow-md transition-all cursor-pointer active:scale-95"
-                  >
-                    {isPlayingAudio ? (
-                      <>
-                        <Pause className="w-3.5 h-3.5" />
-                        <span>Pause</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play className="w-3.5 h-3.5" />
-                        <span>Play</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                    {/* Instagram Story Clip Duration Selector */}
+                    <div className="pt-2 border-t border-[#D6B477]/20">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="block text-[10px] font-semibold text-[#D6B477] uppercase tracking-wider">
+                          ⏱️ Clip Duration (Like Instagram Story):
+                        </span>
+                        <span className="text-[10px] font-mono text-[#E5A842]">
+                          {Number(fields.audioClipDuration) > 0 ? `${fields.audioClipDuration} Seconds Loop` : 'Full Song Playback'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {[
+                          { label: '15s', sec: 15 },
+                          { label: '30s', sec: 30 },
+                          { label: '45s', sec: 45 },
+                          { label: '60s', sec: 60 },
+                          { label: 'Full', sec: 0 },
+                        ].map((dur) => {
+                          const currentDur = Number(fields.audioClipDuration) || 0;
+                          const isSelected = currentDur === dur.sec;
+                          return (
+                            <button
+                              key={dur.sec}
+                              type="button"
+                              onClick={() => {
+                                handleFieldChange('audioClipDuration', dur.sec);
+                                const start = Number(fields.audioStartTime) || 0;
+                                handleSeekAudio(start);
+                              }}
+                              className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center transition-all cursor-pointer border ${isSelected
+                                ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm scale-[1.02]'
+                                : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
+                                }`}
+                            >
+                              <div>{dur.label}</div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                {/* Waveform graphic */}
-                <div className="relative pt-2 pb-1">
-                  <div className="h-9 flex items-center justify-between gap-[2px] px-1 pointer-events-none opacity-85">
-                    {[
-                      35, 45, 20, 60, 80, 50, 90, 40, 75, 95, 30, 85, 100, 70, 90,
-                      60, 40, 80, 100, 85, 60, 95, 75, 50, 90, 100, 80, 65, 45, 30,
-                      85, 95, 70, 90, 100, 60, 85, 40, 60, 35
-                    ].map((height, i) => {
-                      const barTime = (i / 40) * audioDuration;
-                      const selectedStart = Number(fields.audioStartTime) || 0;
-                      const clipDur = Number(fields.audioClipDuration) || 0;
-                      const isHighlighted = clipDur === 0
-                        ? barTime >= selectedStart
-                        : barTime >= selectedStart && barTime <= selectedStart + clipDur;
-                      const isPlayed = barTime <= audioCurrentTime;
-                      return (
-                        <div
-                          key={i}
-                          className={`flex-1 rounded-full transition-all duration-150 ${isPlayed
-                            ? 'bg-[#E5A842] shadow-[0_0_8px_rgba(229,168,66,0.8)]'
-                            : isHighlighted
-                              ? 'bg-[#D6B477]/70'
-                              : 'bg-white/20'
-                            }`}
-                          style={{ height: `${height}%` }}
-                        />
-                      );
-                    })}
-                  </div>
+                    {/* Quick Presets */}
+                    <div>
+                      <span className="block text-[10px] font-semibold text-[#D6B477] uppercase tracking-wider mb-1.5">
+                        ⚡ Quick Crop Moments:
+                      </span>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                        {[
+                          { label: 'Start (0:00)', time: 0, note: 'Intro hook' },
+                          { label: 'Vocals (0:15)', time: 15, note: 'Opening verse' },
+                          { label: 'Chorus (0:45)', time: 45, note: 'Drop / Climax' },
+                          { label: 'BGM (1:15)', time: 75, note: 'Orchestral' },
+                        ].map((preset) => {
+                          const isSelected = (Number(fields.audioStartTime) || 0) === preset.time;
+                          return (
+                            <button
+                              key={preset.time}
+                              type="button"
+                              onClick={() => handleSeekAudio(preset.time)}
+                              className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold text-center transition-all cursor-pointer border ${isSelected
+                                ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm font-bold scale-[1.02]'
+                                : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
+                                }`}
+                            >
+                              <div>{preset.label}</div>
+                              <div className={`text-[9px] ${isSelected ? 'text-[#0E1524]/80' : 'text-[#8A9DBA]'}`}>
+                                {preset.note}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                  <input
-                    type="range"
-                    min="0"
-                    max={Math.max(60, audioDuration - 10)}
-                    step="1"
-                    value={Number(fields.audioStartTime) || 0}
-                    onChange={(e) => handleSeekAudio(Number(e.target.value))}
-                    className="w-full h-2 bg-[#253552] rounded-lg appearance-none cursor-pointer accent-[#E5A842] mt-2"
-                  />
-
-                  <div className="flex items-center justify-between text-[10px] text-[#A7B5CC] font-mono mt-1.5">
-                    <span>
-                      From:{' '}
-                      <strong className="text-[#E5A842]">
-                        {formatSeconds(Number(fields.audioStartTime) || 0)}
-                      </strong>
-                      {' → '}
-                      To:{' '}
-                      <strong className="text-[#E5A842]">
-                        {Number(fields.audioClipDuration) > 0
-                          ? formatSeconds((Number(fields.audioStartTime) || 0) + Number(fields.audioClipDuration))
-                          : formatSeconds(audioDuration || 180)}
-                      </strong>
-                      {Number(fields.audioClipDuration) > 0 && (
-                        <span className="text-[#E5A842] ml-1 font-semibold">({fields.audioClipDuration}s)</span>
-                      )}
-                    </span>
-                    <span>
-                      Playing:{' '}
-                      <strong className="text-[#FFFDF7]">
-                        {formatSeconds(audioCurrentTime)}
-                      </strong>{' '}
-                      / {formatSeconds(audioDuration)}
-                    </span>
+                    {renderSaveChangesBar('✦ Saves audio loop and start timestamp to preview')}
                   </div>
                 </div>
-
-                {/* Instagram Story Clip Duration Selector */}
-                <div className="pt-2 border-t border-[#D6B477]/20">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="block text-[10px] font-semibold text-[#D6B477] uppercase tracking-wider">
-                      ⏱️ Clip Duration (Like Instagram Story):
-                    </span>
-                    <span className="text-[10px] font-mono text-[#E5A842]">
-                      {Number(fields.audioClipDuration) > 0 ? `${fields.audioClipDuration} Seconds Loop` : 'Full Song Playback'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-5 gap-1.5">
-                    {[
-                      { label: '15s', sec: 15 },
-                      { label: '30s', sec: 30 },
-                      { label: '45s', sec: 45 },
-                      { label: '60s', sec: 60 },
-                      { label: 'Full', sec: 0 },
-                    ].map((dur) => {
-                      const currentDur = Number(fields.audioClipDuration) || 0;
-                      const isSelected = currentDur === dur.sec;
-                      return (
-                        <button
-                          key={dur.sec}
-                          type="button"
-                          onClick={() => {
-                            handleFieldChange('audioClipDuration', dur.sec);
-                            const start = Number(fields.audioStartTime) || 0;
-                            handleSeekAudio(start);
-                          }}
-                          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center transition-all cursor-pointer border ${isSelected
-                            ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm scale-[1.02]'
-                            : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
-                            }`}
-                        >
-                          <div>{dur.label}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Quick Presets */}
-                <div>
-                  <span className="block text-[10px] font-semibold text-[#D6B477] uppercase tracking-wider mb-1.5">
-                    ⚡ Quick Crop Moments:
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                    {[
-                      { label: 'Start (0:00)', time: 0, note: 'Intro hook' },
-                      { label: 'Vocals (0:15)', time: 15, note: 'Opening verse' },
-                      { label: 'Chorus (0:45)', time: 45, note: 'Drop / Climax' },
-                      { label: 'BGM (1:15)', time: 75, note: 'Orchestral' },
-                    ].map((preset) => {
-                      const isSelected = (Number(fields.audioStartTime) || 0) === preset.time;
-                      return (
-                        <button
-                          key={preset.time}
-                          type="button"
-                          onClick={() => handleSeekAudio(preset.time)}
-                          className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold text-center transition-all cursor-pointer border ${isSelected
-                            ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm font-bold scale-[1.02]'
-                            : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
-                            }`}
-                        >
-                          <div>{preset.label}</div>
-                          <div className={`text-[9px] ${isSelected ? 'text-[#0E1524]/80' : 'text-[#8A9DBA]'}`}>
-                            {preset.note}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {renderSaveChangesBar('✦ Saves audio loop and start timestamp to preview')}
-              </div>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
 
-      {/* Mobile Bottom Thumb-Zone Express Bar (Skips cluttered Cart straight to Publish & Pay) */}
-      <div
-        className="md:hidden shrink-0 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#DFCEAF] px-3 py-2.5 shadow-[0_-6px_24px_rgba(73,52,31,0.1)] flex items-center gap-2.5 z-30"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.625rem)' }}
-      >
-        <div className="shrink-0 pr-1">
-          <span className="text-[9.5px] uppercase tracking-wider text-[#7A634E] font-semibold block leading-tight">
-            Instant Live
-          </span>
-          <span className="text-base font-serif font-bold text-[#2C2114] leading-tight">
-            ₹{templatePrice}
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => handleSaveAndContinue('/cart')}
-          disabled={addingToCart}
-          className="px-3 py-2.5 rounded-xl border border-[#DFCEAF] bg-white text-[#5C4523] text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
-          title="Save to Cart"
-        >
-          <ShoppingBag className="w-3.5 h-3.5 text-[#8F6E3B]" />
-          <span>Cart</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSaveAndContinue('/checkout')}
-          disabled={addingToCart}
-          className="flex-1 py-2.5 px-4 rounded-xl publish-cta-highlight text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform disabled:opacity-60 cursor-pointer"
-        >
-          {addingToCart ? (
-            <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>Opening Checkout...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
-              <span>Publish &amp; Pay</span>
-              <span className="px-1.5 py-0.5 rounded bg-[#F7D77E] text-[#1D1408] text-[11px] font-extrabold leading-none">
+          {/* Mobile Bottom Thumb-Zone Express Bar (Skips cluttered Cart straight to Publish & Pay) */}
+          <div
+            className="md:hidden shrink-0 bg-[#FFFDF9]/95 backdrop-blur-md border-t border-[#DFCEAF] px-3 py-2.5 shadow-[0_-6px_24px_rgba(73,52,31,0.1)] flex items-center gap-2.5 z-30"
+            style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 0.625rem)' }}
+          >
+            <div className="shrink-0 pr-1">
+              <span className="text-[9.5px] uppercase tracking-wider text-[#7A634E] font-semibold block leading-tight">
+                Instant Live
+              </span>
+              <span className="text-base font-serif font-bold text-[#2C2114] leading-tight">
                 ₹{templatePrice}
               </span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#F7D77E]" />
-            </>
-          )}
-        </button>
-      </div>
+            </div>
 
-      {/* Try-Before-You-Publish Modal */}
-      <PublishModal
-        isOpen={isPublishModalOpen}
-        onClose={() => setIsPublishModalOpen(false)}
-        draftId={draftId || undefined}
-        template={{ ...baseTemplate, ...liveTemplate, price: templatePrice }}
-        customFields={fields}
-        customDesign={design}
-        onPublished={(slug, url) => {
-          console.log('Successfully published invitation:', url);
-        }}
-      />
-    </div>
-  );
+            <button
+              type="button"
+              onClick={() => handleSaveAndContinue('/cart')}
+              disabled={addingToCart}
+              className="px-3 py-2.5 rounded-xl border border-[#DFCEAF] bg-white text-[#5C4523] text-xs font-semibold flex items-center gap-1.5 shrink-0 active:scale-[0.98] disabled:opacity-60 cursor-pointer"
+              title="Save to Cart"
+            >
+              <ShoppingBag className="w-3.5 h-3.5 text-[#8F6E3B]" />
+              <span>Cart</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSaveAndContinue('/checkout')}
+              disabled={addingToCart}
+              className="flex-1 py-2.5 px-4 rounded-xl publish-cta-highlight text-white text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition-transform disabled:opacity-60 cursor-pointer"
+            >
+              {addingToCart ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Opening Checkout...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5 text-[#F7D77E] shrink-0" />
+                  <span>Publish &amp; Pay</span>
+                  <span className="px-1.5 py-0.5 rounded bg-[#F7D77E] text-[#1D1408] text-[11px] font-extrabold leading-none">
+                    ₹{templatePrice}
+                  </span>
+                  <ArrowRight className="w-3.5 h-3.5 text-[#F7D77E]" />
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Try-Before-You-Publish Modal */}
+          <PublishModal
+            isOpen={isPublishModalOpen}
+            onClose={() => setIsPublishModalOpen(false)}
+            draftId={draftId || undefined}
+            template={{ ...baseTemplate, ...liveTemplate, price: templatePrice }}
+            customFields={fields}
+            customDesign={design}
+            onPublished={(slug, url) => {
+              console.log('Successfully published invitation:', url);
+            }}
+          />
+        </div>
+      );
 }
