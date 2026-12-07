@@ -4,27 +4,39 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { getCardStrings } from '@/lib/i18n/card-languages';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
 
-const ZIP_BASE = '/lakeside-palace-assets/zip';
 const WEBP_BASE = '/lakeside-palace-assets/webp';
+const ZIP_BASE = '/lakeside-palace-assets/zip';
 
 export const LAKESIDE_ASSETS = {
-  gateSilk: `${ZIP_BASE}/gate.webp`,
-  gateBow: `${ZIP_BASE}/bow.webp`,
-  coverV: `${ZIP_BASE}/v.webp`,
-  sceneA: `${ZIP_BASE}/a.webp`,
-  sceneB: `${ZIP_BASE}/b.webp`,
-  sceneC: `${ZIP_BASE}/c.webp`,
-  sceneD: `${ZIP_BASE}/d.webp`,
-  sceneE: `${ZIP_BASE}/e.webp`,
-  sceneF: `${ZIP_BASE}/f.webp`,
-  sceneG: `${ZIP_BASE}/g.webp`,
-  sceneH: `${ZIP_BASE}/h.webp`,
-  sceneI: `${ZIP_BASE}/i.webp`,
-  oval: `${ZIP_BASE}/oval.jpg`,
-  toran: `${ZIP_BASE}/toran.webp`,
-  paperTexture: `${ZIP_BASE}/paper.jpg`,
+  // User's bespoke generated Lakeside Palace watercolor assets
+  terraceBg: `${WEBP_BASE}/bg/terrace-bg.webp`,
+  garlandPinkWhite: `${WEBP_BASE}/garlands/garland-pink-white.webp`,
+  garlandMarigold: `${WEBP_BASE}/garlands/garland-marigold.webp`,
+  garlandPeachDrapes: `${WEBP_BASE}/garlands/garland-peach-drapes.webp`,
+  cornerRosesLeft: `${WEBP_BASE}/corners/corner-roses-left.webp`,
+  cornerRosesRight: `${WEBP_BASE}/corners/corner-roses-right.webp`,
+  cornerHaldiLeft: `${WEBP_BASE}/corners/corner-haldi-left.webp`,
+  cornerHaldiRight: `${WEBP_BASE}/corners/corner-haldi-right.webp`,
+  cornerMehendiLeft: `${WEBP_BASE}/corners/corner-mehendi-left.webp`,
+  cornerMehendiRight: `${WEBP_BASE}/corners/corner-mehendi-right.webp`,
+  easelCard: `${WEBP_BASE}/props/easel-card.webp`,
+  waxSeal: `${WEBP_BASE}/props/wax-seal.webp`,
   groomDefault: `${WEBP_BASE}/characters/groom-ivory-sherwani.webp`,
   brideDefault: `${WEBP_BASE}/characters/bride-blush-lehenga.webp`,
+  haldiGroom: `${WEBP_BASE}/characters/haldi-groom.webp`,
+  haldiBride: `${WEBP_BASE}/characters/haldi-bride.webp`,
+  mehendiGroom: `${WEBP_BASE}/characters/mehendi-groom.webp`,
+  mehendiBride: `${WEBP_BASE}/characters/mehendi-bride.webp`,
+  sangeetGroom: `${WEBP_BASE}/characters/sangeet-dancer-male.webp`,
+  sangeetBride: `${WEBP_BASE}/characters/sangeet-dancer-female.webp`,
+  receptionGroom: `${WEBP_BASE}/characters/reception-groom.webp`,
+  receptionBride: `${WEBP_BASE}/characters/reception-bride.webp`,
+  thankyouGroom: `${WEBP_BASE}/characters/thankyou-groom-namaste.webp`,
+  thankyouBride: `${WEBP_BASE}/characters/thankyou-bride-namaste.webp`,
+  // Silk curtain gate, bow, and parchment paper from zip
+  gateSilk: `${ZIP_BASE}/gate.webp`,
+  gateBow: `${ZIP_BASE}/bow.webp`,
+  paperTexture: `${ZIP_BASE}/paper.jpg`,
 };
 
 const MONTH_INDEX: Record<string, number> = {
@@ -77,21 +89,78 @@ function parseDateSafe(dateStr?: string, timeStr?: string, fallbackIso?: string)
   return new Date('2027-02-13T08:30:00+05:30');
 }
 
-function getEventSceneKey(iconOrName: string | undefined, idx: number): { scene: string; late?: boolean } {
+interface CeremonySceneConfig {
+  garland: string;
+  cornerL: string;
+  cornerR: string;
+  groomArt: string;
+  brideArt: string;
+  tint: string;
+  bgFilter?: string;
+  late?: boolean;
+  allowCustomCouple?: boolean;
+}
+
+function getCeremonySceneConfig(iconOrName: string | undefined, idx: number): CeremonySceneConfig {
   const k = String(iconOrName || '').toLowerCase();
-  if (k.includes('haldi')) return { scene: LAKESIDE_ASSETS.sceneD };
-  if (k.includes('mehendi') || k.includes('mehndi') || k.includes('henna')) return { scene: LAKESIDE_ASSETS.sceneE };
-  if (k.includes('sangeet') || k.includes('dance') || k.includes('cocktail') || k.includes('music')) return { scene: LAKESIDE_ASSETS.sceneF };
-  if (k.includes('wedding') || k.includes('phera') || k.includes('muhurtham') || k.includes('shaadi')) return { scene: LAKESIDE_ASSETS.sceneG, late: true };
-  if (k.includes('reception') || k.includes('dinner') || k.includes('gala')) return { scene: LAKESIDE_ASSETS.sceneH };
-  const fallbackOrder = [
-    LAKESIDE_ASSETS.sceneD,
-    LAKESIDE_ASSETS.sceneE,
-    LAKESIDE_ASSETS.sceneF,
-    LAKESIDE_ASSETS.sceneG,
-    LAKESIDE_ASSETS.sceneH,
-  ];
-  return { scene: fallbackOrder[idx % fallbackOrder.length], late: idx === 3 };
+  if (k.includes('haldi')) {
+    return {
+      garland: LAKESIDE_ASSETS.garlandMarigold,
+      cornerL: LAKESIDE_ASSETS.cornerHaldiLeft,
+      cornerR: LAKESIDE_ASSETS.cornerHaldiRight,
+      groomArt: LAKESIDE_ASSETS.haldiGroom,
+      brideArt: LAKESIDE_ASSETS.haldiBride,
+      tint: 'linear-gradient(180deg, rgba(255,244,205,0.34) 0%, rgba(255,228,150,0.08) 55%, rgba(249,213,138,0.22) 100%)',
+      bgFilter: 'saturate(1.08) brightness(1.02)',
+    };
+  }
+  if (k.includes('mehendi') || k.includes('mehndi') || k.includes('henna')) {
+    return {
+      garland: LAKESIDE_ASSETS.garlandMarigold,
+      cornerL: LAKESIDE_ASSETS.cornerMehendiLeft,
+      cornerR: LAKESIDE_ASSETS.cornerMehendiRight,
+      groomArt: LAKESIDE_ASSETS.mehendiGroom,
+      brideArt: LAKESIDE_ASSETS.mehendiBride,
+      tint: 'linear-gradient(180deg, rgba(226,244,230,0.34) 0%, rgba(244,248,236,0.06) 55%, rgba(220,238,214,0.22) 100%)',
+      bgFilter: 'saturate(1.04)',
+    };
+  }
+  if (k.includes('sangeet') || k.includes('dance') || k.includes('cocktail') || k.includes('music')) {
+    return {
+      garland: LAKESIDE_ASSETS.garlandPeachDrapes,
+      cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+      cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+      groomArt: LAKESIDE_ASSETS.sangeetGroom,
+      brideArt: LAKESIDE_ASSETS.sangeetBride,
+      tint: 'linear-gradient(180deg, rgba(164,96,128,0.22) 0%, rgba(252,216,184,0.10) 52%, rgba(92,44,68,0.18) 100%)',
+      bgFilter: 'brightness(0.95) saturate(1.12)',
+    };
+  }
+  if (k.includes('wedding') || k.includes('phera') || k.includes('muhurtham') || k.includes('shaadi')) {
+    return {
+      garland: LAKESIDE_ASSETS.garlandPinkWhite,
+      cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+      cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+      groomArt: LAKESIDE_ASSETS.groomDefault,
+      brideArt: LAKESIDE_ASSETS.brideDefault,
+      tint: 'linear-gradient(180deg, rgba(255,232,218,0.26) 0%, rgba(255,244,230,0.05) 55%, rgba(242,202,178,0.20) 100%)',
+      late: true,
+      allowCustomCouple: true,
+    };
+  }
+  if (k.includes('reception') || k.includes('dinner') || k.includes('gala')) {
+    return {
+      garland: LAKESIDE_ASSETS.garlandPeachDrapes,
+      cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+      cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+      groomArt: LAKESIDE_ASSETS.receptionGroom,
+      brideArt: LAKESIDE_ASSETS.receptionBride,
+      tint: 'linear-gradient(180deg, rgba(132,102,148,0.20) 0%, rgba(246,230,216,0.08) 54%, rgba(96,64,92,0.16) 100%)',
+      bgFilter: 'brightness(0.96) contrast(1.03)',
+    };
+  }
+  const presets = ['haldi', 'mehendi', 'sangeet', 'wedding', 'reception'];
+  return getCeremonySceneConfig(presets[idx % presets.length], idx);
 }
 
 export interface LakesideEventItem {
@@ -208,7 +277,7 @@ const SCOPED_CSS = `
   user-select: none;
 }
 
-.ym6-root button {
+:where(.ym6-root) button {
   font: inherit;
   color: inherit;
   border: 0;
@@ -222,7 +291,7 @@ const SCOPED_CSS = `
   aspect-ratio: 9 / 16;
   overflow: hidden;
   container-type: size;
-  background: #f4c9cf;
+  background: #f6e7dc;
   box-shadow: 0 20px 80px rgba(0, 0, 0, 0.53);
   user-select: none;
 }
@@ -288,6 +357,15 @@ const SCOPED_CSS = `
   }
 }
 
+@keyframes ym6GarlandSway {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(3px);
+  }
+}
+
 @keyframes ym6Pulse {
   50% {
     opacity: 0.4;
@@ -299,7 +377,7 @@ const SCOPED_CSS = `
     transform: scale(1);
   }
   to {
-    transform: scale(1.07);
+    transform: scale(1.06);
   }
 }
 
@@ -309,9 +387,9 @@ const SCOPED_CSS = `
   }
 }
 
-/* Gate — exact you-are-mine-code.zip */
+/* Stage 0: Silk Curtain Gate — clean zip design + user's lotus wax seal */
 .ym6-gate {
-  z-index: 5;
+  z-index: 8;
   background-size: cover;
   background-position: center;
   transition: transform 1.5s cubic-bezier(0.7, 0, 0.2, 1) 0.45s;
@@ -325,17 +403,29 @@ const SCOPED_CSS = `
 .ym6-bow {
   position: absolute;
   left: 50%;
-  top: 27%;
+  top: 23%;
   width: 42cqw;
   transform: translateX(-50%);
   cursor: pointer;
-  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.33));
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
   animation: ym6Sway 3s ease-in-out infinite;
   transition: transform 0.6s, opacity 0.6s;
 }
 
-.ym6-gate.open .ym6-bow {
-  transform: translateX(-50%) scale(1.5) rotate(12deg);
+.ym6-gate-seal {
+  position: absolute;
+  left: 50%;
+  top: 41.5%;
+  width: 13cqw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  filter: drop-shadow(0 5px 10px rgba(42, 14, 24, 0.42));
+  transition: transform 0.6s, opacity 0.5s;
+}
+
+.ym6-gate.open .ym6-bow,
+.ym6-gate.open .ym6-gate-seal {
+  transform: translateX(-50%) scale(1.45) rotate(12deg);
   opacity: 0;
   animation: none;
 }
@@ -344,10 +434,10 @@ const SCOPED_CSS = `
   position: absolute;
   left: 0;
   right: 0;
-  top: 50%;
+  top: 52.5%;
   text-align: center;
   color: var(--pl);
-  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.6);
+  text-shadow: 0 1px 10px rgba(255, 252, 245, 0.92), 0 0 18px rgba(255, 248, 232, 0.72);
   transition: opacity 0.5s;
 }
 
@@ -356,12 +446,12 @@ const SCOPED_CSS = `
 }
 
 .ym6-mono {
-  width: 15cqw;
-  height: 15cqw;
+  width: 14.5cqw;
+  height: 14.5cqw;
   margin: 0 auto 2cqw;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-  border: 1px solid rgba(58, 31, 43, 0.53);
+  background: rgba(255, 250, 242, 0.54);
+  border: 1px solid rgba(58, 31, 43, 0.55);
   display: grid;
   place-items: center;
   font: 600 5cqw var(--serif);
@@ -370,7 +460,7 @@ const SCOPED_CSS = `
 }
 
 .ym6-nm {
-  font: 600 3.4cqw var(--sans);
+  font: 700 3.4cqw var(--sans);
   letter-spacing: 0.3em;
 }
 
@@ -378,23 +468,23 @@ const SCOPED_CSS = `
   display: flex;
   justify-content: center;
   gap: 5cqw;
-  margin: 4cqw 0 3cqw;
+  margin: 3.6cqw 0 2.8cqw;
 }
 
 .ym6-cd div {
-  font: 600 7cqw/1 var(--serif);
+  font: 700 7cqw/1 var(--serif);
   min-width: 12cqw;
 }
 
 .ym6-cd small {
   display: block;
-  font: 500 2.2cqw var(--sans);
+  font: 600 2.2cqw var(--sans);
   letter-spacing: 0.15em;
   margin-top: 1cqw;
 }
 
 .ym6-hint {
-  font: 500 3.6cqw var(--sans);
+  font: 600 3.5cqw var(--sans);
   letter-spacing: 0.08em;
   animation: ym6Pulse 2s infinite;
 }
@@ -403,9 +493,9 @@ const SCOPED_CSS = `
   display: flex;
   justify-content: center;
   gap: 5cqw;
-  margin-top: 4cqw;
-  font: 500 2.8cqw var(--sans);
-  opacity: 0.85;
+  margin-top: 3.6cqw;
+  font: 600 2.8cqw var(--sans);
+  opacity: 0.9;
 }
 
 .ym6-gl button {
@@ -413,90 +503,167 @@ const SCOPED_CSS = `
   text-underline-offset: 3px;
 }
 
-/* Cover — exact you-are-mine-code.zip */
+/* Lakeside Terrace Scene Layers */
 .ym6-cover {
   z-index: 1;
 }
 
-.ym6-cvbg img {
+.ym6-terrace-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.ym6-terrace-bg img {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center bottom;
   display: block;
 }
 
+.ym6-terrace-bg.kb img {
+  animation: ym6Kb 14s ease-out forwards;
+}
+
+.ym6-garland {
+  position: absolute;
+  top: -1%;
+  left: -2%;
+  width: 104%;
+  max-height: 22.5%;
+  object-fit: cover;
+  object-position: top center;
+  pointer-events: none;
+  z-index: 2;
+  filter: drop-shadow(0 4px 10px rgba(58, 31, 43, 0.16));
+  animation: ym6GarlandSway 5.5s ease-in-out infinite;
+}
+
+.ym6-corner-l,
+.ym6-corner-r {
+  position: absolute;
+  bottom: -1%;
+  width: 34cqw;
+  max-height: 22%;
+  object-fit: contain;
+  object-position: bottom;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 4px 8px rgba(58, 31, 43, 0.18));
+}
+
+.ym6-corner-l { left: -2%; }
+.ym6-corner-r { right: -2%; }
+
 .ym6-ring {
   position: absolute;
-  inset: 3.5cqw;
+  inset: 3.2cqw;
   border: 1.5px solid var(--gd);
-  border-radius: 6cqw;
+  border-radius: 5.5cqw;
   pointer-events: none;
-  box-shadow: inset 0 0 0 4px rgba(201, 162, 75, 0.27);
-  z-index: 2;
+  box-shadow: inset 0 0 0 4px rgba(201, 162, 75, 0.25);
+  z-index: 5;
+}
+
+/* Terrace Characters Stage */
+.ym6-stage-couple {
+  position: absolute;
+  left: 3cqw;
+  right: 3cqw;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ym6-char-slot {
+  position: relative;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.ym6-char-art {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: bottom center;
+  filter: drop-shadow(0 8px 14px rgba(58, 31, 43, 0.2));
+  transition: transform 0.35s ease;
+}
+
+/* Replaceable Groom & Bride Arched Portrait Frame */
+.ym6-portrait-arch {
+  position: relative;
+  border-radius: 50% 50% 16% 16% / 36% 36% 12% 12%;
+  border: 2.5px solid var(--gd);
+  box-shadow: 0 12px 26px rgba(58, 31, 43, 0.24), inset 0 0 0 2.5px rgba(255, 250, 240, 0.85);
+  background: #fbf3e6;
+  overflow: hidden;
+}
+
+.ym6-easel-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 8px 12px rgba(58, 31, 43, 0.2));
 }
 
 .ym6-pill {
   display: inline-block;
-  margin: 3cqw 0 2cqw;
-  padding: 2cqw 6cqw;
+  margin: 2.2cqw 0 1.4cqw;
+  padding: 1.7cqw 5.5cqw;
   border: 1px solid var(--gd);
   border-radius: 5cqw;
-  background: rgba(251, 246, 236, 0.72);
-  font: 600 3.4cqw var(--sans);
+  background: rgba(251, 246, 236, 0.82);
+  font: 600 3.2cqw var(--sans);
   letter-spacing: 0.14em;
+  box-shadow: 0 2px 10px rgba(58, 31, 43, 0.08);
 }
 
 .ym6-cont {
   position: absolute;
-  right: 7cqw;
-  bottom: 6cqw;
-  padding: 2.4cqw 5cqw;
+  right: 6.5cqw;
+  bottom: 5.5cqw;
+  padding: 2.3cqw 5.2cqw;
   border-radius: 5cqw;
-  background: rgba(58, 31, 43, 0.7);
+  background: rgba(58, 31, 43, 0.84);
+  border: 1px solid rgba(201, 162, 75, 0.45);
   color: #fff;
   font: 600 3cqw var(--sans);
   letter-spacing: 0.14em;
-  z-index: 4;
+  backdrop-filter: blur(4px);
+  box-shadow: 0 6px 18px rgba(34, 15, 24, 0.32);
+  z-index: 6;
 }
 
 .ym6-cover-snd {
   position: absolute;
-  left: 7cqw;
-  bottom: 6cqw;
+  left: 6.5cqw;
+  bottom: 5.5cqw;
   width: 9cqw;
   height: 9cqw;
   border-radius: 50%;
-  background: rgba(58, 31, 43, 0.6);
+  background: rgba(58, 31, 43, 0.72);
+  border: 1px solid rgba(201, 162, 75, 0.4);
   color: #fff;
   display: grid;
   place-items: center;
   backdrop-filter: blur(4px);
-  z-index: 4;
-}
-
-/* Story — exact you-are-mine-code.zip */
-.ym6-story {
-  background: #222;
   z-index: 6;
 }
 
-.ym6-bg {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1s;
-}
-
-.ym6-bg.on {
-  opacity: 1;
-}
-
-.ym6-bg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  animation: ym6Kb 14s ease-out forwards;
+/* Stage 2: 12-Chapter Story Deck — exact you-are-mine-code.zip */
+.ym6-story {
+  background: #f6e7dc;
+  z-index: 6;
 }
 
 .ym6-txt {
@@ -504,30 +671,30 @@ const SCOPED_CSS = `
   left: 0;
   right: 0;
   text-align: center;
-  padding: 0 8cqw;
-  z-index: 3;
+  padding: 0 7.5cqw;
+  z-index: 5;
 }
 
-.ym6-txt.top { top: 15%; }
-.ym6-txt.mid { top: 24%; }
-.ym6-txt.bot { bottom: 8.8%; }
+.ym6-txt.top { top: 20%; }
+.ym6-txt.mid { top: 19.5%; }
+.ym6-txt.bot { bottom: 8.6%; }
 
 .ym6-txt.bot::before {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
-  top: -12cqw;
+  top: -10cqw;
   bottom: -12cqw;
-  background: linear-gradient(rgba(251, 232, 220, 0), rgba(251, 232, 220, 0.93) 28%);
+  background: linear-gradient(rgba(251, 238, 226, 0), rgba(251, 238, 226, 0.94) 30%);
   z-index: -1;
   pointer-events: none;
 }
 
 .ym6-txt.bot small {
   display: inline-block;
-  margin-bottom: 1.5cqw;
-  padding: 0.8cqw 3.2cqw;
+  margin-bottom: 1.4cqw;
+  padding: 0.7cqw 3.2cqw;
   border-radius: 4cqw;
   background: #fffaf2;
   border: 1px solid #c9a24b;
@@ -538,63 +705,67 @@ const SCOPED_CSS = `
   box-shadow: 0 2px 8px rgba(58, 31, 43, 0.13);
 }
 
-.ym6-txt.bot h2 { font-size: 9cqw; line-height: 1; }
-.ym6-txt.bot b { font-size: 4.2cqw; line-height: 1.3; }
-.ym6-txt.bot p { font-size: 3.7cqw; line-height: 1.4; }
+.ym6-txt.bot h2 { font-size: 8.8cqw; line-height: 1.02; }
+.ym6-txt.bot b { font-size: 4.1cqw; line-height: 1.3; }
+.ym6-txt.bot p { font-size: 3.6cqw; line-height: 1.38; }
 .ym6-txt.bot .ym6-dots { margin: 1cqw auto; }
 
 .ym6-txt > * {
   display: block;
-  animation: ym6Rise 0.9s both;
+  animation: ym6Rise 0.85s both;
 }
 
-.ym6-txt > :nth-child(2) { animation-delay: 0.25s; }
-.ym6-txt > :nth-child(3) { animation-delay: 0.5s; }
-.ym6-txt > :nth-child(4) { animation-delay: 0.75s; }
-.ym6-txt > :nth-child(5) { animation-delay: 1s; }
-.ym6-txt > :nth-child(6) { animation-delay: 1.2s; }
+.ym6-txt > :nth-child(2) { animation-delay: 0.2s; }
+.ym6-txt > :nth-child(3) { animation-delay: 0.4s; }
+.ym6-txt > :nth-child(4) { animation-delay: 0.6s; }
+.ym6-txt > :nth-child(5) { animation-delay: 0.8s; }
+.ym6-txt > :nth-child(6) { animation-delay: 1s; }
 
 .ym6-txt small {
-  font: 600 3.1cqw/1.7 var(--sans);
-  letter-spacing: 0.2em;
+  font: 700 3cqw/1.6 var(--sans);
+  letter-spacing: 0.18em;
   color: var(--pk);
   text-transform: uppercase;
+  text-shadow: 0 1px 10px rgba(255, 250, 242, 0.9);
 }
 
 .ym6-txt h1 {
-  font: 700 14cqw/0.95 var(--sans);
-  margin: 2cqw 0;
+  font: 700 12.6cqw/0.95 var(--sans);
+  margin: 1.6cqw 0;
+  text-shadow: 0 2px 12px rgba(255, 250, 242, 0.85);
 }
 
 .ym6-txt h1 i {
   display: block;
-  font: italic 600 6cqw/1.2 var(--serif);
+  font: italic 600 5.8cqw/1.15 var(--serif);
   color: var(--pk);
 }
 
 .ym6-txt.xl h1 {
-  font-size: 18cqw;
+  font-size: 14.5cqw;
 }
 
 .ym6-txt h2 {
-  font: 700 13cqw/1.05 var(--sans);
+  font: 700 11.5cqw/1.05 var(--sans);
+  text-shadow: 0 2px 12px rgba(255, 250, 242, 0.85);
 }
 
 .ym6-txt b {
-  font: 700 5.2cqw/1.4 var(--sans);
+  font: 700 5cqw/1.38 var(--sans);
 }
 
 .ym6-txt p {
-  font: 500 4.6cqw/1.55 var(--sans);
+  font: 600 4.3cqw/1.5 var(--sans);
+  text-shadow: 0 1px 10px rgba(255, 250, 242, 0.82);
 }
 
 .ym6-txt p em {
-  font: italic 600 4.4cqw var(--serif);
+  font: italic 600 4.3cqw var(--serif);
 }
 
 .ym6-dots {
   width: 10cqw;
-  margin: 2cqw auto;
+  margin: 1.8cqw auto;
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--gd), transparent);
   position: relative;
@@ -604,7 +775,7 @@ const SCOPED_CSS = `
   content: '';
   position: absolute;
   left: 50%;
-  top: -1.2cqw;
+  top: -1.1cqw;
   width: 2cqw;
   height: 2cqw;
   background: var(--gd);
@@ -612,23 +783,24 @@ const SCOPED_CSS = `
 }
 
 .ym6-late > * {
-  animation-delay: 1.8s !important;
+  animation-delay: 1.5s !important;
 }
 
 .ym6-dir {
   position: absolute;
   left: 50%;
-  bottom: 3.5cqw;
+  bottom: 3.2cqw;
   transform: translateX(-50%);
-  z-index: 4;
+  z-index: 6;
   display: flex;
   align-items: center;
   gap: 2cqw;
-  padding: 2cqw 4.5cqw;
+  padding: 1.9cqw 4.5cqw;
   border-radius: 6cqw;
-  background: rgba(58, 31, 43, 0.8);
+  background: rgba(58, 31, 43, 0.85);
+  border: 1px solid rgba(201, 162, 75, 0.45);
   backdrop-filter: blur(4px);
-  font: 600 3.2cqw var(--sans);
+  font: 600 3.1cqw var(--sans);
   color: #fff;
   white-space: nowrap;
 }
@@ -638,13 +810,13 @@ const SCOPED_CSS = `
 }
 
 .ym6-gold {
-  margin-top: 5cqw;
-  padding: 3cqw 7cqw;
+  margin-top: 3.6cqw;
+  padding: 2.6cqw 6.5cqw;
   border-radius: 6cqw;
   background: var(--gd);
-  font: 600 4.4cqw var(--sans);
+  font: 600 4.1cqw var(--sans);
   color: var(--pl);
-  box-shadow: 0 6px 18px rgba(201, 162, 75, 0.53);
+  box-shadow: 0 6px 18px rgba(201, 162, 75, 0.55);
   display: inline-block !important;
 }
 
@@ -655,14 +827,14 @@ const SCOPED_CSS = `
   right: 3cqw;
   display: flex;
   gap: 0.8cqw;
-  z-index: 6;
+  z-index: 7;
 }
 
 .ym6-bars .b {
   flex: 1;
   height: 3px;
   border-radius: 2px;
-  background: rgba(255, 255, 255, 0.44);
+  background: rgba(58, 31, 43, 0.25);
   overflow: hidden;
 }
 
@@ -675,36 +847,37 @@ const SCOPED_CSS = `
 
 .ym6-ic {
   position: absolute;
-  top: 6cqw;
+  top: 5.5cqw;
   right: 3cqw;
   display: flex;
-  gap: 2.5cqw;
-  z-index: 6;
+  gap: 2.2cqw;
+  z-index: 7;
 }
 
 .ym6-ic button {
-  width: 9cqw;
-  height: 9cqw;
+  width: 8.6cqw;
+  height: 8.6cqw;
   border-radius: 50%;
-  background: rgba(58, 31, 43, 0.53);
+  background: rgba(58, 31, 43, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   color: #fff;
   display: grid;
   place-items: center;
   backdrop-filter: blur(4px);
-  font-size: 3.4cqw;
+  font-size: 3.3cqw;
 }
 
 .ym6-eq {
   display: flex;
   gap: 2px;
   align-items: flex-end;
-  height: 4cqw;
+  height: 3.8cqw;
 }
 
 .ym6-eq i {
   width: 1.1cqw;
   background: #fff;
-  height: 30%;
+  height: 32%;
   display: block;
 }
 
@@ -715,7 +888,7 @@ const SCOPED_CSS = `
 .ym6-eq.mon i:nth-child(2) { animation-delay: 0.2s; }
 .ym6-eq.mon i:nth-child(3) { animation-delay: 0.4s; }
 
-/* Desktop Prev/Next Arrows ONLY — exact you-are-mine-code.zip */
+/* Desktop Prev/Next Arrows ONLY — NO sidebar, exact you-are-mine-code.zip */
 .ym6-nav {
   position: fixed;
   top: 50%;
@@ -723,7 +896,8 @@ const SCOPED_CSS = `
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(58, 31, 43, 0.8);
+  background: rgba(58, 31, 43, 0.84);
+  border: 1px solid rgba(201, 162, 75, 0.45);
   color: #fff;
   font-size: 20px;
   z-index: 9;
@@ -745,17 +919,7 @@ const SCOPED_CSS = `
   }
 }
 
-/* Replaceable Groom & Bride Arched Portrait Frame */
-.ym6-portrait-arch {
-  position: relative;
-  border-radius: 50% 50% 16% 16% / 36% 36% 12% 12%;
-  border: 2px solid var(--gd);
-  box-shadow: 0 10px 24px rgba(58, 31, 43, 0.22), inset 0 0 0 2px rgba(255, 250, 240, 0.78);
-  background: #fbf3e6;
-  overflow: hidden;
-}
-
-/* Full Invite Page — exact you-are-mine-code.zip */
+/* Stage 3: Full Scrollable Invite Page — exact you-are-mine-code.zip layout */
 .ym6-inv {
   position: fixed;
   inset: 0;
@@ -768,7 +932,7 @@ const SCOPED_CSS = `
 .ym6-tor {
   width: calc(100% + 8vw);
   margin: 0 -4vw;
-  height: clamp(90px, 15vw, 200px);
+  height: clamp(92px, 15vw, 190px);
   background-repeat: repeat-x;
   background-position: top center;
   background-size: auto 100%;
@@ -776,7 +940,7 @@ const SCOPED_CSS = `
 
 .ym6-wrap {
   max-width: 1000px;
-  margin: 14px auto 0;
+  margin: 12px auto 0;
   display: flex;
   flex-wrap: wrap;
   gap: 24px;
@@ -787,16 +951,16 @@ const SCOPED_CSS = `
 .ym6-oval-wrap {
   position: relative;
   z-index: 2;
-  width: clamp(190px, 40vw, 300px);
+  width: clamp(200px, 42vw, 300px);
   flex: none;
   filter: drop-shadow(0 12px 18px rgba(58, 31, 43, 0.2));
-  animation: ym6Rise 1.2s 0.3s both;
+  animation: ym6Rise 1.1s 0.25s both;
 }
 
 .ym6-card {
   flex: 1 1 320px;
   max-width: 480px;
-  padding: 52px 32px 34px;
+  padding: 44px 32px 34px;
   text-align: center;
   background: #fffaf5;
   border: 1px solid var(--gd);
@@ -806,7 +970,7 @@ const SCOPED_CSS = `
   outline: 1px solid var(--gd);
   outline-offset: -9px;
   box-shadow: 0 14px 40px rgba(58, 31, 43, 0.13);
-  animation: ym6Rise 1.2s 0.6s both;
+  animation: ym6Rise 1.1s 0.45s both;
 }
 
 .ym6-card small {
@@ -817,8 +981,8 @@ const SCOPED_CSS = `
 }
 
 .ym6-card h3 {
-  font: 500 clamp(54px, 9vw, 84px)/0.95 var(--serif);
-  margin: 14px 0 6px;
+  font: 500 clamp(52px, 9vw, 80px)/0.95 var(--serif);
+  margin: 12px 0 6px;
   font-variant-numeric: lining-nums;
 }
 
@@ -831,7 +995,7 @@ const SCOPED_CSS = `
 }
 
 .ym6-card p {
-  font: 500 17px/1.7 var(--sans);
+  font: 500 16.5px/1.68 var(--sans);
   color: #5a3a46;
 }
 
@@ -873,8 +1037,7 @@ const SCOPED_CSS = `
 }
 
 .ym6-rp {
-  display: block;
-  margin: 26px auto 0;
+  display: inline-block;
   text-decoration: underline;
   font: 500 14px var(--sans);
   color: #6b3b4d;
@@ -944,43 +1107,140 @@ export default function LakesidePalaceInvitation({
     return `${a.toUpperCase()} ${b.toUpperCase()}`;
   }, [customState.firstName, customState.secondName]);
 
+  const shortDateBadge = useMemo(() => {
+    const d = wedDate.getDate();
+    const m = MONTHS[wedDate.getMonth()]?.slice(0, 3) || 'Feb';
+    const y = wedDate.getFullYear();
+    return `${d} ${m} ${y}`;
+  }, [wedDate]);
+
   const formattedWedDate = useMemo(() => {
     if (customState.mainDate && customState.mainDate.trim()) return customState.mainDate.trim();
     return `${WEEKDAYS[wedDate.getDay()]}, ${wedDate.getDate()} ${MONTHS[wedDate.getMonth()]} ${wedDate.getFullYear()}`;
   }, [customState.mainDate, wedDate]);
 
-  // Exact 12-chapter story sequence from you-are-mine-code.zip
+  // 12-chapter story sequence combining you-are-mine-code.zip structure with ALL user-generated lakeside-palace-assets
   const chapters = useMemo(() => {
     const list: Array<{
       id: string;
       kind: 'blessing' | 'names' | 'elders' | 'parents' | 'hosts' | 'save-date' | 'event' | 'closing';
-      scene: string;
       position: 'top' | 'mid' | 'bot';
       durationMs: number;
+      garland: string;
+      cornerL: string;
+      cornerR: string;
+      tint: string;
+      bgFilter?: string;
+      groomArt?: string;
+      brideArt?: string;
+      allowCustomCouple?: boolean;
+      showEasel?: boolean;
+      showWaxSeal?: boolean;
       late?: boolean;
       eventIndex?: number;
       event?: LakesideEventItem;
     }> = [
-      { id: 'blessing', kind: 'blessing', scene: LAKESIDE_ASSETS.sceneA, position: 'top', durationMs: 5500 },
-      { id: 'names', kind: 'names', scene: LAKESIDE_ASSETS.sceneB, position: 'mid', durationMs: 5500 },
-      { id: 'elders', kind: 'elders', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
-      { id: 'parents', kind: 'parents', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 6000 },
-      { id: 'hosts', kind: 'hosts', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
-      { id: 'save-date', kind: 'save-date', scene: LAKESIDE_ASSETS.sceneC, position: 'top', durationMs: 5500 },
+      {
+        id: 'blessing',
+        kind: 'blessing',
+        position: 'top',
+        durationMs: 5500,
+        garland: LAKESIDE_ASSETS.garlandPinkWhite,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,238,228,0.28) 0%, rgba(255,246,238,0.05) 55%, rgba(246,214,196,0.18) 100%)',
+        showWaxSeal: true,
+        showEasel: true,
+      },
+      {
+        id: 'names',
+        kind: 'names',
+        position: 'mid',
+        durationMs: 5500,
+        garland: LAKESIDE_ASSETS.garlandPeachDrapes,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,232,226,0.25) 0%, rgba(255,244,234,0.04) 55%, rgba(242,208,192,0.18) 100%)',
+        groomArt: LAKESIDE_ASSETS.groomDefault,
+        brideArt: LAKESIDE_ASSETS.brideDefault,
+        allowCustomCouple: true,
+        showEasel: true,
+      },
+      {
+        id: 'elders',
+        kind: 'elders',
+        position: 'top',
+        durationMs: 5500,
+        garland: LAKESIDE_ASSETS.garlandPeachDrapes,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,245,230,0.38) 0%, rgba(255,248,236,0.14) 55%, rgba(245,222,196,0.22) 100%)',
+        showWaxSeal: true,
+      },
+      {
+        id: 'parents',
+        kind: 'parents',
+        position: 'top',
+        durationMs: 6000,
+        garland: LAKESIDE_ASSETS.garlandPeachDrapes,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,244,232,0.40) 0%, rgba(255,248,236,0.14) 55%, rgba(245,220,198,0.22) 100%)',
+      },
+      {
+        id: 'hosts',
+        kind: 'hosts',
+        position: 'top',
+        durationMs: 5500,
+        garland: LAKESIDE_ASSETS.garlandPinkWhite,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,242,236,0.40) 0%, rgba(255,248,238,0.14) 55%, rgba(245,216,204,0.22) 100%)',
+      },
+      {
+        id: 'save-date',
+        kind: 'save-date',
+        position: 'top',
+        durationMs: 5500,
+        garland: LAKESIDE_ASSETS.garlandPinkWhite,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,242,226,0.34) 0%, rgba(255,246,232,0.08) 55%, rgba(242,212,188,0.20) 100%)',
+        showEasel: true,
+        showWaxSeal: true,
+      },
       ...(customState.events || []).map((ev, idx) => {
-        const mapped = getEventSceneKey(ev.icon || ev.name, idx);
+        const cfg = getCeremonySceneConfig(ev.icon || ev.name, idx);
         return {
           id: `event-${idx}`,
           kind: 'event' as const,
-          scene: mapped.scene,
           position: 'bot' as const,
           durationMs: 6500,
-          late: mapped.late,
+          garland: cfg.garland,
+          cornerL: cfg.cornerL,
+          cornerR: cfg.cornerR,
+          tint: cfg.tint,
+          bgFilter: cfg.bgFilter,
+          groomArt: cfg.groomArt,
+          brideArt: cfg.brideArt,
+          allowCustomCouple: cfg.allowCustomCouple,
+          late: cfg.late,
           eventIndex: idx,
           event: ev,
         };
       }),
-      { id: 'closing', kind: 'closing', scene: LAKESIDE_ASSETS.sceneI, position: 'top', durationMs: 6500 },
+      {
+        id: 'closing',
+        kind: 'closing',
+        position: 'top',
+        durationMs: 6500,
+        garland: LAKESIDE_ASSETS.garlandPinkWhite,
+        cornerL: LAKESIDE_ASSETS.cornerRosesLeft,
+        cornerR: LAKESIDE_ASSETS.cornerRosesRight,
+        tint: 'linear-gradient(180deg, rgba(255,238,232,0.34) 0%, rgba(255,246,238,0.08) 55%, rgba(242,208,196,0.22) 100%)',
+        groomArt: LAKESIDE_ASSETS.thankyouGroom,
+        brideArt: LAKESIDE_ASSETS.thankyouBride,
+      },
     ];
     return list;
   }, [customState.events]);
@@ -1041,9 +1301,7 @@ export default function LakesidePalaceInvitation({
       focusRequest.eventName === 'groomPhotoUrl' ||
       focusRequest.eventName === 'bridePhotoUrl'
     ) {
-      setPhase('story');
-      setStepIndex(1); // Slide 2 (b.webp): Couple spotlight with Groom & Bride portraits
-      setPaused(true);
+      setPhase('cover');
       return;
     }
     if (sec === 'family-elders') {
@@ -1209,6 +1467,64 @@ export default function LakesidePalaceInvitation({
   const hasCustomBride = Boolean(customState.bridePhotoUrl);
   const hasAnyCustomPortrait = hasCustomGroom || hasCustomBride;
 
+  // Reusable clean Groom/Bride renderer (watercolor art by default, gold-arched portrait when user uploads photo)
+  const renderCharacterOrPortrait = (
+    role: 'groom' | 'bride',
+    defaultArt: string,
+    allowCustom: boolean,
+    frameHeightCqw = 34
+  ) => {
+    const customUrl = role === 'groom' ? customState.groomPhotoUrl : customState.bridePhotoUrl;
+    const posX = role === 'groom' ? (customState.groomPhotoPositionX ?? 50) : (customState.bridePhotoPositionX ?? 50);
+    const posY = role === 'groom' ? (customState.groomPhotoPositionY ?? 15) : (customState.bridePhotoPositionY ?? 15);
+    const scale = role === 'groom' ? (customState.groomPhotoScale ?? 1) : (customState.bridePhotoScale ?? 1);
+    const useCustom = allowCustom && Boolean(customUrl);
+    const slotKey = role === 'groom' ? 'groomPhotoUrl' : 'bridePhotoUrl';
+    const labelName = role === 'groom' ? customState.firstName : customState.secondName;
+
+    return (
+      <div
+        className="ym6-char-slot"
+        onClick={(e) => {
+          if (!isStudio) return;
+          e.stopPropagation();
+          handleStudioSelectSlot('photo', slotKey);
+        }}
+        style={{
+          width: useCustom ? `${Math.round(frameHeightCqw * 0.88)}cqw` : role === 'bride' ? '47%' : '36%',
+          cursor: isStudio ? 'pointer' : 'default',
+        }}
+      >
+        {useCustom ? (
+          <div
+            className="ym6-portrait-arch"
+            style={{
+              width: '100%',
+              height: `${frameHeightCqw}cqw`,
+              marginBottom: '2cqw',
+            }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={customUrl}
+              alt={labelName}
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                objectPosition: `${posX}% ${posY}%`,
+                transform: `scale(${scale})`,
+              }}
+            />
+          </div>
+        ) : (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img src={defaultArt} alt={labelName} className="ym6-char-art" />
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className={`ym6-root ${viewMode === 'phone' ? 'ym6-phone' : 'ym6-laptop'}`}>
       <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />
@@ -1234,20 +1550,55 @@ export default function LakesidePalaceInvitation({
             />
           ))}
 
-        {/* ================== STAGE 1: COVER CARD (v.webp) ================== */}
+        {/* ================== STAGE 1: LAKESIDE TERRACE COVER CARD ================== */}
         {(phase === 'cover' || phase === 'gate') && (
           <section className="ym6-scr ym6-cover">
-            <div className="ym6-scr ym6-cvbg">
+            {/* Background: User's Lakeside Terrace Palace */}
+            <div className="ym6-terrace-bg">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={LAKESIDE_ASSETS.coverV} alt="" />
+              <img src={LAKESIDE_ASSETS.terraceBg} alt="" />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(255,244,236,0.28) 0%, rgba(255,248,242,0.06) 48%, rgba(255,242,232,0.12) 100%)',
+                }}
+              />
             </div>
+
+            {/* Top Garland: User's Blush/Ivory Roses & Hanging Golden Lanterns */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LAKESIDE_ASSETS.garlandPinkWhite} alt="" className="ym6-garland" />
+
+            {/* Double Gold Border Ring */}
             <div className="ym6-ring" />
 
+            {/* Ambient Falling Petals */}
+            {PETALS.slice(0, 8).map((p) => (
+              <i
+                key={`cv-p-${p.id}`}
+                className="ym6-petal"
+                style={
+                  {
+                    left: `${p.left}%`,
+                    width: `${p.size}px`,
+                    height: `${p.size}px`,
+                    background: p.color,
+                    '--d': `${p.dur + 1.5}s`,
+                    '--x': `${p.drift}px`,
+                    animationDelay: `${p.delay}s`,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+
+            {/* Upper Sky Typography — cleanly positioned below garland lanterns */}
             <div
               className="ym6-txt"
               onClick={() => handleStudioSelectSlot('hero')}
               style={{
-                top: hasAnyCustomPortrait ? '22%' : '28%',
+                top: '20.5%',
                 cursor: isStudio ? 'pointer' : 'default',
                 opacity: coverAnimated ? 1 : 0,
                 transition: 'opacity 0.6s ease',
@@ -1261,78 +1612,83 @@ export default function LakesidePalaceInvitation({
               </h1>
               <p>{customState.headline || ui.inviteCelebrate}</p>
               <span className="ym6-pill">{formattedWedDate.toUpperCase()}</span>
-              <p style={{ fontSize: '3.6cqw', color: '#6b3b4d' }}>{customState.mainVenue}</p>
-
-              {/* Show clean gold portrait medallions on Cover when user replaces Groom/Bride photos */}
-              {hasAnyCustomPortrait && (
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'center',
-                    gap: '4cqw',
-                    marginTop: '3.2cqw',
-                  }}
-                >
-                  <div
-                    onClick={(e) => {
-                      if (!isStudio) return;
-                      e.stopPropagation();
-                      handleStudioSelectSlot('photo', 'groomPhotoUrl');
-                    }}
-                    className="ym6-portrait-arch"
-                    style={{
-                      width: '24cqw',
-                      height: '28cqw',
-                      cursor: isStudio ? 'pointer' : 'default',
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
-                      alt={customState.firstName}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: hasCustomGroom ? 'cover' : 'contain',
-                        objectPosition: hasCustomGroom
-                          ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
-                          : 'center bottom',
-                        transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
-                      }}
-                    />
-                  </div>
-                  <div
-                    onClick={(e) => {
-                      if (!isStudio) return;
-                      e.stopPropagation();
-                      handleStudioSelectSlot('photo', 'bridePhotoUrl');
-                    }}
-                    className="ym6-portrait-arch"
-                    style={{
-                      width: '24cqw',
-                      height: '28cqw',
-                      cursor: isStudio ? 'pointer' : 'default',
-                    }}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={customState.bridePhotoUrl || LAKESIDE_ASSETS.brideDefault}
-                      alt={customState.secondName}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: hasCustomBride ? 'cover' : 'contain',
-                        objectPosition: hasCustomBride
-                          ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
-                          : 'center bottom',
-                        transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
+              <p style={{ fontSize: '3.5cqw', color: '#5c3242' }}>{customState.mainVenue}</p>
             </div>
 
+            {/* Terrace Foreground: Groom + Wooden Easel Card + Bride (NO floating tap pills!) */}
+            <div
+              className="ym6-stage-couple"
+              style={{
+                bottom: '6.5%',
+                height: '36.5%',
+                padding: '0 2cqw',
+                justifyContent: 'space-around',
+              }}
+            >
+              {renderCharacterOrPortrait('groom', LAKESIDE_ASSETS.groomDefault, true, 34)}
+
+              {/* User's Wooden Easel Card standing between couple */}
+              <div
+                className="ym6-easel-wrap"
+                style={{
+                  width: '20cqw',
+                  marginBottom: '1.5cqw',
+                  flexShrink: 0,
+                }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={LAKESIDE_ASSETS.easelCard}
+                  alt=""
+                  style={{ width: '100%', height: 'auto', display: 'block' }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '24%',
+                    left: '21%',
+                    right: '24%',
+                    bottom: '30%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    transform: 'rotate(-2deg)',
+                    textAlign: 'center',
+                  }}
+                >
+                  <span
+                    style={{
+                      font: '700 3.3cqw/1 var(--serif)',
+                      color: '#3a1f2b',
+                      letterSpacing: '0.06em',
+                    }}
+                  >
+                    {initials}
+                  </span>
+                  <span
+                    style={{
+                      font: '600 1.8cqw/1.2 var(--sans)',
+                      color: '#b3245f',
+                      marginTop: '0.6cqw',
+                      letterSpacing: '0.05em',
+                    }}
+                  >
+                    {shortDateBadge}
+                  </span>
+                </div>
+              </div>
+
+              {renderCharacterOrPortrait('bride', LAKESIDE_ASSETS.brideDefault, true, 34)}
+            </div>
+
+            {/* Bottom Corner Florals: User's Roses, Kalash & Glowing Diyas */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LAKESIDE_ASSETS.cornerRosesLeft} alt="" className="ym6-corner-l" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LAKESIDE_ASSETS.cornerRosesRight} alt="" className="ym6-corner-r" />
+
+            {/* Subtle Bottom-Left Music Button + Bottom-Right CONTINUE Button */}
             <button
               type="button"
               className="ym6-cover-snd"
@@ -1352,7 +1708,7 @@ export default function LakesidePalaceInvitation({
           </section>
         )}
 
-        {/* ================== STAGE 0: SILK RIBBON GATE (Exact zip) ================== */}
+        {/* ================== STAGE 0: CLEAN SILK RIBBON GATE (NO CREAM BOX) ================== */}
         {(phase === 'gate' || gateOpening) && (
           <section
             onClick={handleOpenGate}
@@ -1365,6 +1721,10 @@ export default function LakesidePalaceInvitation({
               alt="Open the invitation"
               className="ym6-bow"
             />
+            {/* User's Crimson Lotus Wax Seal crest below bow */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={LAKESIDE_ASSETS.waxSeal} alt="" className="ym6-gate-seal" />
+
             <div className="ym6-gtxt">
               <div className="ym6-mono">{initials}</div>
               <div className="ym6-nm">
@@ -1438,13 +1798,161 @@ export default function LakesidePalaceInvitation({
               }
             }}
           >
-            {/* Scene background with Ken Burns motion */}
-            <div key={activeChapter.scene} className="ym6-bg on">
+            {/* Lakeside Terrace Panoramic Backdrop with Ken Burns & Ceremony Tint */}
+            <div key={`bg-${activeChapter.id}`} className="ym6-terrace-bg kb">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={activeChapter.scene} alt="" />
+              <img
+                src={LAKESIDE_ASSETS.terraceBg}
+                alt=""
+                style={{ filter: activeChapter.bgFilter }}
+              />
+              <div style={{ position: 'absolute', inset: 0, background: activeChapter.tint }} />
             </div>
 
-            {/* Ambient falling petals */}
+            {/* Chapter Garland */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={activeChapter.garland} alt="" className="ym6-garland" />
+
+            {/* Double Gold Border */}
+            <div className="ym6-ring" />
+
+            {/* Ceremony / Chapter Characters or Props on the Terrace */}
+            {activeChapter.groomArt && activeChapter.brideArt && (
+              <div
+                key={`chars-${activeChapter.id}`}
+                className="ym6-stage-couple"
+                style={{
+                  bottom: activeChapter.kind === 'event' ? '26%' : activeChapter.kind === 'closing' ? '4.5%' : '7%',
+                  height: activeChapter.kind === 'event' ? '45%' : activeChapter.kind === 'closing' ? '39%' : '42%',
+                  padding: '0 2cqw',
+                  justifyContent: 'space-around',
+                  animation: 'ym6Rise 0.85s both',
+                }}
+              >
+                {renderCharacterOrPortrait(
+                  'groom',
+                  activeChapter.groomArt,
+                  Boolean(activeChapter.allowCustomCouple),
+                  activeChapter.kind === 'event' ? 35 : 38
+                )}
+
+                {activeChapter.showEasel && (
+                  <div className="ym6-easel-wrap" style={{ width: '19cqw', marginBottom: '2cqw', flexShrink: 0 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={LAKESIDE_ASSETS.easelCard} alt="" style={{ width: '100%', height: 'auto' }} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '24%',
+                        left: '21%',
+                        right: '24%',
+                        bottom: '30%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: 'rotate(-2deg)',
+                      }}
+                    >
+                      <span style={{ font: '700 3.2cqw/1 var(--serif)', color: '#3a1f2b' }}>{initials}</span>
+                      <span style={{ font: '600 1.8cqw/1.2 var(--sans)', color: '#b3245f', marginTop: '0.5cqw' }}>
+                        {shortDateBadge}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {renderCharacterOrPortrait(
+                  'bride',
+                  activeChapter.brideArt,
+                  Boolean(activeChapter.allowCustomCouple),
+                  activeChapter.kind === 'event' ? 35 : 38
+                )}
+              </div>
+            )}
+
+            {/* Standalone Easel / Lotus Wax Seal centerpiece for Blessing, Elders & Save-the-Date slides */}
+            {!activeChapter.groomArt && (activeChapter.showEasel || activeChapter.showWaxSeal) && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: activeChapter.kind === 'save-date' ? '8%' : '12%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  zIndex: 3,
+                  pointerEvents: 'none',
+                  animation: 'ym6Rise 0.9s 0.3s both',
+                }}
+              >
+                {activeChapter.showEasel ? (
+                  <div className="ym6-easel-wrap" style={{ width: activeChapter.kind === 'save-date' ? '40cqw' : '34cqw' }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={LAKESIDE_ASSETS.easelCard} alt="" style={{ width: '100%', height: 'auto' }} />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: '21%',
+                        left: '21%',
+                        right: '24%',
+                        bottom: '28%',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        transform: 'rotate(-2deg)',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {activeChapter.showWaxSeal && (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={LAKESIDE_ASSETS.waxSeal}
+                          alt=""
+                          style={{ width: '10cqw', height: '10cqw', marginBottom: '1.2cqw' }}
+                        />
+                      )}
+                      <span style={{ font: '700 4.6cqw/1.05 var(--serif)', color: '#3a1f2b' }}>{initials}</span>
+                      <span style={{ font: '600 2.6cqw/1.3 var(--sans)', color: '#b3245f', marginTop: '0.8cqw' }}>
+                        {shortDateBadge}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={LAKESIDE_ASSETS.waxSeal}
+                    alt=""
+                    style={{
+                      width: '22cqw',
+                      height: '22cqw',
+                      filter: 'drop-shadow(0 8px 16px rgba(58,31,43,0.28))',
+                    }}
+                  />
+                )}
+              </div>
+            )}
+
+            {/* Matching Chapter Floral Corners */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeChapter.cornerL}
+              alt=""
+              className="ym6-corner-l"
+              style={activeChapter.kind === 'event' ? { width: '28cqw', maxHeight: '16%' } : undefined}
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeChapter.cornerR}
+              alt=""
+              className="ym6-corner-r"
+              style={activeChapter.kind === 'event' ? { width: '28cqw', maxHeight: '16%' } : undefined}
+            />
+
+            {/* Ambient Falling Petals */}
             {PETALS.map((p) => (
               <i
                 key={`story-p-${p.id}`}
@@ -1536,123 +2044,20 @@ export default function LakesidePalaceInvitation({
               )}
 
               {activeChapter.kind === 'names' && (
-                <div>
-                  <h1 onClick={() => handleStudioSelectSlot('names')}>
+                <div onClick={() => handleStudioSelectSlot('names')}>
+                  <h1>
                     {customState.firstName}
                     <i>{customState.joiner || '&'}</i>
                     {customState.secondName}
                   </h1>
-
-                  {/* Replaceable Groom & Bride Portraits — Watercolor Art by default or User Uploaded Photos */}
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'center',
-                      alignItems: 'flex-end',
-                      gap: '5cqw',
-                      marginTop: '5cqw',
-                    }}
-                  >
-                    <div
-                      onClick={(e) => {
-                        if (!isStudio) return;
-                        e.stopPropagation();
-                        handleStudioSelectSlot('photo', 'groomPhotoUrl');
-                      }}
-                      style={{
-                        width: '34cqw',
-                        height: '42cqw',
-                        cursor: isStudio ? 'pointer' : 'default',
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {hasCustomGroom ? (
-                        <div className="ym6-portrait-arch" style={{ width: '100%', height: '100%' }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={customState.groomPhotoUrl}
-                            alt={customState.firstName}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              objectPosition: `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`,
-                              transform: `scale(${customState.groomPhotoScale ?? 1})`,
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={LAKESIDE_ASSETS.groomDefault}
-                          alt={customState.firstName}
-                          style={{
-                            height: '100%',
-                            width: 'auto',
-                            maxWidth: '100%',
-                            objectFit: 'contain',
-                            filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))',
-                          }}
-                        />
-                      )}
-                    </div>
-
-                    <div
-                      onClick={(e) => {
-                        if (!isStudio) return;
-                        e.stopPropagation();
-                        handleStudioSelectSlot('photo', 'bridePhotoUrl');
-                      }}
-                      style={{
-                        width: '34cqw',
-                        height: '42cqw',
-                        cursor: isStudio ? 'pointer' : 'default',
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {hasCustomBride ? (
-                        <div className="ym6-portrait-arch" style={{ width: '100%', height: '100%' }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={customState.bridePhotoUrl}
-                            alt={customState.secondName}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                              objectPosition: `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`,
-                              transform: `scale(${customState.bridePhotoScale ?? 1})`,
-                            }}
-                          />
-                        </div>
-                      ) : (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          src={LAKESIDE_ASSETS.brideDefault}
-                          alt={customState.secondName}
-                          style={{
-                            height: '100%',
-                            width: 'auto',
-                            maxWidth: '100%',
-                            objectFit: 'contain',
-                            filter: 'drop-shadow(0 6px 12px rgba(58,31,43,0.16))',
-                          }}
-                        />
-                      )}
-                    </div>
-                  </div>
                 </div>
               )}
 
               {activeChapter.kind === 'elders' && (
                 <div onClick={() => handleStudioSelectSlot('family')}>
-                  <p style={{ color: '#8a6a78' }}>{ui.togetherFamilies}</p>
+                  <p style={{ color: '#6b4956' }}>{ui.togetherFamilies}</p>
                   <small>{ui.divineBlessings}</small>
-                  <p>{customState.eldersBlessing}</p>
+                  <p style={{ marginTop: '1.5cqw' }}>{customState.eldersBlessing}</p>
                 </div>
               )}
 
@@ -1709,9 +2114,9 @@ export default function LakesidePalaceInvitation({
               )}
 
               {activeChapter.kind === 'closing' && (
-                <div onClick={() => handleStudioSelectSlot('words')}>
-                  <h2 style={{ fontSize: '10cqw' }}>{customState.closingHeading || ui.presenceBlessing}</h2>
-                  <p style={{ color: 'var(--pk)', fontWeight: 600, marginTop: '2cqw' }}>
+                <div onClick={() => handleStudioSelectSlot('closing')}>
+                  <h2 style={{ fontSize: '9.4cqw' }}>{customState.closingHeading || ui.presenceBlessing}</h2>
+                  <p style={{ color: 'var(--pk)', fontWeight: 600, marginTop: '1.6cqw' }}>
                     {customState.closingNote || ui.waitingWelcome}
                   </p>
                   <button
@@ -1738,8 +2143,8 @@ export default function LakesidePalaceInvitation({
                   openDirections(activeChapter.event?.venue);
                 }}
               >
-                <span style={{ display: 'grid', placeItems: 'center', width: '4.2cqw', height: '4.2cqw' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
+                <span style={{ display: 'grid', placeItems: 'center', width: '4cqw', height: '4cqw' }}>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2">
                     <path d="M3 11l18-8-8 18-2-8z" />
                   </svg>
                 </span>
@@ -1750,7 +2155,7 @@ export default function LakesidePalaceInvitation({
         )}
       </div>
 
-      {/* Desktop Left/Right Arrows ONLY in Story Mode — exact you-are-mine-code.zip */}
+      {/* Desktop Left/Right Arrows ONLY in Story Mode — NO sidebar */}
       {phase === 'story' && viewMode === 'laptop' && (
         <>
           <button
@@ -1778,108 +2183,132 @@ export default function LakesidePalaceInvitation({
           className="ym6-inv"
           style={{ background: `#fbf6ec url(${LAKESIDE_ASSETS.paperTexture}) center / cover fixed` }}
         >
-          {/* Repeating Marigold & Rose Bell Toran */}
+          {/* Top Repeating Marigold & Lantern Garland */}
           <div
             className="ym6-tor"
-            style={{ backgroundImage: `url(${LAKESIDE_ASSETS.toran})` }}
+            style={{ backgroundImage: `url(${LAKESIDE_ASSETS.garlandMarigold})` }}
           />
 
           <div className="ym6-wrap">
-            {/* Floral Wreathed Oval Frame (exact zip SVG wreath + oval.jpg OR Custom Groom & Bride Photos) */}
+            {/* Floral Wreathed Oval Medallion — Lakeside Terrace Couple OR Uploaded Groom/Bride Photos */}
             <div className="ym6-oval-wrap">
-              {hasAnyCustomPortrait ? (
-                <div style={{ position: 'relative', width: '100%', aspectRatio: '300 / 370' }}>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: '8.2% 10%',
-                      borderRadius: '50%',
-                      overflow: 'hidden',
-                      display: 'flex',
-                      background: '#fbf3e6',
-                    }}
-                  >
+              <div style={{ position: 'relative', width: '100%', aspectRatio: '300 / 370' }}>
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: '8.2% 10%',
+                    borderRadius: '50%',
+                    overflow: 'hidden',
+                    display: 'flex',
+                    background: '#fbf3e6',
+                  }}
+                >
+                  {hasAnyCustomPortrait ? (
+                    <>
+                      <div
+                        onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
+                        style={{
+                          flex: 1,
+                          height: '100%',
+                          overflow: 'hidden',
+                          borderRight: '1.5px solid #c9a24b',
+                          cursor: isStudio ? 'pointer' : 'default',
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
+                          alt={customState.firstName}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: hasCustomGroom ? 'cover' : 'contain',
+                            objectPosition: hasCustomGroom
+                              ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
+                              : 'center bottom',
+                            transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
+                          }}
+                        />
+                      </div>
+                      <div
+                        onClick={() => handleStudioSelectSlot('photo', 'bridePhotoUrl')}
+                        style={{
+                          flex: 1,
+                          height: '100%',
+                          overflow: 'hidden',
+                          cursor: isStudio ? 'pointer' : 'default',
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={customState.bridePhotoUrl || LAKESIDE_ASSETS.brideDefault}
+                          alt={customState.secondName}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: hasCustomBride ? 'cover' : 'contain',
+                            objectPosition: hasCustomBride
+                              ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
+                              : 'center bottom',
+                            transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
+                          }}
+                        />
+                      </div>
+                    </>
+                  ) : (
                     <div
-                      onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
-                      style={{ flex: 1, height: '100%', overflow: 'hidden', borderRight: '1.5px solid #c9a24b', cursor: isStudio ? 'pointer' : 'default' }}
+                      onClick={() => handleStudioSelectSlot('photo')}
+                      style={{
+                        position: 'relative',
+                        width: '100%',
+                        height: '100%',
+                        cursor: isStudio ? 'pointer' : 'default',
+                      }}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
+                        src={LAKESIDE_ASSETS.terraceBg}
+                        alt=""
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center bottom' }}
+                      />
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={LAKESIDE_ASSETS.groomDefault}
                         alt={customState.firstName}
                         style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: hasCustomGroom ? 'cover' : 'contain',
-                          objectPosition: hasCustomGroom
-                            ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
-                            : 'center bottom',
-                          transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
+                          position: 'absolute',
+                          left: '8%',
+                          bottom: '6%',
+                          height: '62%',
+                          width: 'auto',
+                          objectFit: 'contain',
+                          filter: 'drop-shadow(0 4px 8px rgba(58,31,43,0.22))',
                         }}
                       />
-                    </div>
-                    <div
-                      onClick={() => handleStudioSelectSlot('photo', 'bridePhotoUrl')}
-                      style={{ flex: 1, height: '100%', overflow: 'hidden', cursor: isStudio ? 'pointer' : 'default' }}
-                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={customState.bridePhotoUrl || LAKESIDE_ASSETS.brideDefault}
+                        src={LAKESIDE_ASSETS.brideDefault}
                         alt={customState.secondName}
                         style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: hasCustomBride ? 'cover' : 'contain',
-                          objectPosition: hasCustomBride
-                            ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
-                            : 'center bottom',
-                          transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
+                          position: 'absolute',
+                          right: '6%',
+                          bottom: '6%',
+                          height: '60%',
+                          width: 'auto',
+                          objectFit: 'contain',
+                          filter: 'drop-shadow(0 4px 8px rgba(58,31,43,0.22))',
                         }}
                       />
                     </div>
-                  </div>
-                  <svg
-                    viewBox="0 0 300 370"
-                    style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
-                  >
-                    <ellipse cx="150" cy="185" rx="125" ry="160" fill="none" stroke="#c9a24b" strokeWidth="3" />
-                    {OVAL_WREATH.map((fl) => (
-                      <g key={fl.i}>
-                        <ellipse
-                          cx={fl.x + 4}
-                          cy={fl.y + 3}
-                          rx="9"
-                          ry="4"
-                          fill="#3d8b4f"
-                          transform={`rotate(${fl.deg} ${fl.x} ${fl.y})`}
-                        />
-                        <circle cx={fl.x} cy={fl.y} r="9" fill={fl.fill} />
-                      </g>
-                    ))}
-                  </svg>
+                  )}
                 </div>
-              ) : (
+
+                {/* Floral Wreath Ring */}
                 <svg
                   viewBox="0 0 300 370"
-                  style={{ width: '100%', height: 'auto', display: 'block', cursor: isStudio ? 'pointer' : 'default' }}
-                  onClick={() => handleStudioSelectSlot('photo')}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
                 >
-                  <defs>
-                    <clipPath id="ym6-oc">
-                      <ellipse cx="150" cy="185" rx="120" ry="155" />
-                    </clipPath>
-                  </defs>
-                  <ellipse cx="150" cy="185" rx="125" ry="160" fill="#fffaf0" stroke="#c9a24b" strokeWidth="3" />
-                  <g clipPath="url(#ym6-oc)">
-                    <image
-                      href={LAKESIDE_ASSETS.oval}
-                      x="30"
-                      y="30"
-                      width="240"
-                      height="310"
-                      preserveAspectRatio="xMidYMid slice"
-                    />
-                  </g>
+                  <ellipse cx="150" cy="185" rx="125" ry="160" fill="none" stroke="#c9a24b" strokeWidth="3" />
                   {OVAL_WREATH.map((fl) => (
                     <g key={fl.i}>
                       <ellipse
@@ -1894,11 +2323,17 @@ export default function LakesidePalaceInvitation({
                     </g>
                   ))}
                 </svg>
-              )}
+              </div>
             </div>
 
-            {/* Arched Cream Invitation Card — exact you-are-mine-code.zip */}
+            {/* Arched Cream Invitation Card — exact you-are-mine-code.zip + lotus wax seal crest */}
             <div className="ym6-card">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={LAKESIDE_ASSETS.waxSeal}
+                alt=""
+                style={{ width: '54px', height: '54px', margin: '0 auto 10px', display: 'block' }}
+              />
               <small>{customState.eyebrow || ui.withJoy}</small>
               <h3 onClick={() => handleStudioSelectSlot('names')}>
                 {customState.firstName}
@@ -1935,7 +2370,9 @@ export default function LakesidePalaceInvitation({
               >
                 {customState.groomParents ? <div>{customState.groomParents}</div> : null}
                 {customState.brideParents ? <div>{customState.brideParents}</div> : null}
-                {customState.host ? <div style={{ marginTop: '4px', color: '#9c1c52', fontWeight: 600 }}>{customState.host}</div> : null}
+                {customState.host ? (
+                  <div style={{ marginTop: '4px', color: '#9c1c52', fontWeight: 600 }}>{customState.host}</div>
+                ) : null}
               </div>
 
               <div style={{ display: 'flex', gap: '10px', marginTop: '16px', flexWrap: 'wrap' }}>
@@ -1986,7 +2423,7 @@ export default function LakesidePalaceInvitation({
             >
               {isMuted || !isPlaying ? '♪ Play Music' : '❚❚ Pause Music'}
             </button>
-            <button type="button" className="ym6-rp" style={{ margin: 0 }} onClick={replayAll}>
+            <button type="button" className="ym6-rp" onClick={replayAll}>
               {ui.watchAgain || 'Replay the invitation'}
             </button>
           </div>
