@@ -121,12 +121,12 @@ export const GrandEntranceGate = ({
     } catch (e) {}
   }
 
-  const [liveNames, setLiveNames] = useState('');
+  const [liveUpdate, setLiveUpdate] = useState(null);
 
   React.useEffect(() => {
     const handleMsg = (e) => {
-      if (e.data?.type === 'INK_IVORY_CUSTOM_UPDATE' && e.data.payload?.names) {
-        setLiveNames(e.data.payload.names);
+      if (e.data?.type === 'INK_IVORY_CUSTOM_UPDATE' && e.data.payload) {
+        setLiveUpdate((prev) => ({ ...(prev || {}), ...e.data.payload }));
       }
     };
     window.addEventListener('message', handleMsg);
@@ -134,10 +134,10 @@ export const GrandEntranceGate = ({
   }, []);
 
   const coupleNames =
-    liveNames ||
+    liveUpdate?.names ||
+    weddingData?.couple?.names ||
     queryNames ||
     sessionNames ||
-    weddingData?.couple?.names ||
     'Aarav & Riya';
 
   const couple = {

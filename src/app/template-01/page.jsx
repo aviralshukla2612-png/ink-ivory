@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { weddingData } from '@/data/weddingData';
 import { SliderProvider, resolveTemplate01Slide } from '@/context/SliderContext';
+import { parseCoupleNames, formatCoupleDisplay } from '@/utils/coupleNames';
 
 // Section 01: Preloader (Clean CSS radial gradient, no image file)
 import Preloader from '@/components/template01/intro/Preloader';
@@ -60,6 +61,7 @@ function syncTemplate01Events(customEvents) {
 
 function Template01Content() {
   const searchParams = useSearchParams();
+  const isPublished = searchParams.get('published') === 'true';
   const isDemo = searchParams.get('mode') === 'demo' || searchParams.get('demo') === 'true';
   const isStudio = searchParams.get('studio') === '1' || searchParams.get('skipOpening') === 'true';
   const viewMode = searchParams.get('view') || '';
@@ -73,6 +75,7 @@ function Template01Content() {
   const customFirstName = searchParams.get('firstName');
   const customSecondName = searchParams.get('secondName');
   const customJoiner = searchParams.get('nameJoiner');
+  const customLanguage = searchParams.get('cardLanguage');
   const customDate = searchParams.get('date');
   const customTime = searchParams.get('time');
   const customVenue = searchParams.get('venue');
@@ -83,6 +86,9 @@ function Template01Content() {
   const customAudioEnd = searchParams.get('audioEnd') || searchParams.get('audioEndTime');
   const customAudioClip = searchParams.get('audioClipDuration');
   const customAudioSource = searchParams.get('audioSource');
+
+  // Keep reactive studio postMessage edits so stale initial iframe URL params never revert live selections
+  const [liveFields, setLiveFields] = useState(null);
 
   // Synchronously read sessionStorage on client if available
   let sessionCustom = {};
@@ -95,40 +101,61 @@ function Template01Content() {
     } catch (e) {}
   }
 
-  const formatJoinedNames = (fn, sn, j, fallback) => {
-    const a = fn || '';
-    const b = sn || '';
-    if (a && b) return `${a} ${j || '&'} ${b}`;
-    if (a || b) return a || b;
+  const pickField = (liveVal, sessionVal, queryVal, fallback = undefined) => {
+    if (liveVal !== undefined && liveVal !== null) return liveVal;
+    if (isStudio && !isPublished) {
+      if (sessionVal !== undefined && sessionVal !== null) return sessionVal;
+      if (queryVal !== undefined && queryVal !== null) return queryVal;
+    } else {
+      if (queryVal !== undefined && queryVal !== null) return queryVal;
+      if (sessionVal !== undefined && sessionVal !== null) return sessionVal;
+    }
     return fallback;
   };
 
-  // Derive effective personalized values synchronously before initial render
-  const effectiveNames =
-    formatJoinedNames(
-      customFirstName || sessionCustom.firstName,
-      customSecondName || sessionCustom.secondName,
-      customJoiner || sessionCustom.nameJoiner,
-      ''
-    ) ||
-    customNames ||
-    sessionCustom.names ||
-    weddingData.couple.names ||
-    'Aarav & Riya';
-  const effectiveDate = customDate || sessionCustom.date || weddingData.couple.dateDisplay;
-  const effectiveTime = customTime || sessionCustom.time || weddingData.couple.timeDisplay;
-  const effectiveCity = customCity || sessionCustom.city || weddingData.couple.cityDisplay;
-  const effectiveVenue = customVenue || sessionCustom.venue || weddingData.venue.name;
-  const effectiveBrideParents = customBrideParents || sessionCustom.brideParents || weddingData.families?.brideSide?.parents;
-  const effectiveGroomParents = customGroomParents || sessionCustom.groomParents || weddingData.families?.groomSide?.parents;
-  const effectiveHost = searchParams.get('host') || sessionCustom.host || '';
-  const effectiveMessage = searchParams.get('message') || sessionCustom.message || '';
-  const effectiveRsvp = searchParams.get('rsvp') || sessionCustom.rsvp || '';
-  const effectiveAudioStart = Number(customAudioStart) || Number(sessionCustom.audioStartTime) || 4;
-  const effectiveAudioEnd = Number(customAudioEnd) || Number(sessionCustom.audioEndTime) || (customAudioClip ? (effectiveAudioStart + Number(customAudioClip)) : 0);
+  const {
+    first: effectiveFirst,
+    second: effectiveSecond,
+    joiner: effectiveJoiner,
+  } = parseCoupleNames(
+    pickField(liveFields?.names, sessionCustom.names, customNames, weddingData.couple.names || 'Aarav & Riya'),
+    {
+      firstName: pickField(liveFields?.firstName, sessionCustom.firstName, customFirstName, undefined),
+      secondName: pickField(liveFields?.secondName, sessionCustom.secondName, customSecondName, undefined),
+      nameJoiner: pickField(liveFields?.nameJoiner, sessionCustom.nameJoiner, customJoiner, undefined),
+      fallbackFirst: 'Aarav',
+      fallbackSecond: 'Riya',
+      defaultJoiner: '&',
+    }
+  );
+  const effectiveCardLanguage = pickField(
+    liveFields?.cardLanguage,
+    sessionCustom.cardLanguage,
+    customLanguage,
+    'en'
+  );
+  const effectiveNames = formatCoupleDisplay(effectiveFirst, effectiveSecond, effectiveJoiner);
+  const effectiveDate = pickField(liveFields?.date, sessionCustom.date, customDate, weddingData.couple.dateDisplay);
+  const effectiveTime = pickField(liveFields?.time, sessionCustom.time, customTime, weddingData.couple.timeDisplay);
+  const effectiveCity = pickField(liveFields?.city, sessionCustom.city, customCity, weddingData.couple.cityDisplay);
+  const effectiveVenue = pickField(liveFields?.venue, sessionCustom.venue, customVenue, weddingData.venue.name);
+  const effectiveBrideParents = pickField(liveFields?.brideParents, sessionCustom.brideParents, customBrideParents, weddingData.families?.brideSide?.parents);
+  const effectiveGroomParents = pickField(liveFields?.groomParents, sessionCustom.groomParents, customGroomParents, weddingData.families?.groomSide?.parents);
+  const effectiveHost = pickField(liveFields?.host, sessionCustom.host, searchParams.get('host'), '');
+  const effectiveMessage = pickField(liveFields?.message, sessionCustom.message, searchParams.get('message'), '');
+  const effectiveRsvp = pickField(liveFields?.rsvp, sessionCustom.rsvp, searchParams.get('rsvp'), '');
+  const effectiveAudioStart = Number(liveFields?.audioStartTime ?? customAudioStart) || Number(sessionCustom.audioStartTime) || 4;
+  const effectiveAudioEnd = Number(liveFields?.audioEndTime ?? customAudioEnd) || Number(sessionCustom.audioEndTime) || (customAudioClip ? (effectiveAudioStart + Number(customAudioClip)) : 0);
 
   // Immediately synchronize static singleton so all child modules render updated values on frame 1
+  weddingData.couple.firstName = effectiveFirst;
+  weddingData.couple.secondName = effectiveSecond;
+  weddingData.couple.nameJoiner = effectiveJoiner;
+  weddingData.couple.cardLanguage = effectiveCardLanguage;
   weddingData.couple.names = effectiveNames;
+  weddingData.couple.namesShort = effectiveSecond
+    ? `${effectiveFirst.charAt(0).toUpperCase()} ${effectiveJoiner} ${effectiveSecond.charAt(0).toUpperCase()}`
+    : effectiveFirst.slice(0, 2).toUpperCase();
   weddingData.couple.dateDisplay = effectiveDate;
   weddingData.couple.timeDisplay = effectiveTime;
   weddingData.couple.cityDisplay = effectiveCity;
@@ -222,11 +249,35 @@ function Template01Content() {
       }
       if (e.data?.type === 'INK_IVORY_CUSTOM_UPDATE') {
         const d = e.data.payload || {};
-        if (d.firstName || d.secondName) {
-          const j = (d.nameJoiner && String(d.nameJoiner).trim()) || '&';
-          weddingData.couple.names = [d.firstName || '', d.secondName || ''].filter(Boolean).join(` ${j} `) || d.names || weddingData.couple.names;
-        } else if (d.names) {
-          weddingData.couple.names = d.names;
+        setLiveFields((prev) => ({ ...(prev || {}), ...d }));
+        if (d.cardLanguage !== undefined) {
+          weddingData.couple.cardLanguage = d.cardLanguage;
+        }
+        if (
+          d.firstName !== undefined ||
+          d.secondName !== undefined ||
+          d.nameJoiner !== undefined ||
+          d.names !== undefined
+        ) {
+          const parsedCouple = parseCoupleNames(d.names, {
+            firstName: d.firstName,
+            secondName: d.secondName,
+            nameJoiner: d.nameJoiner,
+            fallbackFirst: weddingData.couple.firstName || 'Aarav',
+            fallbackSecond: weddingData.couple.secondName ?? '',
+            defaultJoiner: weddingData.couple.nameJoiner || '&',
+          });
+          weddingData.couple.firstName = parsedCouple.first;
+          weddingData.couple.secondName = parsedCouple.second;
+          weddingData.couple.nameJoiner = parsedCouple.joiner;
+          weddingData.couple.names = formatCoupleDisplay(
+            parsedCouple.first,
+            parsedCouple.second,
+            parsedCouple.joiner
+          );
+          weddingData.couple.namesShort = parsedCouple.second
+            ? `${parsedCouple.first.charAt(0).toUpperCase()} ${parsedCouple.joiner} ${parsedCouple.second.charAt(0).toUpperCase()}`
+            : parsedCouple.first.slice(0, 2).toUpperCase();
         }
         if (d.date) weddingData.couple.dateDisplay = d.date;
         if (d.time) weddingData.couple.timeDisplay = d.time;

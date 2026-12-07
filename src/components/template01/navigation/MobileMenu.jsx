@@ -3,6 +3,7 @@
 import React from 'react';
 import { X, Sparkles, DoorOpen, Calendar, MapPin, Heart } from 'lucide-react';
 import GoldDivider from '../ui/GoldDivider';
+import { weddingData } from '@/data/weddingData';
 
 export default function MobileMenu({
   isOpen,
@@ -37,10 +38,10 @@ export default function MobileMenu({
           <div className="flex items-center justify-between pb-6 border-b border-[#C5A46D]/20">
             <div>
               <span className="font-cormorant text-2xl text-[#F7F3EB] font-light">
-                Aarav & Riya
+                {weddingData?.couple?.names || 'Aarav & Riya'}
               </span>
               <p className="text-[10px] tracking-[0.25em] uppercase text-[#C5A46D]">
-                18 December 2026
+                {weddingData?.couple?.dateDisplay || '18 December 2026'}
               </p>
             </div>
             <button

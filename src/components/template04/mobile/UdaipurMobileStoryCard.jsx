@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
+import { getCardStrings } from '@/lib/i18n/card-languages';
 
 const DEFAULT_IMAGES = {
   cover: '/template-04-mobile/cover.jpg',
@@ -555,9 +556,10 @@ export default function UdaipurMobileStoryCard({
   const touchStartX = useRef(null);
   const initialNamesSigRef = useRef(null);
 
-  const bride = customState.bride || 'Tara';
-  const groom = customState.groom || 'Kabir';
+  const bride = customState.bride ?? 'Tara';
+  const groom = customState.groom ?? 'Kabir';
   const joiner = customState.joiner || '&';
+  const t = getCardStrings(customState.cardLanguage);
 
   // In Customize Studio, reveal Card 0 as soon as names or invitation note are typed so live edits are visible right away
   useEffect(() => {
@@ -798,7 +800,7 @@ export default function UdaipurMobileStoryCard({
 
   const waClean = String(customState.whatsapp || '919999999999').replace(/[^\d]/g, '') || '919999999999';
   const waHref = `https://wa.me/${waClean}?text=${encodeURIComponent(
-    `Warmest wishes to ${bride} & ${groom}! We will be delighted to join your wedding celebrations.`
+    `Warmest wishes to ${groom ? `${bride} ${joiner} ${groom}` : bride}! We will be delighted to join your wedding celebrations.`
   )}`;
 
   const renderCardBody = () => {
@@ -950,7 +952,13 @@ export default function UdaipurMobileStoryCard({
 
         {/* Header & Interactive Rolling Scroll Card */}
         <div className={`ums-hdr ${scene === 'cards' ? '' : 'ums-hid'}`}>
-          <span>{bride}</span> <em>{joiner}</em> <span>{groom}</span>
+          <span>{bride}</span>
+          {groom ? (
+            <>
+              {' '}
+              <em>{joiner}</em> <span>{groom}</span>
+            </>
+          ) : null}
         </div>
 
         <div className={`ums-card-wrap ${cardAnim} ${scene === 'cards' ? '' : 'ums-hid'}`}>
@@ -996,7 +1004,13 @@ export default function UdaipurMobileStoryCard({
             <div className="ums-dwrap">
               <div className="ums-sm">With joy, we invite you to celebrate</div>
               <div className="ums-nm">
-                <span>{bride}</span> <em>{joiner}</em> <span>{groom}</span>
+                <span>{bride}</span>
+                {groom ? (
+                  <>
+                    {' '}
+                    <em>{joiner}</em> <span>{groom}</span>
+                  </>
+                ) : null}
               </div>
               {(customState.brideP || customState.groomP) && (
                 <div className="ums-rs" style={{ fontSize: '3.2cqw' }}>
@@ -1051,10 +1065,10 @@ export default function UdaipurMobileStoryCard({
             <div className="ums-ui">
               <div className="ums-cd">
                 {[
-                  ['Days', countdown.d],
-                  ['Hours', countdown.h],
-                  ['Minutes', countdown.m],
-                  ['Seconds', countdown.s],
+                  [t.days, countdown.d],
+                  [t.hours, countdown.h],
+                  [t.minutes, countdown.m],
+                  [t.seconds, countdown.s],
                 ].map(([label, val]) => (
                   <div key={label}>
                     <b>{val}</b>
@@ -1073,7 +1087,7 @@ export default function UdaipurMobileStoryCard({
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M3 21h18M12 12v.01M15 6l4 1v14" />
                 </svg>
-                Open the invitation
+                {t.openInvitation}
               </button>
               <div className="ums-links">
                 <button
@@ -1089,7 +1103,7 @@ export default function UdaipurMobileStoryCard({
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="M3 7l9 6 9-6" />
                   </svg>
-                  Reply to the invitation
+                  {t.replyInvitation}
                 </button>
                 <button
                   type="button"

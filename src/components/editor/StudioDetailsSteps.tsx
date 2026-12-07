@@ -26,6 +26,9 @@ import {
 } from 'lucide-react';
 import { EditableFields } from '@/types';
 import { AccordionStep, CARD_LANGUAGES } from './StudioAccordion';
+import { splitNamesPair } from '@/utils/coupleNames';
+
+export { splitNamesPair };
 
 export type AccordionStepId =
   | 'names'
@@ -165,21 +168,6 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         totalSlots: 0,
       };
   }
-}
-
-export function splitNamesPair(
-  rawNames?: string,
-  fallbackFirst = 'Aarav',
-  fallbackSecond = 'Riya'
-): [string, string] {
-  if (!rawNames || !rawNames.trim()) return [fallbackFirst, fallbackSecond];
-  const parts = rawNames
-    .split(/\s*(?:&|\band\b|\bweds\b|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s*/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) return [parts[0], parts[1]];
-  if (parts.length === 1) return [parts[0], ''];
-  return [fallbackFirst, fallbackSecond];
 }
 
 const T5_DEFAULT_STORIES = [

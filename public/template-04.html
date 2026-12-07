@@ -295,15 +295,20 @@ function parseEventDate(dateStr, timeStr, fallbackIso) {
   return d;
 }
 
+const SPLIT_JOINER_RE = /(?:\s*(?:&|\+|♡|❤)\s*|\s+(?:and|weds|with|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s+)/i;
+const CAPTURE_JOINER_RE = /(?:\s*(&|\+|♡|❤)\s*|\s+(and|weds|with|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s+)/i;
+
 function applyPayload(p) {
   if (!p || typeof p !== 'object') return;
-  if (p.firstName) C.bride = p.firstName;
-  if (p.secondName) C.groom = p.secondName;
+  if (p.firstName !== undefined) C.bride = p.firstName;
+  if (p.secondName !== undefined) C.groom = p.secondName;
   if (p.nameJoiner !== undefined) C.joiner = p.nameJoiner || 'Weds';
-  if (!p.firstName && !p.secondName && p.names) {
-    const parts = String(p.names).split(/&|\band\b/i).map(s => s.trim());
+  if (p.firstName === undefined && p.secondName === undefined && p.names) {
+    const jm = String(p.names).match(CAPTURE_JOINER_RE);
+    if (p.nameJoiner === undefined && jm) C.joiner = (jm[1] || jm[2] || '').trim() || C.joiner;
+    const parts = String(p.names).split(SPLIT_JOINER_RE).map(s => s.trim()).filter(Boolean);
     if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
-    else if (parts[0]) { C.bride = parts[0]; }
+    else if (parts[0]) { C.bride = parts[0]; C.groom = ''; }
   }
   if (p.groom) C.groom = p.groom;
   if (p.bride) C.bride = p.bride;
@@ -354,13 +359,16 @@ function applyPayload(p) {
   }
 }
 
-if (urlParams.get('firstName')) C.bride = urlParams.get('firstName');
-if (urlParams.get('secondName')) C.groom = urlParams.get('secondName');
-if (urlParams.get('nameJoiner')) C.joiner = urlParams.get('nameJoiner');
-if (!urlParams.get('firstName') && !urlParams.get('secondName') && urlParams.get('names')) {
-  const parts = urlParams.get('names').split(/&|\band\b/i).map(s => s.trim());
+if (urlParams.get('firstName') !== null) C.bride = urlParams.get('firstName');
+if (urlParams.get('secondName') !== null) C.groom = urlParams.get('secondName');
+if (urlParams.get('nameJoiner') !== null) C.joiner = urlParams.get('nameJoiner');
+if (urlParams.get('firstName') === null && urlParams.get('secondName') === null && urlParams.get('names')) {
+  const rawN = urlParams.get('names');
+  const jm = rawN.match(CAPTURE_JOINER_RE);
+  if (urlParams.get('nameJoiner') === null && jm) C.joiner = (jm[1] || jm[2] || '').trim() || C.joiner;
+  const parts = rawN.split(SPLIT_JOINER_RE).map(s => s.trim()).filter(Boolean);
   if (parts.length >= 2) { C.bride = parts[0]; C.groom = parts[1]; }
-  else if (parts[0]) { C.bride = parts[0]; }
+  else if (parts[0]) { C.bride = parts[0]; C.groom = ''; }
 }
 if (urlParams.get('groom')) C.groom = urlParams.get('groom');
 if (urlParams.get('bride')) C.bride = urlParams.get('bride');
@@ -413,8 +421,8 @@ if (musicBtn) {
 
 function updateDOM() {
   const join = (C.joiner && C.joiner.trim()) || '&';
-  const full = C.bride + ' ' + join + ' ' + C.groom;
-  const plate = document.querySelector('#plate'); if (plate) plate.textContent = C.bride + ' & ' + C.groom;
+  const full = C.groom ? (C.bride + ' ' + join + ' ' + C.groom) : C.bride;
+  const plate = document.querySelector('#plate'); if (plate) plate.textContent = full;
   const gN1 = document.querySelector('#gN1'); if (gN1) gN1.textContent = C.bride;
   const gN2 = document.querySelector('#gN2'); if (gN2) gN2.textContent = C.groom;
   const archWeds = document.querySelector('.arch-weds'); if (archWeds) archWeds.textContent = `~ ${C.joiner || 'weds'} ~`;

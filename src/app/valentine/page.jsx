@@ -15,6 +15,7 @@ import { HeartParticles } from '@/components/common/HeartParticles';
 import { RosePetals } from '@/components/common/RosePetals';
 import { AnimatePresence } from 'framer-motion';
 import { suppressStudioReverseSync, useStudioScrollSync } from '@/lib/studio/studioSync';
+import { parseCoupleNames } from '@/utils/coupleNames';
 
 export default function ValentinePage() {
   const [data, setData] = useState(() => {
@@ -63,19 +64,23 @@ export default function ValentinePage() {
       if (urlParams.get('studio') === '1' || urlParams.get('skipOpening') === 'true') {
         setShowOpening(false);
       }
-      if (urlParams.get('firstName') || urlParams.get('secondName')) {
+      if (urlParams.get('firstName') !== null || urlParams.get('secondName') !== null) {
         setData((prev) => ({
           ...prev,
-          senderName: urlParams.get('firstName') || prev.senderName,
-          recipientName: urlParams.get('secondName') || prev.recipientName,
+          senderName: urlParams.get('firstName') ?? prev.senderName,
+          recipientName: urlParams.get('secondName') ?? prev.recipientName,
         }));
       } else if (urlParams.get('recipientName') || urlParams.get('names')) {
         const rawNames = urlParams.get('recipientName') || urlParams.get('names') || '';
-        const parts = rawNames.split(/&|\band\b/i).map(s => s.trim());
+        const parsed = parseCoupleNames(rawNames, {
+          nameJoiner: urlParams.get('nameJoiner'),
+          fallbackFirst: valentineData.senderName,
+          fallbackSecond: valentineData.recipientName,
+        });
         setData((prev) => ({
           ...prev,
-          senderName: parts[0] || prev.senderName,
-          recipientName: parts[1] || parts[0] || prev.recipientName,
+          senderName: parsed.first || prev.senderName,
+          recipientName: parsed.second,
         }));
       }
       if (urlParams.get('date')) {
@@ -93,17 +98,17 @@ export default function ValentinePage() {
           const parsed = JSON.parse(stored);
           setData((prev) => {
             const next = { ...prev };
-            if (parsed.firstName || parsed.secondName) {
-              if (parsed.firstName) next.senderName = parsed.firstName;
-              if (parsed.secondName) next.recipientName = parsed.secondName;
+            if (parsed.firstName !== undefined || parsed.secondName !== undefined) {
+              if (parsed.firstName !== undefined) next.senderName = parsed.firstName;
+              if (parsed.secondName !== undefined) next.recipientName = parsed.secondName;
             } else if (parsed.names) {
-              const parts = parsed.names.split(/&|\band\b/i).map(s => s.trim());
-              if (parts.length >= 2) {
-                next.senderName = parts[0];
-                next.recipientName = parts[1];
-              } else {
-                next.recipientName = parsed.names;
-              }
+              const pCouple = parseCoupleNames(parsed.names, {
+                nameJoiner: parsed.nameJoiner,
+                fallbackFirst: prev.senderName,
+                fallbackSecond: prev.recipientName,
+              });
+              next.senderName = pCouple.first || next.senderName;
+              next.recipientName = pCouple.second;
             }
             if (parsed.date) {
               next.date = parsed.date;
@@ -194,17 +199,17 @@ export default function ValentinePage() {
         const p = e.data.payload || {};
         setData((prev) => {
           const updated = { ...prev };
-          if (p.firstName || p.secondName) {
-            if (p.firstName) updated.senderName = p.firstName;
-            if (p.secondName) updated.recipientName = p.secondName;
+          if (p.firstName !== undefined || p.secondName !== undefined) {
+            if (p.firstName !== undefined) updated.senderName = p.firstName;
+            if (p.secondName !== undefined) updated.recipientName = p.secondName;
           } else if (p.names) {
-            const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
-            if (parts.length >= 2) {
-              updated.senderName = parts[0];
-              updated.recipientName = parts[1];
-            } else {
-              updated.recipientName = p.names;
-            }
+            const pCouple = parseCoupleNames(p.names, {
+              nameJoiner: p.nameJoiner,
+              fallbackFirst: prev.senderName,
+              fallbackSecond: prev.recipientName,
+            });
+            updated.senderName = pCouple.first || updated.senderName;
+            updated.recipientName = pCouple.second;
           }
           if (p.headline) {
             updated.proposal.heading = p.headline;

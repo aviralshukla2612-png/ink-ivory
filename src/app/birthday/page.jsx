@@ -15,6 +15,7 @@ import { FinalCelebration } from '@/components/birthday/FinalCelebration';
 import { FloatingBalloons } from '@/components/common/FloatingBalloons';
 import { GoldenParticles } from '@/components/common/GoldenParticles';
 import { suppressStudioReverseSync, useStudioScrollSync } from '@/lib/studio/studioSync';
+import { parseCoupleNames } from '@/utils/coupleNames';
 
 export default function BirthdayPage() {
   const [data, setData] = useState(() => JSON.parse(JSON.stringify(birthdayData)));
@@ -53,19 +54,23 @@ export default function BirthdayPage() {
       setShowOpening(false);
     }
 
-    if (params.get('firstName') || params.get('secondName')) {
+    if (params.get('firstName') !== null || params.get('secondName') !== null) {
       setData((prev) => ({
         ...prev,
-        recipientName: params.get('firstName') || prev.recipientName,
-        senderName: params.get('secondName') || prev.senderName,
+        recipientName: params.get('firstName') ?? prev.recipientName,
+        senderName: params.get('secondName') ?? prev.senderName,
       }));
     } else if (params.get('names') || params.get('recipientName')) {
       const raw = params.get('names') || params.get('recipientName') || '';
-      const parts = raw.split(/&|\band\b/i).map((s) => s.trim());
+      const parsed = parseCoupleNames(raw, {
+        nameJoiner: params.get('nameJoiner'),
+        fallbackFirst: birthdayData.recipientName,
+        fallbackSecond: birthdayData.senderName,
+      });
       setData((prev) => ({
         ...prev,
-        senderName: parts[1] || prev.senderName,
-        recipientName: parts[0] || prev.recipientName,
+        senderName: parsed.second,
+        recipientName: parsed.first || prev.recipientName,
       }));
     }
 
@@ -138,17 +143,17 @@ export default function BirthdayPage() {
         const parsed = JSON.parse(stored);
         setData((prev) => {
           const next = { ...prev };
-          if (parsed.firstName || parsed.secondName) {
-            if (parsed.firstName) next.recipientName = parsed.firstName;
-            if (parsed.secondName) next.senderName = parsed.secondName;
+          if (parsed.firstName !== undefined || parsed.secondName !== undefined) {
+            if (parsed.firstName !== undefined) next.recipientName = parsed.firstName;
+            if (parsed.secondName !== undefined) next.senderName = parsed.secondName;
           } else if (parsed.names) {
-            const parts = parsed.names.split(/&|\band\b/i).map((s) => s.trim());
-            if (parts.length >= 2) {
-              next.recipientName = parts[0];
-              next.senderName = parts[1];
-            } else {
-              next.recipientName = parsed.names;
-            }
+            const pCouple = parseCoupleNames(parsed.names, {
+              nameJoiner: parsed.nameJoiner,
+              fallbackFirst: prev.recipientName,
+              fallbackSecond: prev.senderName,
+            });
+            next.recipientName = pCouple.first || next.recipientName;
+            next.senderName = pCouple.second;
           }
           if (parsed.headline && next.hero) next.hero.heading = parsed.headline;
           if (parsed.message && next.hero) next.hero.message = parsed.message;
@@ -250,17 +255,17 @@ export default function BirthdayPage() {
 
       setData((prev) => {
         const next = { ...prev };
-        if (p.firstName || p.secondName) {
-          if (p.firstName) next.recipientName = p.firstName;
-          if (p.secondName) next.senderName = p.secondName;
+        if (p.firstName !== undefined || p.secondName !== undefined) {
+          if (p.firstName !== undefined) next.recipientName = p.firstName;
+          if (p.secondName !== undefined) next.senderName = p.secondName;
         } else if (p.names) {
-          const parts = p.names.split(/&|\band\b/i).map((s) => s.trim());
-          if (parts.length >= 2) {
-            next.recipientName = parts[0];
-            next.senderName = parts[1];
-          } else {
-            next.recipientName = p.names;
-          }
+          const pCouple = parseCoupleNames(p.names, {
+            nameJoiner: p.nameJoiner,
+            fallbackFirst: prev.recipientName,
+            fallbackSecond: prev.senderName,
+          });
+          next.recipientName = pCouple.first || next.recipientName;
+          next.senderName = pCouple.second;
         }
         if (p.headline) {
           next.hero = { ...next.hero, heading: p.headline };

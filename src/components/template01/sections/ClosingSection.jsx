@@ -31,7 +31,7 @@ export const ClosingSection = () => {
     } catch (e) {}
   }
 
-  const coupleNames = queryNames || sessionNames || couple?.names || 'Aarav & Riya';
+  const coupleNames = couple?.names || queryNames || sessionNames || 'Aarav & Riya';
 
   return (
     <section

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
+import { parseCoupleNames, formatCoupleDisplay } from '@/utils/coupleNames';
+import { getCardStrings } from '@/lib/i18n/card-languages';
 
 const SCENE_IMAGES = {
   cover: '/template-01-mobile/cover.jpg',
@@ -42,14 +44,7 @@ const FRAME_PETALS = Array.from({ length: 18 }, (_, i) => ({
   dx: `${((i % 2 === 0 ? 1 : -1) * (14 + (i % 4) * 9))}px`,
 }));
 
-const parseNamesPair = (namesStr = 'Aarav & Riya') => {
-  const parts = String(namesStr)
-    .split(/\s*(?:&|and|\+|♡|❤)\s*/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) return [parts[0], parts[1]];
-  return [parts[0] || 'Aarav', 'Riya'];
-};
+  // Couple parsing moved cleanly to shared multilingual helper in src/utils/coupleNames.js
 
 const parseWeddingTarget = (weddingData) => {
   const rawIso = weddingData?.couple?.weddingDateISO;
@@ -446,16 +441,36 @@ export const RoyalMobileStoryCard = ({
   const [countdown, setCountdown] = useState({ d: '0', h: '00', m: '00', s: '00' });
   const timerRef = useRef(null);
 
-  const [groom, bride] = useMemo(
-    () => parseNamesPair(weddingData?.couple?.names || 'Aarav & Riya'),
+  const { first: groom, second: bride, joiner } = useMemo(
+    () =>
+      parseCoupleNames(weddingData?.couple?.names, {
+        firstName: weddingData?.couple?.firstName,
+        secondName: weddingData?.couple?.secondName,
+        nameJoiner: weddingData?.couple?.nameJoiner,
+        fallbackFirst: 'Aarav',
+        fallbackSecond: 'Riya',
+        defaultJoiner: '&',
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [weddingData?.couple?.names, renderTick]
+    [
+      weddingData?.couple?.names,
+      weddingData?.couple?.firstName,
+      weddingData?.couple?.secondName,
+      weddingData?.couple?.nameJoiner,
+      renderTick,
+    ]
   );
 
   const targetTs = useMemo(
     () => parseWeddingTarget(weddingData),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [weddingData?.couple?.weddingDateISO, weddingData?.couple?.dateDisplay, renderTick]
+  );
+
+  const t = useMemo(
+    () => getCardStrings(weddingData?.couple?.cardLanguage),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [weddingData?.couple?.cardLanguage, renderTick]
   );
 
   const daysUntil = Math.max(1, Math.round((targetTs - Date.now()) / 86400000));
@@ -514,7 +529,7 @@ export const RoyalMobileStoryCard = ({
         img,
         dur: 6500,
         lines: [
-          { t: `In ${dCount} days`, c: 'sm' },
+          { t: t.inDays(dCount), c: 'sm' },
           { t: evTitle, c: 'big', s: titleSize },
           { t: '', c: 'rule' },
           { t: ev.date || fb.date, c: 'date', s: '5.2cqw' },
@@ -537,13 +552,17 @@ export const RoyalMobileStoryCard = ({
         dur: 7000,
         y: '18%',
         lines: [
-          { t: 'With the blessings of Lord Ganesha', c: 'rose', s: '6.2cqw' },
+          { t: t.ganeshBlessing, c: 'rose', s: '6.2cqw' },
           { t: groom, c: 'big', s: frameNameSize },
-          { t: '&', c: 'amp' },
-          { t: bride, c: 'big', s: frameNameSize },
-          { t: 'invite you to celebrate their wedding', c: 'mid', s: '5.4cqw' },
+          ...(bride
+            ? [
+                { t: joiner, c: 'amp' },
+                { t: bride, c: 'big', s: frameNameSize },
+              ]
+            : []),
+          { t: t.inviteCelebrate, c: 'mid', s: '5.4cqw' },
         ],
-        btn: 'Continue',
+        btn: t.continueBtn,
       },
       {
         type: 'art',
@@ -554,8 +573,12 @@ export const RoyalMobileStoryCard = ({
         dur: 5000,
         lines: [
           { t: groom, c: 'big', s: wallNameSize },
-          { t: '&', c: 'amp' },
-          { t: bride, c: 'big', s: wallNameSize },
+          ...(bride
+            ? [
+                { t: joiner, c: 'amp' },
+                { t: bride, c: 'big', s: wallNameSize },
+              ]
+            : []),
         ],
       },
       {
@@ -567,12 +590,11 @@ export const RoyalMobileStoryCard = ({
         y: '11.5%',
         dur: 8000,
         lines: [
-          { t: 'Together with their families', c: 'mid', s: '5.2cqw' },
-          { t: 'With divine blessings', c: 'sm' },
+          { t: t.togetherFamilies, c: 'mid', s: '5.2cqw' },
+          { t: t.divineBlessings, c: 'sm' },
           { t: groom, c: 'sm' },
           { t: groomParents, c: 'mid', s: '4.5cqw' },
-          { t: bride, c: 'sm' },
-          { t: brideParents, c: 'mid', s: '4.5cqw' },
+          ...(bride ? [{ t: bride, c: 'sm' }, { t: brideParents, c: 'mid', s: '4.5cqw' }] : []),
         ],
       },
       {
@@ -584,9 +606,9 @@ export const RoyalMobileStoryCard = ({
         y: '12%',
         dur: 6000,
         lines: [
-          { t: 'Waiting to welcome you', c: 'sm' },
+          { t: t.waitingWelcome, c: 'sm' },
           { t: familyHostLine, c: 'mid', s: '5cqw' },
-          { t: 'At the royal celebration venue', c: 'sm' },
+          { t: t.celebrationVenue, c: 'sm' },
           { t: formatVenue(venueName), c: 'mid', s: '5cqw' },
           ...(rsvpLine ? [{ t: rsvpLine, c: 'sm' }] : []),
         ],
@@ -600,9 +622,9 @@ export const RoyalMobileStoryCard = ({
         y: '12%',
         dur: 5000,
         lines: [
-          { t: `${groom} & ${bride}`, c: 'rose', s: pairLen > 16 ? '6.2cqw' : '7.2cqw' },
-          { t: 'invite you to celebrate their wedding', c: 'mid', s: '5.1cqw' },
-          { t: 'Save the date', c: 'sm' },
+          { t: formatCoupleDisplay(groom, bride, joiner), c: 'rose', s: pairLen > 16 ? '6.2cqw' : '7.2cqw' },
+          { t: t.inviteCelebrate, c: 'mid', s: '5.1cqw' },
+          { t: t.saveTheDate, c: 'sm' },
           { t: '', c: 'rule' },
           { t: dateDisplay, c: 'date', s: '5.7cqw' },
         ],
@@ -619,14 +641,14 @@ export const RoyalMobileStoryCard = ({
         dur: 7500,
         end: true,
         lines: [
-          { t: 'Your presence, our blessing', c: 'big', s: '8.6cqw' },
+          { t: t.presenceBlessing, c: 'big', s: '8.6cqw' },
           { t: closingNote, c: 'rose', s: '5.1cqw' },
         ],
-        btn: 'Watch again',
+        btn: t.watchAgain,
       },
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [weddingData, groom, bride, daysUntil, renderTick]);
+  }, [weddingData, groom, bride, joiner, daysUntil, renderTick, t]);
 
   // Countdown tick on cover
   useEffect(() => {
@@ -786,7 +808,16 @@ export const RoyalMobileStoryCard = ({
                 whiteSpace: groom.length + bride.length > 22 ? 'normal' : 'nowrap',
               }}
             >
-              {groom} <em>&amp;</em> {bride}
+              {groom}
+              {bride ? (
+                <>
+                  {' '}
+                  <em style={{ fontStyle: /^[a-zA-Z&+]+$/.test(joiner) ? 'italic' : 'normal' }}>
+                    {joiner}
+                  </em>{' '}
+                  {bride}
+                </>
+              ) : null}
             </div>
             <div
               className="rms-line rms-date"
@@ -799,10 +830,10 @@ export const RoyalMobileStoryCard = ({
               {weddingData?.couple?.dateDisplay || 'Friday, 18 December 2026'}
             </div>
             <div className="rms-cd rms-line" style={{ animationDelay: '.6s' }}>
-              <div><b>{countdown.d}</b><i>Days</i></div>
-              <div><b>{countdown.h}</b><i>Hours</i></div>
-              <div><b>{countdown.m}</b><i>Minutes</i></div>
-              <div><b>{countdown.s}</b><i>Seconds</i></div>
+              <div><b>{countdown.d}</b><i>{t.days}</i></div>
+              <div><b>{countdown.h}</b><i>{t.hours}</i></div>
+              <div><b>{countdown.m}</b><i>{t.minutes}</i></div>
+              <div><b>{countdown.s}</b><i>{t.seconds}</i></div>
             </div>
           </div>
 
@@ -816,7 +847,7 @@ export const RoyalMobileStoryCard = ({
               navigateToScene(0, true);
             }}
           >
-            Open the invitation
+            {t.openInvitation}
           </button>
 
           <div className="rms-links">
@@ -828,7 +859,7 @@ export const RoyalMobileStoryCard = ({
                 navigateToScene(scenes.length - 1, true);
               }}
             >
-              Reply to the invitation
+              {t.replyInvitation}
             </button>
             <button
               type="button"
@@ -838,7 +869,7 @@ export const RoyalMobileStoryCard = ({
                 navigateToScene(scenes.findIndex((s) => s.type === 'event'), true);
               }}
             >
-              See the details ⌄
+              {t.seeDetails} ⌄
             </button>
           </div>
         </div>

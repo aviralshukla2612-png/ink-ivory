@@ -595,16 +595,23 @@ const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get('bar') === 'false' || urlParams.get('mode') === 'demo') {
   W.SHOW_PREVIEW_BAR = false;
 }
-if (urlParams.get('firstName')) { W.n1 = urlParams.get('firstName'); W.labelA = W.n1; }
-if (urlParams.get('secondName')) { W.n2 = urlParams.get('secondName'); W.labelB = W.n2; }
-if (urlParams.get('nameJoiner')) W.joiner = urlParams.get('nameJoiner');
-if (!urlParams.get('firstName') && !urlParams.get('secondName') && urlParams.get('names')) {
-  const parts = urlParams.get('names').split(/&|\band\b/i).map(s => s.trim());
+const SPLIT_JOINER_RE = /(?:\s*(?:&|\+|♡|❤)\s*|\s+(?:and|weds|with|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s+)/i;
+const CAPTURE_JOINER_RE = /(?:\s*(&|\+|♡|❤)\s*|\s+(and|weds|with|संग|और|आणि|संगे|અને|સંગ|ও|এবং|மற்றும்)\s+)/i;
+if (urlParams.get('firstName') !== null) { W.n1 = urlParams.get('firstName'); W.labelA = W.n1; }
+if (urlParams.get('secondName') !== null) { W.n2 = urlParams.get('secondName'); W.labelB = W.n2; }
+if (urlParams.get('nameJoiner') !== null) W.joiner = urlParams.get('nameJoiner');
+if (urlParams.get('firstName') === null && urlParams.get('secondName') === null && urlParams.get('names')) {
+  const rawN = urlParams.get('names');
+  const jm = rawN.match(CAPTURE_JOINER_RE);
+  if (!urlParams.get('nameJoiner') && jm) W.joiner = (jm[1] || jm[2] || '').trim() || W.joiner;
+  const parts = rawN.split(SPLIT_JOINER_RE).map(s => s.trim()).filter(Boolean);
   if (parts.length >= 2) {
     W.n1 = parts[0];
     W.n2 = parts[1];
     W.labelA = parts[0];
     W.labelB = parts[1];
+  } else if (parts.length === 1) {
+    W.n1 = parts[0]; W.n2 = ''; W.labelA = parts[0]; W.labelB = '';
   }
 }
 if (urlParams.get('venue')) W.venue = urlParams.get('venue');
@@ -620,16 +627,20 @@ try {
   const stored = sessionStorage.getItem('ink_ivory_custom_template-03');
   if (stored) {
     const p = JSON.parse(stored);
-    if (p.firstName || p.secondName) {
-      if (p.firstName) { W.n1 = p.firstName; W.labelA = p.firstName; }
-      if (p.secondName) { W.n2 = p.secondName; W.labelB = p.secondName; }
+    if (p.firstName !== undefined || p.secondName !== undefined) {
+      if (p.firstName !== undefined) { W.n1 = p.firstName; W.labelA = p.firstName; }
+      if (p.secondName !== undefined) { W.n2 = p.secondName; W.labelB = p.secondName; }
     } else if (p.names) {
-      const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
+      const jm = String(p.names).match(CAPTURE_JOINER_RE);
+      if (p.nameJoiner === undefined && jm) W.joiner = (jm[1] || jm[2] || '').trim() || W.joiner;
+      const parts = String(p.names).split(SPLIT_JOINER_RE).map(s => s.trim()).filter(Boolean);
       if (parts.length >= 2) {
         W.n1 = parts[0];
         W.n2 = parts[1];
         W.labelA = parts[0];
         W.labelB = parts[1];
+      } else if (parts.length === 1) {
+        W.n1 = parts[0]; W.n2 = ''; W.labelA = parts[0]; W.labelB = '';
       }
     }
     if (p.nameJoiner !== undefined) W.joiner = p.nameJoiner;
@@ -1171,18 +1182,23 @@ window.addEventListener('message', (e) => {
     if (isAutoPlaying) startAutoScroll(); else stopAutoScroll();
   } else if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
     const p = e.data.payload || {};
-    if (p.firstName || p.secondName) {
-      if (p.firstName) { W.n1 = p.firstName; W.labelA = p.firstName; }
-      if (p.secondName) { W.n2 = p.secondName; W.labelB = p.secondName; }
+    if (p.firstName !== undefined || p.secondName !== undefined) {
+      if (p.firstName !== undefined) { W.n1 = p.firstName; W.labelA = p.firstName; }
+      if (p.secondName !== undefined) { W.n2 = p.secondName; W.labelB = p.secondName; }
     } else if (p.names) {
-      const parts = p.names.split(/&|\band\b/i).map(s => s.trim());
+      const jm = String(p.names).match(CAPTURE_JOINER_RE);
+      if (p.nameJoiner === undefined && jm) W.joiner = (jm[1] || jm[2] || '').trim() || W.joiner;
+      const parts = String(p.names).split(SPLIT_JOINER_RE).map(s => s.trim()).filter(Boolean);
       if (parts.length >= 2) {
         W.n1 = parts[0];
         W.n2 = parts[1];
         W.labelA = parts[0];
         W.labelB = parts[1];
-      } else {
-        W.n1 = p.names;
+      } else if (parts.length === 1) {
+        W.n1 = parts[0];
+        W.n2 = '';
+        W.labelA = parts[0];
+        W.labelB = '';
       }
     }
     if (p.nameJoiner !== undefined) W.joiner = p.nameJoiner;

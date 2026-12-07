@@ -34,9 +34,9 @@ export const WelcomeSection = () => {
     } catch (e) {}
   }
 
-  const coupleNames = queryNames || couple?.names || sessionCustom.names || 'Aarav & Riya';
-  const dateDisplay = queryDate || couple?.dateDisplay || sessionCustom.date || 'Friday, 18 December 2026';
-  const cityDisplay = queryCity || couple?.cityDisplay || sessionCustom.city || 'Jaipur, Rajasthan';
+  const coupleNames = couple?.names || queryNames || sessionCustom.names || 'Aarav & Riya';
+  const dateDisplay = couple?.dateDisplay || queryDate || sessionCustom.date || 'Friday, 18 December 2026';
+  const cityDisplay = couple?.cityDisplay || queryCity || sessionCustom.city || 'Jaipur, Rajasthan';
 
   return (
     <section

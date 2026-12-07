@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
+import { getCardStrings } from '@/lib/i18n/card-languages';
 
 const MONTH_INDEX = {
   january: 0, jan: 0, february: 1, feb: 1, march: 2, mar: 2,
@@ -904,9 +905,10 @@ export default function UdaipurGouacheMobileCard({
   const lastRafRef = useRef(0);
   const invScrollRef = useRef(null);
 
-  const firstName = customState?.firstName || 'Arjun';
-  const secondName = customState?.secondName || 'Sia';
-  const joiner = customState?.nameJoiner !== undefined ? customState.nameJoiner : customState?.joiner || '&';
+  const firstName = customState?.firstName ?? 'Arjun';
+  const secondName = customState?.secondName ?? 'Sia';
+  const joiner = customState?.nameJoiner !== undefined ? (customState.nameJoiner || '&') : customState?.joiner || '&';
+  const t = getCardStrings(customState?.cardLanguage);
   const weddingDateObj = useMemo(
     () => parseDateSafe(customState?.date, customState?.time, customState?.weddingDate),
     [customState?.date, customState?.time, customState?.weddingDate]
@@ -1286,8 +1288,12 @@ export default function UdaipurGouacheMobileCard({
             <span className="ugs-cover-eyebrow">With the blessings of Lord Ganesha</span>
             <h1 className={`ugs-cover-h1 ${isLongCouple ? 'long' : ''}`}>
               {firstName}
-              <i>{joiner}</i>
-              {secondName}
+              {secondName ? (
+                <>
+                  <i>{joiner}</i>
+                  {secondName}
+                </>
+              ) : null}
             </h1>
             <p className="ugs-cover-sub">invite you to celebrate their wedding</p>
             <span className="ugs-pill">{mainDateLabel.toUpperCase()}</span>
@@ -1345,27 +1351,29 @@ export default function UdaipurGouacheMobileCard({
             <button
               type="button"
               className="ugs-bow-btn"
-              aria-label="Open the invitation"
+              aria-label={t.openInvitation}
               onClick={(e) => {
                 e.stopPropagation();
                 openGateAction();
               }}
             >
-              <img src={SCENE_ASSETS.bow} alt="Open the invitation" />
+              <img src={SCENE_ASSETS.bow} alt={t.openInvitation} />
             </button>
 
             <div className="ugs-gtxt">
               <div className="ugs-mono">{makeMonogram(firstName, secondName, joiner)}</div>
               <div className="ugs-gnm">
-                {firstName.toUpperCase()} {joiner} {secondName.toUpperCase()}
+                {secondName
+                  ? `${firstName.toUpperCase()} ${joiner} ${secondName.toUpperCase()}`
+                  : firstName.toUpperCase()}
               </div>
               <div className="ugs-cd">
-                <div>{countdown.d}<small>DAYS</small></div>
-                <div>{countdown.h}<small>HOURS</small></div>
-                <div>{countdown.m}<small>MINUTES</small></div>
-                <div>{countdown.s}<small>SECONDS</small></div>
+                <div>{countdown.d}<small>{t.days}</small></div>
+                <div>{countdown.h}<small>{t.hours}</small></div>
+                <div>{countdown.m}<small>{t.minutes}</small></div>
+                <div>{countdown.s}<small>{t.seconds}</small></div>
               </div>
-              <div className="ugs-hint">Tap the bow to open the invitation</div>
+              <div className="ugs-hint">{t.tapBowOpen}</div>
               <div className="ugs-glinks">
                 <button
                   type="button"
@@ -1375,7 +1383,7 @@ export default function UdaipurGouacheMobileCard({
                     showInvite(true);
                   }}
                 >
-                  Reply to the invitation
+                  {t.replyInvitation}
                 </button>
                 <button
                   type="button"
@@ -1385,7 +1393,7 @@ export default function UdaipurGouacheMobileCard({
                     showInvite(true);
                   }}
                 >
-                  See the details
+                  {t.seeDetails}
                 </button>
               </div>
             </div>
@@ -1495,8 +1503,12 @@ export default function UdaipurGouacheMobileCard({
                 <small>With the blessings of Lord Ganesha</small>
                 <h1>
                   {firstName}
-                  <i>{joiner}</i>
-                  {secondName}
+                  {secondName ? (
+                    <>
+                      <i>{joiner}</i>
+                      {secondName}
+                    </>
+                  ) : null}
                 </h1>
               </>
             )}
@@ -1504,8 +1516,12 @@ export default function UdaipurGouacheMobileCard({
             {currentStep.type === 'names' && (
               <h1 className={isLongCouple ? 'long' : ''}>
                 {firstName}
-                <i>{joiner}</i>
-                {secondName}
+                {secondName ? (
+                  <>
+                    <i>{joiner}</i>
+                    {secondName}
+                  </>
+                ) : null}
               </h1>
             )}
 
@@ -1654,8 +1670,12 @@ export default function UdaipurGouacheMobileCard({
             <small>{customState?.eyebrow || 'WITH JOY, WE INVITE YOU TO CELEBRATE'}</small>
             <h3 className={isLongCouple ? 'long' : ''}>
               {firstName}
-              <i>{joiner}</i>
-              {secondName}
+              {secondName ? (
+                <>
+                  <i>{joiner}</i>
+                  {secondName}
+                </>
+              ) : null}
             </h3>
             <p className="ugs-inv-msg">
               {customState?.message || 'Together with their families, invite you to celebrate their wedding.'}

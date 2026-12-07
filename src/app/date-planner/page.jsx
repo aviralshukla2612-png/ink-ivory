@@ -13,6 +13,7 @@ import RomanticDateBook from "@/components/date-planner/RomanticDateBook";
 import DatePlanSummary from "@/components/date-planner/DatePlanSummary";
 import FinalDateInvitation from "@/components/date-planner/FinalDateInvitation";
 import { suppressStudioReverseSync, useStudioScrollSync } from "@/lib/studio/studioSync";
+import { parseCoupleNames } from "@/utils/coupleNames";
 
 export default function DatePlannerPage() {
   const [data, setData] = useState(() => JSON.parse(JSON.stringify(defaultData)));
@@ -101,18 +102,22 @@ export default function DatePlannerPage() {
       }
     } catch (e) {}
 
-    let rName = recipient || storedData.firstName || storedData.recipientName;
-    let sName = sender || storedData.secondName || storedData.senderName;
-    if ((names || storedData.names) && !rName) {
-      const parts = (names || storedData.names).split("&");
-      rName = parts[0]?.trim();
-      if (parts[1]?.trim()) sName = parts[1].trim();
+    let rName = recipient !== null ? recipient : (storedData.firstName ?? storedData.recipientName);
+    let sName = sender !== null ? sender : (storedData.secondName ?? storedData.senderName);
+    if ((names || storedData.names) && rName === undefined) {
+      const parsed = parseCoupleNames(names || storedData.names, {
+        nameJoiner: params.get("nameJoiner") ?? storedData.nameJoiner,
+        fallbackFirst: defaultData.recipientName,
+        fallbackSecond: defaultData.senderName,
+      });
+      rName = parsed.first;
+      if (sName === undefined) sName = parsed.second;
     }
 
     setData((prev) => ({
       ...prev,
-      recipientName: rName || prev.recipientName,
-      senderName: sName || prev.senderName,
+      recipientName: rName !== undefined ? rName : prev.recipientName,
+      senderName: sName !== undefined ? sName : prev.senderName,
       heading: heading || storedData.headline || prev.heading,
       description: description || storedData.message || prev.description,
       eyebrow: eyebrow || storedData.eyebrow || prev.eyebrow,
@@ -167,12 +172,16 @@ export default function DatePlannerPage() {
       if (event.data?.type === "INK_IVORY_CUSTOM_UPDATE" && event.data?.payload) {
         const payload = event.data.payload;
 
-        let rName = payload.firstName || payload.recipientName;
-        let sName = payload.secondName || payload.senderName;
-        if (!rName && !sName && payload.names) {
-          const parts = payload.names.split("&");
-          if (parts[0]?.trim()) rName = parts[0].trim();
-          if (parts[1]?.trim()) sName = parts[1].trim();
+        let rName = payload.firstName !== undefined ? payload.firstName : payload.recipientName;
+        let sName = payload.secondName !== undefined ? payload.secondName : payload.senderName;
+        if (rName === undefined && sName === undefined && payload.names) {
+          const parsed = parseCoupleNames(payload.names, {
+            nameJoiner: payload.nameJoiner,
+            fallbackFirst: defaultData.recipientName,
+            fallbackSecond: defaultData.senderName,
+          });
+          rName = parsed.first;
+          sName = parsed.second;
         }
 
         const newSongUrl = payload.songUrl || payload.audioSource;

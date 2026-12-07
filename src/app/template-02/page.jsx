@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import UdaipurGouacheMobileCard from '@/components/template02/mobile/UdaipurGouacheMobileCard';
+import { parseCoupleNames } from '@/utils/coupleNames';
 
 const DEFAULT_EVENTS = [
   { name: 'Haldi', icon: 'haldi', date: 'Friday, 12 February 2027', time: '10:00 AM', venue: 'Family home, Jaipur' },
@@ -13,12 +14,12 @@ const DEFAULT_EVENTS = [
 ];
 
 function splitNames(namesStr) {
-  const parts = String(namesStr || '')
-    .split(/\s*(?:&|and|\+|weds|♡|❤)\s*/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (parts.length >= 2) return [parts[0], parts[1]];
-  return [parts[0] || 'Arjun', 'Sia'];
+  const { first, second } = parseCoupleNames(namesStr, {
+    fallbackFirst: 'Arjun',
+    fallbackSecond: 'Sia',
+    defaultJoiner: '&',
+  });
+  return [first, second];
 }
 
 function seekSafely(audioEl, targetSec) {
@@ -50,14 +51,22 @@ function buildInitialState(searchParams) {
     } catch {}
   }
 
-  const qFirst = searchParams.get('firstName') || searchParams.get('groom');
-  const qSecond = searchParams.get('secondName') || searchParams.get('bride');
+  const qFirst = searchParams.get('firstName') ?? searchParams.get('groom');
+  const qSecond = searchParams.get('secondName') ?? searchParams.get('bride');
+  const qJoiner = searchParams.get('nameJoiner');
   const qNames = searchParams.get('names');
-  const [splitA, splitB] = splitNames(qNames || sessionCustom.names || 'Arjun & Sia');
+  const parsedCouple = parseCoupleNames(qNames || sessionCustom.names || 'Arjun & Sia', {
+    firstName: qFirst !== null ? qFirst : sessionCustom.firstName,
+    secondName: qSecond !== null ? qSecond : sessionCustom.secondName,
+    nameJoiner: qJoiner !== null ? qJoiner : sessionCustom.nameJoiner,
+    fallbackFirst: 'Arjun',
+    fallbackSecond: 'Sia',
+    defaultJoiner: '&',
+  });
 
-  const firstName = qFirst || sessionCustom.firstName || splitA || 'Arjun';
-  const secondName = qSecond || sessionCustom.secondName || splitB || 'Sia';
-  const nameJoiner = searchParams.get('nameJoiner') || sessionCustom.nameJoiner || '&';
+  const firstName = parsedCouple.first;
+  const secondName = parsedCouple.second;
+  const nameJoiner = parsedCouple.joiner;
 
   const date = searchParams.get('date') || sessionCustom.date || 'Saturday, 13 February 2027';
   const time = searchParams.get('time') || sessionCustom.time || '7:30 PM Onwards';
@@ -113,6 +122,7 @@ function buildInitialState(searchParams) {
     firstName,
     secondName,
     nameJoiner,
+    cardLanguage: searchParams.get('cardLanguage') || sessionCustom.cardLanguage || 'en',
     eyebrow: searchParams.get('eyebrow') || sessionCustom.eyebrow || 'WITH JOY, WE INVITE YOU TO CELEBRATE',
     host: searchParams.get('host') || searchParams.get('family') || sessionCustom.host || 'The Joshi and Vyas families',
     family: searchParams.get('host') || searchParams.get('family') || sessionCustom.host || 'The Joshi and Vyas families',
@@ -262,7 +272,23 @@ function Template02Inner() {
       if (e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
         const p = e.data.payload || {};
         setCustomState((prev) => {
-          const [splitA, splitB] = p.names ? splitNames(p.names) : [prev.firstName, prev.secondName];
+          const hasNameUpdate =
+            p.firstName !== undefined ||
+            p.secondName !== undefined ||
+            p.groom !== undefined ||
+            p.bride !== undefined ||
+            p.nameJoiner !== undefined ||
+            p.names !== undefined;
+          const parsedCouple = hasNameUpdate
+            ? parseCoupleNames(p.names, {
+                firstName: p.firstName ?? p.groom,
+                secondName: p.secondName ?? p.bride,
+                nameJoiner: p.nameJoiner,
+                fallbackFirst: prev.firstName || 'Arjun',
+                fallbackSecond: prev.secondName ?? '',
+                defaultJoiner: prev.nameJoiner || '&',
+              })
+            : { first: prev.firstName, second: prev.secondName, joiner: prev.nameJoiner };
           const nextDate = p.date || prev.date;
           const nextTime = p.time || prev.time;
           const nextVenue = p.venue || prev.venue;
@@ -309,9 +335,10 @@ function Template02Inner() {
 
           return {
             ...prev,
-            firstName: p.firstName || p.groom || splitA || prev.firstName,
-            secondName: p.secondName || p.bride || splitB || prev.secondName,
-            nameJoiner: p.nameJoiner !== undefined ? p.nameJoiner : prev.nameJoiner,
+            firstName: parsedCouple.first,
+            secondName: parsedCouple.second,
+            nameJoiner: parsedCouple.joiner,
+            cardLanguage: p.cardLanguage !== undefined ? p.cardLanguage : prev.cardLanguage,
             eyebrow: p.eyebrow !== undefined ? p.eyebrow : prev.eyebrow,
             host: p.host !== undefined ? p.host : p.family !== undefined ? p.family : prev.host,
             family: p.host !== undefined ? p.host : p.family !== undefined ? p.family : prev.family,

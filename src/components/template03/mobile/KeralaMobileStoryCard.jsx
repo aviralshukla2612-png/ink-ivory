@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
+import { getCardStrings } from '@/lib/i18n/card-languages';
 
 const DEFAULT_IMAGES = {
   cover: '/template-03-mobile/cover.jpg',
@@ -453,7 +454,7 @@ const VinesBackdrop = React.memo(function VinesBackdrop() {
   );
 });
 
-const CoverCountdown = React.memo(function CoverCountdown({ targetDate }) {
+const CoverCountdown = React.memo(function CoverCountdown({ targetDate, t }) {
   const [countdown, setCountdown] = useState({ d: '00', h: '00', m: '00', s: '00' });
 
   useEffect(() => {
@@ -474,10 +475,10 @@ const CoverCountdown = React.memo(function CoverCountdown({ targetDate }) {
   return (
     <div className="kms-cd">
       {[
-        ['Days', countdown.d],
-        ['Hours', countdown.h],
-        ['Minutes', countdown.m],
-        ['Seconds', countdown.s],
+        [t.days, countdown.d],
+        [t.hours, countdown.h],
+        [t.minutes, countdown.m],
+        [t.seconds, countdown.s],
       ].map(([label, val]) => (
         <div key={label}>
           <b>{val}</b>
@@ -516,12 +517,15 @@ export default function KeralaMobileStoryCard({
   const autoTimerRef = useRef(null);
   const touchStartRef = useRef(null);
 
-  const firstName = customState.bride || 'Karthik';
-  const secondName = customState.groom || 'Meenakshi';
+  const firstName = customState.bride ?? 'Karthik';
+  const secondName = customState.groom ?? 'Meenakshi';
   const joiner = customState.joiner || '&';
+  const t = getCardStrings(customState.cardLanguage);
   const monogram =
     customState.monogram ||
-    `${firstName.trim().charAt(0).toUpperCase() || 'K'} ${secondName.trim().charAt(0).toUpperCase() || 'M'}`;
+    (secondName
+      ? `${firstName.trim().charAt(0).toUpperCase() || 'K'} ${secondName.trim().charAt(0).toUpperCase() || 'M'}`
+      : firstName.trim().slice(0, 2).toUpperCase() || 'K');
 
   const events = Array.isArray(customState.events) ? customState.events : [];
   const totalCards = events.length + 2;
@@ -695,7 +699,7 @@ export default function KeralaMobileStoryCard({
 
   const waClean = String(customState.whatsapp || '919444012345').replace(/[^\d]/g, '') || '919444012345';
   const waHref = `https://wa.me/${waClean}?text=${encodeURIComponent(
-    `Warmest wishes to ${firstName} & ${secondName}! We look forward to celebrating with your family.`
+    `Warmest wishes to ${secondName ? `${firstName} ${joiner} ${secondName}` : firstName}! We look forward to celebrating with your family.`
   )}`;
 
   const renderCardInner = (idxToRender) => {
@@ -859,12 +863,16 @@ export default function KeralaMobileStoryCard({
               <div className="kms-ln kms-in" style={{ animationDelay: '0.45s' }}>
                 {firstName}
               </div>
-              <div className="kms-ln kms-am" style={{ animationDelay: '0.68s' }}>
-                {joiner}
-              </div>
-              <div className="kms-ln kms-in" style={{ animationDelay: '0.9s' }}>
-                {secondName}
-              </div>
+              {secondName ? (
+                <>
+                  <div className="kms-ln kms-am" style={{ animationDelay: '0.68s' }}>
+                    {joiner}
+                  </div>
+                  <div className="kms-ln kms-in" style={{ animationDelay: '0.9s' }}>
+                    {secondName}
+                  </div>
+                </>
+              ) : null}
               <div className="kms-ln kms-tg" style={{ animationDelay: '1.15s' }}>
                 invite you to celebrate their wedding
               </div>
@@ -890,7 +898,13 @@ export default function KeralaMobileStoryCard({
 
         {/* Couple Floating Sky Header */}
         <div className={`kms-hdr ${stageClass} ${scene === 'cards' ? '' : 'kms-hid'}`}>
-          <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
+          <span>{firstName}</span>
+          {secondName ? (
+            <>
+              {' '}
+              <em>{joiner}</em> <span>{secondName}</span>
+            </>
+          ) : null}
         </div>
 
         {/* Carved Red-Lacquer Wooden Board Card Stack */}
@@ -964,9 +978,9 @@ export default function KeralaMobileStoryCard({
               <div className="kms-shade" />
               <div className="kms-mono">{monogram}</div>
               <div className="kms-cvn">
-                {firstName} {joiner} {secondName}
+                {secondName ? `${firstName} ${joiner} ${secondName}` : firstName}
               </div>
-              <CoverCountdown targetDate={targetDate} />
+              <CoverCountdown targetDate={targetDate} t={t} />
               <button
                 type="button"
                 className="kms-btn"
@@ -978,7 +992,7 @@ export default function KeralaMobileStoryCard({
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M5 21V4a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v17M3 21h18M15 6l4 1v14" />
                 </svg>
-                Open the invitation
+                {t.openInvitation}
               </button>
               <div className="kms-links">
                 <a
@@ -991,7 +1005,7 @@ export default function KeralaMobileStoryCard({
                     <rect x="3" y="5" width="18" height="14" rx="2" />
                     <path d="M3 7l9 6 9-6" />
                   </svg>
-                  Reply to the invitation
+                  {t.replyInvitation}
                 </a>
                 <button
                   type="button"

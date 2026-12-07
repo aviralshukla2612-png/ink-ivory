@@ -57,7 +57,7 @@ export const CoupleStorySection = () => {
         </div>
 
         <h3 className="font-cormorant text-2xl sm:text-3xl text-[#1C120A] font-semibold mb-3">
-          {groom.name} & {bride.name}
+          {couple?.firstName !== undefined ? couple.names : `${groom.name} ${couple?.nameJoiner || '&'} ${bride.name}`}
         </h3>
 
         <p className="font-serif italic text-base sm:text-lg text-[#5A3C21] leading-relaxed mb-4 max-w-md">

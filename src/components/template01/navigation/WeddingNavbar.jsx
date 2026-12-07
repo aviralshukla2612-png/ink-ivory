@@ -70,15 +70,15 @@ export default function WeddingNavbar({ onReplayEntrance }) {
           >
             <div className="w-9 h-9 rounded-full border border-[#C5A46D]/60 bg-[#172039]/80 flex items-center justify-center text-[#D8C39A] group-hover:border-[#C5A46D] transition-colors shadow-md">
               <span className="font-cormorant text-base font-bold tracking-wider">
-                A&R
+                {couple?.namesShort || 'A&R'}
               </span>
             </div>
             <div className="hidden sm:block">
               <span className="font-cormorant text-lg text-[#F7F3EB] tracking-wide font-light block leading-none">
-                Aarav & Riya
+                {couple?.names || 'Aarav & Riya'}
               </span>
               <span className="text-[9px] uppercase tracking-[0.3em] text-[#C5A46D] font-mono">
-                Jaipur 2026
+                {couple?.cityDisplay || 'Jaipur 2026'}
               </span>
             </div>
           </a>

@@ -165,10 +165,10 @@ function buildCompactDraftFields(source: EditableFields): EditableFields {
       compact[arrKey] = compact[arrKey].map((item: any) =>
         item && typeof item === 'object'
           ? {
-              ...item,
-              photo: stripLargeDataUri(item.photo, 120_000),
-              image: stripLargeDataUri(item.image, 120_000),
-            }
+            ...item,
+            photo: stripLargeDataUri(item.photo, 120_000),
+            image: stripLargeDataUri(item.image, 120_000),
+          }
           : item
       );
     }
@@ -390,7 +390,7 @@ export default function CustomizePage() {
   // Load existing draft or cart item if in query params, and bootstrap guest session cookie for studio actions
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+    fetch('/api/user/me', { credentials: 'include' }).catch(() => { });
     const sp = new URLSearchParams(window.location.search);
     const existingDraftId = sp.get('draftId');
     const cartItemId = sp.get('cartItemId');
@@ -769,7 +769,7 @@ export default function CustomizePage() {
         body: buildPhotoFormData(),
       });
       if (res.status === 401) {
-        await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+        await fetch('/api/user/me', { credentials: 'include' }).catch(() => { });
         res = await fetch('/api/upload/image', {
           method: 'POST',
           credentials: 'include',
@@ -1216,7 +1216,7 @@ export default function CustomizePage() {
         body: buildAudioFormData(),
       });
       if (res.status === 401) {
-        await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+        await fetch('/api/user/me', { credentials: 'include' }).catch(() => { });
         res = await fetch('/api/upload/audio', {
           method: 'POST',
           credentials: 'include',
@@ -1384,9 +1384,11 @@ export default function CustomizePage() {
     params.set('mode', 'demo');
     params.set('view', 'phone');
     params.set('auto', 'false');
-    if (sourceFields.firstName) params.set('firstName', String(sourceFields.firstName));
-    if (sourceFields.secondName) params.set('secondName', String(sourceFields.secondName));
-    if (sourceFields.nameJoiner) params.set('nameJoiner', String(sourceFields.nameJoiner));
+    if (sourceFields.firstName !== undefined) params.set('firstName', String(sourceFields.firstName));
+    if (sourceFields.secondName !== undefined) params.set('secondName', String(sourceFields.secondName));
+    if (sourceFields.nameJoiner !== undefined) params.set('nameJoiner', String(sourceFields.nameJoiner));
+    if (sourceFields.cardLanguage) params.set('cardLanguage', String(sourceFields.cardLanguage));
+    if (sourceFields.cardLanguage) params.set('cardLanguage', String(sourceFields.cardLanguage));
     if (photoConfig.hasHeroPhoto) {
       const safeMainPhoto = safeUrl(sourceFields.photoUrl);
       if (safeMainPhoto) params.set('photoUrl', safeMainPhoto);
@@ -1430,12 +1432,15 @@ export default function CustomizePage() {
 
     if (templateKey === 'date-planner') {
       const [splitR, splitS] = splitNamesPair(sourceFields.names, 'Riya', 'Aarav');
-      const recipient = String(sourceFields.firstName || splitR || 'Riya');
-      const sender = String(
-        sourceFields.secondName ||
-          splitS ||
-          (sourceFields.host ? sourceFields.host.replace(/^Planned with love by\s*/i, '').trim() : 'Aarav')
-      );
+      const recipient =
+        sourceFields.firstName !== undefined ? String(sourceFields.firstName) : String(splitR || 'Riya');
+      const sender =
+        sourceFields.secondName !== undefined
+          ? String(sourceFields.secondName)
+          : String(
+            splitS ||
+            (sourceFields.host ? sourceFields.host.replace(/^Planned with love by\s*/i, '').trim() : 'Aarav')
+          );
       params.set('recipient', recipient);
       params.set('sender', sender);
       params.set('heading', sourceFields.headline || 'Our Perfect Date ♡');
@@ -1498,8 +1503,8 @@ export default function CustomizePage() {
     if (templateKey === 'template-04') {
       const [bride, groom] = splitNamesPair(sourceFields.names, 'Tara', 'Kabir');
       params.set('names', sourceFields.names || 'Tara & Kabir');
-      params.set('groom', String(sourceFields.secondName || groom || 'Kabir'));
-      params.set('bride', String(sourceFields.firstName || bride || 'Tara'));
+      params.set('groom', sourceFields.secondName !== undefined ? String(sourceFields.secondName) : String(groom || 'Kabir'));
+      params.set('bride', sourceFields.firstName !== undefined ? String(sourceFields.firstName) : String(bride || 'Tara'));
       if (sourceFields.groomParents) params.set('groomParents', sourceFields.groomParents);
       if (sourceFields.brideParents) params.set('brideParents', sourceFields.brideParents);
       if (sourceFields.host) {
@@ -1795,11 +1800,10 @@ export default function CustomizePage() {
           <button
             type="button"
             onClick={() => setMobileView('preview')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              mobileView === 'preview'
-                ? 'bg-[#8F6E3B] text-white shadow-xs'
-                : 'text-[#6B533E] hover:text-[#2C2114]'
-            }`}
+            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'preview'
+              ? 'bg-[#8F6E3B] text-white shadow-xs'
+              : 'text-[#6B533E] hover:text-[#2C2114]'
+              }`}
           >
             <Smartphone className="w-3.5 h-3.5" />
             <span>📱 Live Preview</span>
@@ -1807,11 +1811,10 @@ export default function CustomizePage() {
           <button
             type="button"
             onClick={() => setMobileView('edit')}
-            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-              mobileView === 'edit'
-                ? 'bg-[#8F6E3B] text-white shadow-xs'
-                : 'text-[#6B533E] hover:text-[#2C2114]'
-            }`}
+            className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${mobileView === 'edit'
+              ? 'bg-[#8F6E3B] text-white shadow-xs'
+              : 'text-[#6B533E] hover:text-[#2C2114]'
+              }`}
           >
             <Sliders className="w-3.5 h-3.5" />
             <span>✍️ Edit Form</span>
@@ -1823,9 +1826,8 @@ export default function CustomizePage() {
       <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0 h-full overflow-hidden">
         {/* LEFT / CENTER: Interactive Live Mockup Viewport (Col 7) */}
         <div
-          className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${
-            mobileView === 'preview' ? 'flex' : 'hidden md:flex'
-          }`}
+          className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${mobileView === 'preview' ? 'flex' : 'hidden md:flex'
+            }`}
           style={{ backgroundColor: studioStageTheme.baseColor }}
         >
           {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
@@ -1903,9 +1905,8 @@ export default function CustomizePage() {
         </div>
 
         {/* RIGHT PANEL: Customization Controls (Col 5) */}
-        <div className={`md:col-span-6 lg:col-span-5 bg-white border-t md:border-t-0 md:border-l border-[#DFCEAF] flex-col h-full min-h-0 overflow-y-auto ${
-          mobileView === 'edit' ? 'flex' : 'hidden md:flex'
-        }`}>
+        <div className={`md:col-span-6 lg:col-span-5 bg-white border-t md:border-t-0 md:border-l border-[#DFCEAF] flex-col h-full min-h-0 overflow-y-auto ${mobileView === 'edit' ? 'flex' : 'hidden md:flex'
+          }`}>
           {/* Mobile view quick switcher to preview */}
           <div className="md:hidden flex items-center justify-between px-4 py-2 bg-[#FAF7F0] border-b border-[#EFE7D5] text-xs shrink-0">
             <span className="text-[11px] text-[#7A634E] font-medium">
@@ -2567,11 +2568,10 @@ export default function CustomizePage() {
                             const start = Number(fields.audioStartTime) || 0;
                             handleSeekAudio(start);
                           }}
-                          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center transition-all cursor-pointer border ${
-                            isSelected
-                              ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm scale-[1.02]'
-                              : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
-                          }`}
+                          className={`py-1.5 px-1 rounded-lg text-xs font-bold text-center transition-all cursor-pointer border ${isSelected
+                            ? 'bg-[#E5A842] text-[#0E1524] border-[#E5A842] shadow-sm scale-[1.02]'
+                            : 'bg-[#152136] text-[#E2D5BE] border-[#2B3A59] hover:border-[#D6B477]/60 hover:bg-[#1E2E4A]'
+                            }`}
                         >
                           <div>{dur.label}</div>
                         </button>

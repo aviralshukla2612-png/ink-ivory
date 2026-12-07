@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { reportStudioActiveSection, suppressStudioReverseSync } from '@/lib/studio/studioSync';
+import { getCardStrings } from '@/lib/i18n/card-languages';
 
 const SCENES = [
   { id: 'save-the-date', label: 'Save the Date', bg: '/template-05-mobile/scene1.png' },
@@ -414,7 +415,7 @@ const ScopedStyleSheet = React.memo(function ScopedStyleSheet() {
   return <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />;
 });
 
-const CoverCountdown = React.memo(function CoverCountdown({ targetDate }) {
+const CoverCountdown = React.memo(function CoverCountdown({ targetDate, t }) {
   const [cd, setCd] = useState({ d: '00', h: '00', m: '00', s: '00' });
 
   useEffect(() => {
@@ -435,10 +436,10 @@ const CoverCountdown = React.memo(function CoverCountdown({ targetDate }) {
   return (
     <div className="wms-cd-row">
       {[
-        ['Days', cd.d],
-        ['Hours', cd.h],
-        ['Minutes', cd.m],
-        ['Seconds', cd.s],
+        [t.days, cd.d],
+        [t.hours, cd.h],
+        [t.minutes, cd.m],
+        [t.seconds, cd.s],
       ].map(([label, val]) => (
         <div className="wms-cd-item" key={label}>
           <b>{val}</b>
@@ -492,12 +493,15 @@ export default function WatercolorMobileStoryCard({
   const autoTimerRef = useRef(null);
   const toastTimerRef = useRef(null);
 
-  const firstName = customState.bride || 'Arun Kumar';
-  const secondName = customState.groom || 'Meenakshi Priya';
+  const firstName = customState.bride ?? 'Arun Kumar';
+  const secondName = customState.groom ?? 'Meenakshi Priya';
   const joiner = customState.joiner || '&';
+  const t = getCardStrings(customState.cardLanguage);
   const monogram =
     customState.monogram ||
-    `${firstName.trim().charAt(0).toUpperCase() || 'A'} ${joiner} ${secondName.trim().charAt(0).toUpperCase() || 'M'}`;
+    (secondName
+      ? `${firstName.trim().charAt(0).toUpperCase() || 'A'} ${joiner} ${secondName.trim().charAt(0).toUpperCase() || 'M'}`
+      : firstName.trim().slice(0, 2).toUpperCase() || 'A');
 
   const events = Array.isArray(customState.events) ? customState.events : [];
   const safeEventIdx = Math.min(activeEventIdx, Math.max(0, events.length - 1));
@@ -664,12 +668,18 @@ export default function WatercolorMobileStoryCard({
                 <div className="wms-s1-body">
                   <div className="wms-eyebrow">{customState.eyebrow || 'Two hearts, one journey'}</div>
                   <div className="wms-names">
-                    <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
+                    <span>{firstName}</span>
+                    {secondName ? (
+                      <>
+                        {' '}
+                        <em>{joiner}</em> <span>{secondName}</span>
+                      </>
+                    ) : null}
                   </div>
                   <div className="wms-date-pill">
                     {customState.mainDate} • {customState.mainCity}
                   </div>
-                  <CoverCountdown targetDate={targetDate} />
+                  <CoverCountdown targetDate={targetDate} t={t} />
                   <button
                     type="button"
                     className="wms-cta"
@@ -679,7 +689,7 @@ export default function WatercolorMobileStoryCard({
                       goScene(1, true);
                     }}
                   >
-                    Open the invitation
+                    {t.openInvitation}
                   </button>
                 </div>
               </div>
@@ -696,7 +706,13 @@ export default function WatercolorMobileStoryCard({
                     {customState.tamilTagline || 'இரு இதயங்கள், ஒரு பயணம்'}
                   </div>
                   <div className="wms-names" style={{ fontSize: '7.2cqw' }}>
-                    <span>{firstName}</span> <em>{joiner}</em> <span>{secondName}</span>
+                    <span>{firstName}</span>
+                    {secondName ? (
+                      <>
+                        {' '}
+                        <em>{joiner}</em> <span>{secondName}</span>
+                      </>
+                    ) : null}
                   </div>
                   <i className="wms-rule" />
                   <div className="wms-msg">
