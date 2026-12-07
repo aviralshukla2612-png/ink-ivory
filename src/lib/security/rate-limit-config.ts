@@ -115,6 +115,12 @@ export const RATE_LIMIT_CONFIG: Record<string, RateLimitRule> = {
   },
 
   // Marketing Telemetry & Catalog Feed
+  siteVisit: {
+    limit: 90,
+    windowMs: 60 * 1000, // 90 page views / 1 min per IP
+    message: "Too many navigation events.",
+    category: "site_visit",
+  },
   marketingEvent: {
     limit: 60,
     windowMs: 60 * 1000, // 60 funnel events / 1 min

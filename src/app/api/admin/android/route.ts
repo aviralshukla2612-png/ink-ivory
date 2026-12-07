@@ -5,6 +5,7 @@ import { verifyCsrfOrigin } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logAdminAudit } from '@/lib/security/audit';
+import { trafficStore } from '@/lib/analytics/traffic-store';
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, 'adminApi');
@@ -22,12 +23,16 @@ export async function GET(request: NextRequest) {
     androidStore.getConfig(),
     androidStore.getAnalytics(),
   ]);
+  const trafficSummary = trafficStore.getSummary();
 
   return NextResponse.json({
     success: true,
     data: {
       config,
-      analytics,
+      analytics: {
+        ...analytics,
+        webVisits: trafficSummary.allTime.uniqueVisitors,
+      },
     },
   });
 }

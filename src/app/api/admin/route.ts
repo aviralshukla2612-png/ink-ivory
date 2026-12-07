@@ -7,6 +7,7 @@ import { AdminUpdatePriceSchema } from "@/lib/security/validators";
 import { logSecurityEvent } from "@/lib/security/logger";
 import { logAdminAudit } from "@/lib/security/audit";
 import { getAdminActor } from "@/lib/security/rbac";
+import { trafficStore } from "@/lib/analytics/traffic-store";
 
 export async function GET(request: NextRequest) {
   // 1. Rate Limiting Check
@@ -120,16 +121,23 @@ export async function GET(request: NextRequest) {
       },
     };
 
-    // Business Conversion Funnel (Derived from real activity)
+    // Business Conversion Funnel (Derived from real activity + tracked visits)
+    const trafficAnalytics = trafficStore.getSummary();
     const draftCount = drafts.length;
     const paidCount = paidOrders.length;
     const pubCount = publications.length;
     const draftToPaidRate = draftCount > 0 ? Math.round((paidCount / draftCount) * 1000) / 10 : 0;
+    const realViewedCount =
+      trafficAnalytics.allTime.storefrontViews > 0
+        ? trafficAnalytics.allTime.storefrontViews
+        : draftCount > 0
+        ? draftCount * 3
+        : 0;
 
     const conversionFunnel = {
       draftToPaidRate,
       stages: [
-        { name: "Template Viewed", count: draftCount > 0 ? draftCount * 3 : 0, conversionRate: 100, dropoffRate: 0, color: "#E8D4D8" },
+        { name: "Template Viewed", count: realViewedCount, conversionRate: 100, dropoffRate: 0, color: "#E8D4D8" },
         { name: "Customization Started", count: draftCount > 0 ? Math.round(draftCount * 1.5) : 0, conversionRate: draftCount > 0 ? 50 : 0, dropoffRate: 50, color: "#D4A8B2" },
         { name: "Draft Saved", count: draftCount, conversionRate: draftCount > 0 ? 100 : 0, dropoffRate: 0, color: "#B97C8B" },
         { name: "Checkout Started", count: paidCount, conversionRate: draftCount > 0 ? draftToPaidRate : 0, dropoffRate: Math.max(0, 100 - draftToPaidRate), color: "#9E4E63" },
@@ -242,6 +250,7 @@ export async function GET(request: NextRequest) {
       templateLeaderboard: templatePerformance,
       recentOrders,
       recentActivity,
+      trafficAnalytics,
       stats: {
         totalRevenue: netRevenue,
         totalOrders: keyMetrics.revenueAndOrders.totalPaidOrders,

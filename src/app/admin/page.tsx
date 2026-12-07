@@ -33,6 +33,8 @@ import {
   CreditCard,
   Percent,
 } from 'lucide-react';
+import { WebsiteTrafficAnalyticsPanel } from '@/components/admin/WebsiteTrafficAnalyticsPanel';
+import type { TrafficAnalyticsSummary } from '@/lib/analytics/traffic-types';
 
 interface KpiItem {
   value: number;
@@ -108,7 +110,7 @@ export default function AdminExecutiveDashboard() {
   const [dateRange, setDateRange] = useState('Last 30 Days');
   const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [activeNavTab, setActiveNavTab] = useState<
-    'overview' | 'revenue' | 'funnel' | 'templates' | 'orders' | 'publications' | 'activity'
+    'overview' | 'traffic' | 'revenue' | 'funnel' | 'templates' | 'orders' | 'publications' | 'activity'
   >('overview');
 
   // Chart Timeframe Toggle
@@ -162,6 +164,7 @@ export default function AdminExecutiveDashboard() {
   const [templateLeaderboard, setTemplateLeaderboard] = useState<TemplateRow[]>([]);
   const [recentOrders, setRecentOrders] = useState<OrderRow[]>([]);
   const [recentActivity, setRecentActivity] = useState<ActivityEvent[]>([]);
+  const [trafficAnalytics, setTrafficAnalytics] = useState<TrafficAnalyticsSummary | null>(null);
 
   // Fetch Dashboard Data
   const fetchDashboardData = async (isManual = false) => {
@@ -181,6 +184,7 @@ export default function AdminExecutiveDashboard() {
         if (data.templateLeaderboard) setTemplateLeaderboard(data.templateLeaderboard);
         if (data.recentOrders) setRecentOrders(data.recentOrders);
         if (data.recentActivity) setRecentActivity(data.recentActivity);
+        if (data.trafficAnalytics) setTrafficAnalytics(data.trafficAnalytics);
       }
     } catch (err) {
       console.error('Failed to load executive dashboard data:', err);
@@ -226,6 +230,9 @@ export default function AdminExecutiveDashboard() {
       ['Total Customers', `${kpis.totalCustomers?.value ?? 0}`, `${kpis.totalCustomers?.changePercent ?? 0}%`],
       ['Active Drafts', `${kpis.activeDrafts?.value ?? 0}`, `${kpis.activeDrafts?.changePercent ?? 0}%`],
       ['Published Websites', `${kpis.publishedWebsites?.value ?? 0}`, `${kpis.publishedWebsites?.changePercent ?? 0}%`],
+      ['Website Visitors (Today)', `${trafficAnalytics?.today.uniqueVisitors ?? 0}`, `${trafficAnalytics?.today.pageViews ?? 0} views`],
+      ['Website Visitors (Last 30 Days)', `${trafficAnalytics?.last30Days.uniqueVisitors ?? 0}`, `${trafficAnalytics?.last30Days.pageViews ?? 0} views`],
+      ['Website Visitors (All-Time)', `${trafficAnalytics?.allTime.uniqueVisitors ?? 0}`, `${trafficAnalytics?.allTime.pageViews ?? 0} views`],
       [''],
       ['REVENUE SUMMARY'],
       ['Gross Captured Revenue', `₹${revenueTrend.summary.grossCaptured ?? 0}`],
@@ -527,6 +534,7 @@ export default function AdminExecutiveDashboard() {
       <div className="border-b border-[#EAD8C8] flex items-center gap-2 overflow-x-auto scrollbar-none">
         {[
           { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+          { id: 'traffic', label: 'Website Visitors', icon: Eye },
           { id: 'revenue', label: 'Revenue', icon: TrendingUp },
           { id: 'funnel', label: 'Conversion Funnel', icon: Sparkles },
           { id: 'templates', label: 'Templates', icon: Layers },
@@ -540,7 +548,12 @@ export default function AdminExecutiveDashboard() {
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveNavTab(tab.id as any)}
+              onClick={() => {
+                setActiveNavTab(tab.id as any);
+                if (tab.id === 'traffic') {
+                  document.getElementById('website-traffic-section')?.scrollIntoView({ behavior: 'smooth' });
+                }
+              }}
               className={`inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer border-b-2 ${
                 isActive
                   ? 'border-[#7D1935] text-[#7D1935]'
@@ -553,6 +566,14 @@ export default function AdminExecutiveDashboard() {
           );
         })}
       </div>
+
+      {/* ============================================================== */}
+      {/* 3B. WEBSITE VISITORS & LIVE TRAFFIC ANALYTICS                  */}
+      {/* ============================================================== */}
+      <WebsiteTrafficAnalyticsPanel
+        analytics={trafficAnalytics}
+        onAnalyticsUpdated={(next) => setTrafficAnalytics(next)}
+      />
 
       {/* ============================================================== */}
       {/* 4. TWO-COLUMN ANALYTICS SECTION (REVENUE TREND + FUNNEL)        */}

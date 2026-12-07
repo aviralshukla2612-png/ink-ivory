@@ -7,6 +7,7 @@ import { WishlistProvider } from '@/context/WishlistContext';
 import { NativeAppProvider } from '@/components/native/NativeAppProvider';
 import MainContentShell from '@/components/layout/MainContentShell';
 import { MarketingPixels } from '@/components/marketing/MarketingPixels';
+import { SiteVisitTracker } from '@/components/analytics/SiteVisitTracker';
 import { getPublicMarketingConfig } from '@/lib/marketing/config';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 
@@ -150,6 +151,7 @@ if(window.__yamFbqInited!==${headPixelLiteral}&&!/^\\/(admin|embed|invite|templa
             ga4MeasurementId: mkt.ga4MeasurementId,
           }}
         />
+        <SiteVisitTracker />
         <CartProvider>
           <WishlistProvider>
             <NativeAppProvider>

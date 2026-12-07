@@ -20,6 +20,7 @@ scratch/
 # Runtime Data Stores (Keep PII, hashes & API tokens untracked)
 data/ink-ivory-store.json
 data/android-platform-store.json
+data/traffic-analytics.json
 data/.otp-store.json
 
 # Environment Variables (Keep API keys & Razorpay secrets private)

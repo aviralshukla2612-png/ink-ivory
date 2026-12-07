@@ -296,4 +296,17 @@ export const ClientMarketingEventSchema = z.object({
   attribution: MarketingAttributionSchema.optional(),
 });
 
+export const SiteVisitRecordSchema = z.object({
+  path: z.string().min(1).max(300),
+  referrer: z.string().max(500).optional(),
+  utmSource: z.string().max(120).optional(),
+});
+
+export const AdminImportNginxLogsSchema = z.object({
+  logText: z.string().min(1, "Please provide Nginx access log contents.").max(20 * 1024 * 1024),
+  sourceName: z.string().trim().max(120).optional(),
+  mode: z.enum(["merge", "replace_imported"]).optional().default("merge"),
+  skipAfterLiveStart: z.boolean().optional().default(true),
+});
+
 
