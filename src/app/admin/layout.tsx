@@ -63,6 +63,7 @@ const NAV_SECTIONS: NavSection[] = [
     title: 'Core Management',
     items: [
       { name: 'Dashboard', href: '/admin', icon: LayoutDashboard, permission: 'DASHBOARD_VIEW' },
+      { name: 'Website Traffic', href: '/admin/traffic', icon: Eye, permission: 'ANALYTICS_VIEW', badge: 'Live' },
       { name: 'Templates Catalog', href: '/admin/templates', icon: Layers, permission: 'TEMPLATES_VIEW' },
       { name: 'Section Builder', href: '/admin/builder', icon: Sparkles, permission: 'TEMPLATES_MANAGE', badge: 'v2' },
       { name: 'Categories', href: '/admin/categories', icon: Tag, permission: 'CATEGORIES_MANAGE' },
@@ -166,7 +167,10 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
     return parts.map((part, index) => {
       const href = '/' + parts.slice(0, index + 1).join('/');
-      const label = part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' ');
+      const label =
+        part === 'traffic'
+          ? 'Website Traffic'
+          : part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' ');
       return { label, href };
     });
   };
