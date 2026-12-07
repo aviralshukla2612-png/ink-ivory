@@ -260,7 +260,7 @@ body.stm .nav{display:grid;place-items:center}
   }
   function ceremonyConfig(ev, idx){
     const k = String((ev.icon||ev.name)||'').toLowerCase();
-    if(k.includes('haldi')) return {g:IMG.gMarigold,cL:IMG.cHaldiL,cR:IMG.cHaldiR,gA:IMG.haldiG,bA:IMG.haldiB,tint:'linear-gradient(180deg,rgba(255,244,205,.34),rgba(255,228,150,.08) 55%,rgba(249,213,138,.22))',flt:'saturate(1.08) brightness(1.02)'};
+    if(k.includes('haldi')) return {g:IMG.gMarigold,cL:IMG.cHaldiL,cR:IMG.cHaldiR,gA:IMG.haldiG,bA:IMG.haldiB,bH:79,tint:'linear-gradient(180deg,rgba(255,244,205,.34),rgba(255,228,150,.08) 55%,rgba(249,213,138,.22))',flt:'saturate(1.08) brightness(1.02)'};
     if(k.includes('mehendi')||k.includes('mehndi')) return {g:IMG.gMarigold,cL:IMG.cMehL,cR:IMG.cMehR,gA:IMG.mehG,bA:IMG.mehB,tint:'linear-gradient(180deg,rgba(226,244,230,.34),rgba(244,248,236,.06) 55%,rgba(220,238,214,.22))',flt:'saturate(1.04)'};
     if(k.includes('sangeet')||k.includes('dance')) return {g:IMG.gPeach,cL:IMG.cRoseL,cR:IMG.cRoseR,gA:IMG.sangG,bA:IMG.sangB,tint:'linear-gradient(180deg,rgba(164,96,128,.22),rgba(252,216,184,.10) 52%,rgba(92,44,68,.18))',flt:'brightness(.95) saturate(1.12)'};
     if(k.includes('wedding')||k.includes('phera')||k.includes('muhurtham')) return {g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,gA:IMG.groom,bA:IMG.bride,tint:'linear-gradient(180deg,rgba(255,232,218,.26),rgba(255,244,230,.05) 55%,rgba(242,202,178,.20))',late:true,allowCustom:true};
@@ -268,16 +268,18 @@ body.stm .nav{display:grid;place-items:center}
     const arr=['haldi','mehendi','sangeet','wedding','reception'];
     return ceremonyConfig({icon:arr[idx%arr.length]}, idx);
   }
-  function charHtml(role, defaultArt, allowCustom, frameH){
+  function charHtml(role, defaultArt, allowCustom, frameH, brideH){
     const url = role==='groom' ? state.groomPhotoUrl : state.bridePhotoUrl;
     const px = role==='groom' ? state.groomPhotoPositionX : state.bridePhotoPositionX;
     const py = role==='groom' ? state.groomPhotoPositionY : state.bridePhotoPositionY;
     const sc = role==='groom' ? state.groomPhotoScale : state.bridePhotoScale;
+    const archH = role==='bride' ? Math.round(frameH*0.9) : frameH;
     if(allowCustom && url){
-      const w = Math.round(frameH*0.88);
-      return `<div class="char-slot" style="width:${w}cqw"><div class="arch" style="width:100%;height:${frameH}cqw;margin-bottom:2cqw"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${px}% ${py}%;transform:scale(${sc})"></div></div>`;
+      const w = Math.round(archH*0.88);
+      return `<div class="char-slot" style="width:${w}cqw"><div class="arch" style="width:100%;height:${archH}cqw;margin-bottom:2cqw"><img src="${esc(url)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${px}% ${py}%;transform:scale(${sc})"></div></div>`;
     }
-    return `<div class="char-slot" style="width:${role==='bride'?'47%':'36%'}"><img src="${defaultArt}" alt="" class="char-art"></div>`;
+    const hPct = role==='bride' ? (brideH || 84) : 100;
+    return `<div class="char-slot" style="width:${role==='bride'?'46%':'44%'}"><img src="${defaultArt}" alt="" class="char-art" style="height:${hPct}%"></div>`;
   }
   function easelHtml(widthCqw, showSeal){
     return `<div class="easel-wrap" style="width:${widthCqw}cqw;margin-bottom:1.5cqw"><img src="${IMG.easel}" alt="" style="width:100%;height:auto;display:block"><div style="position:absolute;top:22%;left:21%;right:24%;bottom:28%;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(-2deg);text-align:center">${showSeal?`<img src="${IMG.seal}" alt="" style="width:10cqw;height:10cqw;margin-bottom:1cqw">`:''}<span style="font:700 ${widthCqw>26?'4.6':'3.3'}cqw/1 var(--serif);color:#3a1f2b">${esc(getInit())}</span><span style="font:600 ${widthCqw>26?'2.5':'1.8'}cqw/1.2 var(--sans);color:#b3245f;margin-top:.6cqw">${esc(shortDate())}</span></div></div>`;
@@ -318,16 +320,16 @@ body.stm .nav{display:grid;place-items:center}
   function buildSteps(){
     return [
       {p:'top',g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,238,228,.28),rgba(255,246,238,.05) 55%,rgba(246,214,196,.18))',center:easelHtml(34,true),h:`<small>${esc(state.eyebrow)}</small><h1>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`},
-      {p:'mid xl',g:IMG.gPeach,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,232,226,.25),rgba(255,244,234,.04) 55%,rgba(242,208,192,.18))',couple:{gA:IMG.groom,bA:IMG.bride,allowCustom:true,easel:true,bot:'7%',ht:'42%',fH:38},h:`<h1>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`},
+      {p:'mid xl',g:IMG.gPeach,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,232,226,.25),rgba(255,244,234,.04) 55%,rgba(242,208,192,.18))',couple:{gA:IMG.groom,bA:IMG.bride,bH:84,allowCustom:true,easel:true,bot:'7%',ht:'43%',fH:38},h:`<h1>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1>`},
       {p:'top',g:IMG.gPeach,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,245,230,.38),rgba(255,248,236,.14) 55%,rgba(245,222,196,.22))',center:`<img src="${IMG.seal}" alt="" style="width:22cqw;height:22cqw;filter:drop-shadow(0 8px 16px rgba(58,31,43,.28))">`,h:`<p style="color:#6b4956">Together with their families</p><small>With the blessings of</small><p style="margin-top:1.5cqw">${esc(state.eldersBlessing)}</p>`},
       {p:'top',g:IMG.gPeach,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,244,232,.40),rgba(255,248,236,.14) 55%,rgba(245,220,198,.22))',h:`<small>${esc(state.firstName)}</small><p style="margin-bottom:2.5cqw">${esc(state.groomParents)}</p><small>${esc(state.secondName)}</small><p>${esc(state.brideParents)}</p>`},
       {p:'top',g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,242,236,.40),rgba(255,248,238,.14) 55%,rgba(245,216,204,.22))',h:`${state.lovingMemory?`<small>In loving memory of</small><p style="margin-bottom:2cqw">${esc(state.lovingMemory)}</p>`:''}<small>Hosted by</small><p style="margin-bottom:2cqw">${esc(state.host)}</p>${state.littleOnes?`<small>From the little ones</small><p><em>${esc(state.littleOnes)}</em></p>`:''}`},
       {p:'top',g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,242,226,.34),rgba(255,246,232,.08) 55%,rgba(242,212,188,.20))',center:easelHtml(40,true),h:`<p>${esc(state.headline)}</p><small>Save the date</small><div class="dots"></div><b>${esc(state.date)}</b>`},
       ...(state.events||[]).map((ev,idx)=>{
         const c=ceremonyConfig(ev,idx);
-        return {p:'bot',e:ev,g:c.g,cL:c.cL,cR:c.cR,tint:c.tint,flt:c.flt,evStyle:true,couple:{gA:c.gA,bA:c.bA,allowCustom:c.allowCustom,bot:'26%',ht:'45%',fH:35},h:`<small>In ${daysLeft()} days</small><h2>${esc(ev.name)}</h2><div class="${c.late?'late':''}" style="display:block"><b>${esc(ev.date||state.date)}</b><p>${esc(ev.time||'')}</p><div class="dots"></div><p>${esc(ev.venue||state.venue)}</p></div>`};
+        return {p:'bot',e:ev,g:c.g,cL:c.cL,cR:c.cR,tint:c.tint,flt:c.flt,evStyle:true,couple:{gA:c.gA,bA:c.bA,bH:c.bH||84,allowCustom:c.allowCustom,bot:'26%',ht:'46%',fH:35},h:`<small>In ${daysLeft()} days</small><h2>${esc(ev.name)}</h2><div class="${c.late?'late':''}" style="display:block"><b>${esc(ev.date||state.date)}</b><p>${esc(ev.time||'')}</p><div class="dots"></div><p>${esc(ev.venue||state.venue)}</p></div>`};
       }),
-      {p:'top',cta:1,g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,238,232,.34),rgba(255,246,238,.08) 55%,rgba(242,208,196,.22))',couple:{gA:IMG.tyG,bA:IMG.tyB,allowCustom:false,bot:'4.5%',ht:'39%',fH:35},h:`<h2 style="font-size:9.4cqw">${esc(state.closingHeading)}</h2><p style="color:var(--pk);font-weight:600;margin-top:1.6cqw">${esc(state.closingNote)}</p>`}
+      {p:'top',cta:1,g:IMG.gPink,cL:IMG.cRoseL,cR:IMG.cRoseR,tint:'linear-gradient(180deg,rgba(255,238,232,.34),rgba(255,246,238,.08) 55%,rgba(242,208,196,.22))',couple:{gA:IMG.tyG,bA:IMG.tyB,bH:84,allowCustom:false,bot:'4.5%',ht:'40%',fH:35},h:`<h2 style="font-size:9.4cqw">${esc(state.closingHeading)}</h2><p style="color:var(--pk);font-weight:600;margin-top:1.6cqw">${esc(state.closingNote)}</p>`}
     ];
   }
 
@@ -342,7 +344,7 @@ body.stm .nav{display:grid;place-items:center}
     $('#cvStage').innerHTML =
       `<div class="tbg"><img src="${IMG.terrace}" alt=""><div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,244,236,.28),rgba(255,248,242,.06) 48%,rgba(255,242,232,.12))"></div></div>`
       + `<img src="${IMG.gPink}" alt="" class="garland">`
-      + `<div class="stage-couple" style="bottom:6.5%;height:36.5%">${charHtml('groom',IMG.groom,true,34)}${easelHtml(20,false)}${charHtml('bride',IMG.bride,true,34)}</div>`
+      + `<div class="stage-couple" style="bottom:6.5%;height:38%">${charHtml('bride',IMG.bride,true,34,84)}${easelHtml(19,false)}${charHtml('groom',IMG.groom,true,34,84)}</div>`
       + `<img src="${IMG.cRoseL}" alt="" class="cor-l"><img src="${IMG.cRoseR}" alt="" class="cor-r">`;
     $('#cvt').innerHTML = `<small>${esc(state.eyebrow)}</small><h1>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h1><p>${esc(state.headline)}</p><span class="pill">${esc(state.date).toUpperCase()}</span><p style="font-size:3.5cqw;color:#5c3242">${esc(state.venue)}</p>`;
   }
@@ -354,8 +356,8 @@ body.stm .nav{display:grid;place-items:center}
     let wreath = '';
     for(let i=0;i<30;i++){const a=i/30*Math.PI*2,x=150+125*Math.cos(a),y=185+160*Math.sin(a);wreath+=`<ellipse cx="${x+4}" cy="${y+3}" rx="9" ry="4" fill="#3d8b4f" transform="rotate(${a*57.3+90} ${x} ${y})"/><circle cx="${x}" cy="${y}" r="9" fill="${i%3===2?'#b3245f':i%2?'#f59e0b':'#e8780e'}"/>`;}
     const inner = hasCustom
-      ? `<div style="flex:1;height:100%;overflow:hidden;border-right:1.5px solid #c9a24b"><img src="${esc(state.groomPhotoUrl||IMG.groom)}" alt="" style="width:100%;height:100%;object-fit:${state.groomPhotoUrl?'cover':'contain'};object-position:${state.groomPhotoPositionX}% ${state.groomPhotoPositionY}%;transform:scale(${state.groomPhotoScale})"></div><div style="flex:1;height:100%;overflow:hidden"><img src="${esc(state.bridePhotoUrl||IMG.bride)}" alt="" style="width:100%;height:100%;object-fit:${state.bridePhotoUrl?'cover':'contain'};object-position:${state.bridePhotoPositionX}% ${state.bridePhotoPositionY}%;transform:scale(${state.bridePhotoScale})"></div>`
-      : `<div style="position:relative;width:100%;height:100%"><img src="${IMG.terrace}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center bottom"><img src="${IMG.groom}" alt="" style="position:absolute;left:8%;bottom:6%;height:62%;width:auto;object-fit:contain"><img src="${IMG.bride}" alt="" style="position:absolute;right:6%;bottom:6%;height:60%;width:auto;object-fit:contain"></div>`;
+      ? `<div style="flex:1;height:100%;overflow:hidden;border-right:1.5px solid #c9a24b"><img src="${esc(state.bridePhotoUrl||IMG.bride)}" alt="" style="width:100%;height:100%;object-fit:${state.bridePhotoUrl?'cover':'contain'};object-position:${state.bridePhotoPositionX}% ${state.bridePhotoPositionY}%;transform:scale(${state.bridePhotoScale})"></div><div style="flex:1;height:100%;overflow:hidden"><img src="${esc(state.groomPhotoUrl||IMG.groom)}" alt="" style="width:100%;height:100%;object-fit:${state.groomPhotoUrl?'cover':'contain'};object-position:${state.groomPhotoPositionX}% ${state.groomPhotoPositionY}%;transform:scale(${state.groomPhotoScale})"></div>`
+      : `<div style="position:relative;width:100%;height:100%"><img src="${IMG.terrace}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center bottom"><img src="${IMG.bride}" alt="" style="position:absolute;left:4%;bottom:6%;height:53%;width:auto;object-fit:contain"><img src="${IMG.groom}" alt="" style="position:absolute;right:9%;bottom:6%;height:64%;width:auto;object-fit:contain"></div>`;
     $('#oval').innerHTML = `<div style="position:relative;width:100%;aspect-ratio:300/370"><div style="position:absolute;inset:8.2% 10%;border-radius:50%;overflow:hidden;display:flex;background:#fbf3e6">${inner}</div><svg viewBox="0 0 300 370" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><ellipse cx="150" cy="185" rx="125" ry="160" fill="none" stroke="#c9a24b" stroke-width="3"/>${wreath}</svg></div>`;
     $('#invCard').innerHTML = `<img src="${IMG.seal}" alt="" style="width:54px;height:54px;margin:0 auto 10px;display:block"><small>${esc(state.eyebrow)}</small><h3>${esc(state.firstName)}<i>${esc(state.joiner)}</i>${esc(state.secondName)}</h3><p>${esc(state.message)}</p><div class="dt">${esc(state.date)}</div><p>${esc(state.venue)}</p><div class="evl">${(state.events||[]).map(ev=>`<div><b>${esc(ev.name)}</b><span>${esc(ev.date)}${ev.time?', '+esc(ev.time):''}<br>${esc(ev.venue)}</span></div>`).join('')}</div><div style="margin-top:12px;font-size:13.5px;color:#5a3a46;line-height:1.55">${state.groomParents?`<div>${esc(state.groomParents)}</div>`:''}${state.brideParents?`<div>${esc(state.brideParents)}</div>`:''}${state.host?`<div style="margin-top:4px;color:#9c1c52;font-weight:600">${esc(state.host)}</div>`:''}</div><div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button id="invRsvpBtn" type="button" style="flex:1 1 120px;padding:11px;border-radius:12px;background:var(--pk);color:#fff;font:600 14.5px var(--sans)">Reply to the invitation</button><button id="invDirBtn" type="button" style="flex:1 1 120px;padding:11px;border-radius:12px;background:#fff;color:var(--pk);border:1px solid var(--pk);font:600 14.5px var(--sans)">Directions</button></div>`;
     $('#invRsvpBtn').onclick = openRsvp;
@@ -382,7 +384,7 @@ body.stm .nav{display:grid;place-items:center}
     let stage = `<div class="tbg kb"><img src="${IMG.terrace}" alt="" style="${S.flt?'filter:'+S.flt:''}"><div style="position:absolute;inset:0;background:${S.tint}"></div></div>`;
     stage += `<img src="${S.g}" alt="" class="garland">`;
     if(S.couple){
-      stage += `<div class="stage-couple" style="bottom:${S.couple.bot};height:${S.couple.ht};animation:rise .85s both">${charHtml('groom',S.couple.gA,S.couple.allowCustom,S.couple.fH)}${S.couple.easel?easelHtml(19,false):''}${charHtml('bride',S.couple.bA,S.couple.allowCustom,S.couple.fH)}</div>`;
+      stage += `<div class="stage-couple" style="bottom:${S.couple.bot};height:${S.couple.ht};animation:rise .85s both">${charHtml('bride',S.couple.bA,S.couple.allowCustom,S.couple.fH,S.couple.bH)}${S.couple.easel?easelHtml(18.5,false):''}${charHtml('groom',S.couple.gA,S.couple.allowCustom,S.couple.fH,S.couple.bH)}</div>`;
     } else if(S.center){
       stage += `<div style="position:absolute;left:0;right:0;bottom:10%;display:flex;justify-content:center;z-index:3;pointer-events:none;animation:rise .9s .25s both">${S.center}</div>`;
     }

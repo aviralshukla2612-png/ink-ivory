@@ -95,6 +95,7 @@ interface CeremonySceneConfig {
   cornerR: string;
   groomArt: string;
   brideArt: string;
+  brideHeightPct?: number;
   tint: string;
   bgFilter?: string;
   late?: boolean;
@@ -110,6 +111,7 @@ function getCeremonySceneConfig(iconOrName: string | undefined, idx: number): Ce
       cornerR: LAKESIDE_ASSETS.cornerHaldiRight,
       groomArt: LAKESIDE_ASSETS.haldiGroom,
       brideArt: LAKESIDE_ASSETS.haldiBride,
+      brideHeightPct: 79,
       tint: 'linear-gradient(180deg, rgba(255,244,205,0.34) 0%, rgba(255,228,150,0.08) 55%, rgba(249,213,138,0.22) 100%)',
       bgFilter: 'saturate(1.08) brightness(1.02)',
     };
@@ -1133,6 +1135,7 @@ export default function LakesidePalaceInvitation({
       bgFilter?: string;
       groomArt?: string;
       brideArt?: string;
+      brideHeightPct?: number;
       allowCustomCouple?: boolean;
       showEasel?: boolean;
       showWaxSeal?: boolean;
@@ -1223,6 +1226,7 @@ export default function LakesidePalaceInvitation({
           bgFilter: cfg.bgFilter,
           groomArt: cfg.groomArt,
           brideArt: cfg.brideArt,
+          brideHeightPct: cfg.brideHeightPct,
           allowCustomCouple: cfg.allowCustomCouple,
           late: cfg.late,
           eventIndex: idx,
@@ -1467,12 +1471,13 @@ export default function LakesidePalaceInvitation({
   const hasCustomBride = Boolean(customState.bridePhotoUrl);
   const hasAnyCustomPortrait = hasCustomGroom || hasCustomBride;
 
-  // Reusable clean Groom/Bride renderer (watercolor art by default, gold-arched portrait when user uploads photo)
+  // Reusable clean Bride (left, shorter) / Groom (right, taller) renderer
   const renderCharacterOrPortrait = (
     role: 'groom' | 'bride',
     defaultArt: string,
     allowCustom: boolean,
-    frameHeightCqw = 34
+    frameHeightCqw = 34,
+    brideHeightPct = 84
   ) => {
     const customUrl = role === 'groom' ? customState.groomPhotoUrl : customState.bridePhotoUrl;
     const posX = role === 'groom' ? (customState.groomPhotoPositionX ?? 50) : (customState.bridePhotoPositionX ?? 50);
@@ -1481,6 +1486,8 @@ export default function LakesidePalaceInvitation({
     const useCustom = allowCustom && Boolean(customUrl);
     const slotKey = role === 'groom' ? 'groomPhotoUrl' : 'bridePhotoUrl';
     const labelName = role === 'groom' ? customState.firstName : customState.secondName;
+    const archH = role === 'bride' ? Math.round(frameHeightCqw * 0.9) : frameHeightCqw;
+    const archW = Math.round(archH * 0.88);
 
     return (
       <div
@@ -1491,7 +1498,7 @@ export default function LakesidePalaceInvitation({
           handleStudioSelectSlot('photo', slotKey);
         }}
         style={{
-          width: useCustom ? `${Math.round(frameHeightCqw * 0.88)}cqw` : role === 'bride' ? '47%' : '36%',
+          width: useCustom ? `${archW}cqw` : role === 'bride' ? '46%' : '44%',
           cursor: isStudio ? 'pointer' : 'default',
         }}
       >
@@ -1500,7 +1507,7 @@ export default function LakesidePalaceInvitation({
             className="ym6-portrait-arch"
             style={{
               width: '100%',
-              height: `${frameHeightCqw}cqw`,
+              height: `${archH}cqw`,
               marginBottom: '2cqw',
             }}
           >
@@ -1519,7 +1526,14 @@ export default function LakesidePalaceInvitation({
           </div>
         ) : (
           /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={defaultArt} alt={labelName} className="ym6-char-art" />
+          <img
+            src={defaultArt}
+            alt={labelName}
+            className="ym6-char-art"
+            style={{
+              height: role === 'bride' ? `${brideHeightPct}%` : '100%',
+            }}
+          />
         )}
       </div>
     );
@@ -1615,23 +1629,23 @@ export default function LakesidePalaceInvitation({
               <p style={{ fontSize: '3.5cqw', color: '#5c3242' }}>{customState.mainVenue}</p>
             </div>
 
-            {/* Terrace Foreground: Groom + Wooden Easel Card + Bride (NO floating tap pills!) */}
+            {/* Terrace Foreground: Bride (Left, shorter) + Wooden Easel Card + Groom (Right, taller) */}
             <div
               className="ym6-stage-couple"
               style={{
                 bottom: '6.5%',
-                height: '36.5%',
+                height: '38%',
                 padding: '0 2cqw',
                 justifyContent: 'space-around',
               }}
             >
-              {renderCharacterOrPortrait('groom', LAKESIDE_ASSETS.groomDefault, true, 34)}
+              {renderCharacterOrPortrait('bride', LAKESIDE_ASSETS.brideDefault, true, 34, 84)}
 
               {/* User's Wooden Easel Card standing between couple */}
               <div
                 className="ym6-easel-wrap"
                 style={{
-                  width: '20cqw',
+                  width: '19cqw',
                   marginBottom: '1.5cqw',
                   flexShrink: 0,
                 }}
@@ -1679,7 +1693,7 @@ export default function LakesidePalaceInvitation({
                 </div>
               </div>
 
-              {renderCharacterOrPortrait('bride', LAKESIDE_ASSETS.brideDefault, true, 34)}
+              {renderCharacterOrPortrait('groom', LAKESIDE_ASSETS.groomDefault, true, 34, 84)}
             </div>
 
             {/* Bottom Corner Florals: User's Roses, Kalash & Glowing Diyas */}
@@ -1816,28 +1830,29 @@ export default function LakesidePalaceInvitation({
             {/* Double Gold Border */}
             <div className="ym6-ring" />
 
-            {/* Ceremony / Chapter Characters or Props on the Terrace */}
+            {/* Ceremony / Chapter Characters: Bride ALWAYS Left (shorter), Groom ALWAYS Right (taller) */}
             {activeChapter.groomArt && activeChapter.brideArt && (
               <div
                 key={`chars-${activeChapter.id}`}
                 className="ym6-stage-couple"
                 style={{
                   bottom: activeChapter.kind === 'event' ? '26%' : activeChapter.kind === 'closing' ? '4.5%' : '7%',
-                  height: activeChapter.kind === 'event' ? '45%' : activeChapter.kind === 'closing' ? '39%' : '42%',
+                  height: activeChapter.kind === 'event' ? '46%' : activeChapter.kind === 'closing' ? '40%' : '43%',
                   padding: '0 2cqw',
                   justifyContent: 'space-around',
                   animation: 'ym6Rise 0.85s both',
                 }}
               >
                 {renderCharacterOrPortrait(
-                  'groom',
-                  activeChapter.groomArt,
+                  'bride',
+                  activeChapter.brideArt,
                   Boolean(activeChapter.allowCustomCouple),
-                  activeChapter.kind === 'event' ? 35 : 38
+                  activeChapter.kind === 'event' ? 35 : 38,
+                  activeChapter.brideHeightPct ?? 84
                 )}
 
                 {activeChapter.showEasel && (
-                  <div className="ym6-easel-wrap" style={{ width: '19cqw', marginBottom: '2cqw', flexShrink: 0 }}>
+                  <div className="ym6-easel-wrap" style={{ width: '18.5cqw', marginBottom: '2cqw', flexShrink: 0 }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={LAKESIDE_ASSETS.easelCard} alt="" style={{ width: '100%', height: 'auto' }} />
                     <div
@@ -1863,10 +1878,11 @@ export default function LakesidePalaceInvitation({
                 )}
 
                 {renderCharacterOrPortrait(
-                  'bride',
-                  activeChapter.brideArt,
+                  'groom',
+                  activeChapter.groomArt,
                   Boolean(activeChapter.allowCustomCouple),
-                  activeChapter.kind === 'event' ? 35 : 38
+                  activeChapter.kind === 'event' ? 35 : 38,
+                  activeChapter.brideHeightPct ?? 84
                 )}
               </div>
             )}
@@ -2206,36 +2222,12 @@ export default function LakesidePalaceInvitation({
                   {hasAnyCustomPortrait ? (
                     <>
                       <div
-                        onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
-                        style={{
-                          flex: 1,
-                          height: '100%',
-                          overflow: 'hidden',
-                          borderRight: '1.5px solid #c9a24b',
-                          cursor: isStudio ? 'pointer' : 'default',
-                        }}
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
-                          alt={customState.firstName}
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: hasCustomGroom ? 'cover' : 'contain',
-                            objectPosition: hasCustomGroom
-                              ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
-                              : 'center bottom',
-                            transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
-                          }}
-                        />
-                      </div>
-                      <div
                         onClick={() => handleStudioSelectSlot('photo', 'bridePhotoUrl')}
                         style={{
                           flex: 1,
                           height: '100%',
                           overflow: 'hidden',
+                          borderRight: '1.5px solid #c9a24b',
                           cursor: isStudio ? 'pointer' : 'default',
                         }}
                       >
@@ -2251,6 +2243,30 @@ export default function LakesidePalaceInvitation({
                               ? `${customState.bridePhotoPositionX ?? 50}% ${customState.bridePhotoPositionY ?? 15}%`
                               : 'center bottom',
                             transform: hasCustomBride ? `scale(${customState.bridePhotoScale ?? 1})` : undefined,
+                          }}
+                        />
+                      </div>
+                      <div
+                        onClick={() => handleStudioSelectSlot('photo', 'groomPhotoUrl')}
+                        style={{
+                          flex: 1,
+                          height: '100%',
+                          overflow: 'hidden',
+                          cursor: isStudio ? 'pointer' : 'default',
+                        }}
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={customState.groomPhotoUrl || LAKESIDE_ASSETS.groomDefault}
+                          alt={customState.firstName}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: hasCustomGroom ? 'cover' : 'contain',
+                            objectPosition: hasCustomGroom
+                              ? `${customState.groomPhotoPositionX ?? 50}% ${customState.groomPhotoPositionY ?? 15}%`
+                              : 'center bottom',
+                            transform: hasCustomGroom ? `scale(${customState.groomPhotoScale ?? 1})` : undefined,
                           }}
                         />
                       </div>
@@ -2273,13 +2289,13 @@ export default function LakesidePalaceInvitation({
                       />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={LAKESIDE_ASSETS.groomDefault}
-                        alt={customState.firstName}
+                        src={LAKESIDE_ASSETS.brideDefault}
+                        alt={customState.secondName}
                         style={{
                           position: 'absolute',
-                          left: '8%',
+                          left: '4%',
                           bottom: '6%',
-                          height: '62%',
+                          height: '53%',
                           width: 'auto',
                           objectFit: 'contain',
                           filter: 'drop-shadow(0 4px 8px rgba(58,31,43,0.22))',
@@ -2287,13 +2303,13 @@ export default function LakesidePalaceInvitation({
                       />
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={LAKESIDE_ASSETS.brideDefault}
-                        alt={customState.secondName}
+                        src={LAKESIDE_ASSETS.groomDefault}
+                        alt={customState.firstName}
                         style={{
                           position: 'absolute',
-                          right: '6%',
+                          right: '9%',
                           bottom: '6%',
-                          height: '60%',
+                          height: '64%',
                           width: 'auto',
                           objectFit: 'contain',
                           filter: 'drop-shadow(0 4px 8px rgba(58,31,43,0.22))',
