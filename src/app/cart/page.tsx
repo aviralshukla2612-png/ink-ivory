@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   ShoppingBag,
   Trash2,
@@ -11,14 +11,19 @@ import {
   ShieldCheck,
   Tag,
   ArrowLeft,
-  Sparkles,
   ChevronDown,
+  Info,
+  X,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
-import { CardPreview } from '@/components/cards/CardPreview';
+import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 
-export default function CartPage() {
+function CartPageContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const paymentStatus = searchParams.get('payment');
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const { formatPrice } = usePlatformSettings();
   const {
     cart,
     removeFromCart,
@@ -75,6 +80,46 @@ export default function CartPage() {
           </Link>
         </div>
 
+        {/* Friendly notice when user cancels or exits payment modal */}
+        {!bannerDismissed && (paymentStatus === 'cancelled' || paymentStatus === 'failed') && (
+          <div
+            className={`mb-5 rounded-2xl px-4 py-3 border flex items-start justify-between gap-3 text-xs ${
+              paymentStatus === 'failed'
+                ? 'bg-rose-50/90 border-rose-200 text-rose-900'
+                : 'bg-[#FFFDF8] border-[#DFCEAF] text-[#49341F]'
+            }`}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              <Info
+                className={`w-4 h-4 shrink-0 mt-0.5 ${
+                  paymentStatus === 'failed' ? 'text-rose-600' : 'text-[#8F6E3B]'
+                }`}
+              />
+              <div>
+                <p className="font-semibold">
+                  {paymentStatus === 'failed'
+                    ? 'Payment did not go through.'
+                    : 'Payment cancelled — your invitation is safely saved in your cart.'}
+                </p>
+                <p className="text-[11px] opacity-80 mt-0.5">
+                  You can edit your design, apply a promo code, or proceed to checkout whenever you&apos;re ready.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setBannerDismissed(true);
+                router.replace('/cart');
+              }}
+              className="p-1 rounded-lg hover:bg-black/5 shrink-0 cursor-pointer"
+              aria-label="Dismiss notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
         {cart.length === 0 ? (
           <div className="bg-[#FCFAF6] rounded-3xl p-12 text-center border border-[#DFCEAF] max-w-lg mx-auto shadow-sm">
             <ShoppingBag className="w-12 h-12 text-[#A77B35] mx-auto mb-4 opacity-50" />
@@ -100,14 +145,15 @@ export default function CartPage() {
               {cart.map((item) => (
                 <div
                   key={item.customizedId}
-                  className="bg-[#FCFAF6] rounded-2xl p-3.5 sm:p-5 border border-[#E8DFC8] shadow-sm flex flex-row items-start sm:items-center gap-3.5 sm:gap-5"
+                  className="bg-[#FCFAF6] rounded-2xl p-3 sm:p-5 border border-[#E8DFC8] shadow-sm flex flex-row items-start sm:items-center gap-3 sm:gap-5 overflow-hidden"
                 >
-                  {/* Thumbnail */}
-                  <div className="w-18 sm:w-24 aspect-[3/4] rounded-xl overflow-hidden shadow-sm border border-[#DFCEAF] flex-shrink-0 relative bg-[#111827]">
+                  {/* Thumbnail — explicit px/valid Tailwind v3 size so it never overflows on 360px mobile */}
+                  <div className="w-[74px] h-[98px] sm:w-24 sm:h-32 rounded-xl overflow-hidden shadow-sm border border-[#DFCEAF] shrink-0 relative bg-[#111827]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.template?.previewImage || '/images/templates/royal-navy-wedding-card.webp'}
                       alt={item.template?.title || 'Card thumbnail'}
-                      className="w-full h-full object-cover object-center"
+                      className="block w-full h-full object-cover object-center"
                     />
                   </div>
 
@@ -123,7 +169,7 @@ export default function CartPage() {
                         </span>
                       </div>
 
-                      <h3 className="font-serif text-sm sm:text-lg font-medium text-[#2C2114] truncate">
+                      <h3 className="font-serif text-sm sm:text-lg font-medium text-[#2C2114] leading-snug line-clamp-2 sm:truncate">
                         {item.template.title}
                       </h3>
 
@@ -134,19 +180,19 @@ export default function CartPage() {
                         </strong>
                       </p>
 
-                      <div className="text-[10.5px] sm:text-[11px] text-[#8C7359]">
-                        Interactive web page • Music &amp; RSVP included
+                      <div className="text-[10px] sm:text-[11px] text-[#8C7359]">
+                        Interactive web page • Instant live link
                       </div>
                     </div>
 
                     {/* Price & Actions */}
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-[#F2ECE0] shrink-0">
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F2ECE0] shrink-0">
                       <div className="flex items-center gap-1.5">
                         <span className="text-[11px] sm:text-xs text-[#99816B] line-through font-medium">
-                          ₹{item.template.originalPrice || 999}
+                          {formatPrice(item.template.originalPrice || 999)}
                         </span>
                         <span className="text-sm sm:text-lg font-serif font-bold text-[#2C2114]">
-                          {item.template.isFree ? 'Free' : `₹${item.template.price}`}
+                          {item.template.isFree ? 'Free' : formatPrice(item.template.price)}
                         </span>
                       </div>
 
@@ -163,8 +209,9 @@ export default function CartPage() {
                         </Link>
 
                         <button
+                          type="button"
                           onClick={() => removeFromCart(item.customizedId!)}
-                          className="p-1.5 rounded-lg border border-[#DFCEAF] bg-white text-[#8C4343] hover:bg-red-50 text-xs flex items-center"
+                          className="p-1.5 rounded-lg border border-[#DFCEAF] bg-white text-[#8C4343] hover:bg-red-50 text-xs flex items-center cursor-pointer"
                           title="Remove from Cart"
                           aria-label="Remove from Cart"
                         >
@@ -176,14 +223,15 @@ export default function CartPage() {
                 </div>
               ))}
 
-              <div className="flex justify-between items-center pt-2">
+              <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 pt-2">
                 <button
+                  type="button"
                   onClick={clearCart}
-                  className="text-xs text-[#8C4343] hover:underline"
+                  className="text-xs text-[#8C4343] hover:underline self-start cursor-pointer"
                 >
                   Clear all items
                 </button>
-                <div className="text-xs text-[#7A634E]">
+                <div className="text-[11px] sm:text-xs text-[#7A634E]">
                   All purchases are digital and available immediately upon confirmation.
                 </div>
               </div>
@@ -254,13 +302,13 @@ export default function CartPage() {
               <div className="space-y-2 text-xs text-[#574330] pt-2 border-t border-[#EFE7D5]">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span className="font-serif font-medium text-[#2C2114]">₹{rawTotal}</span>
+                  <span className="font-serif font-medium text-[#2C2114]">{formatPrice(rawTotal)}</span>
                 </div>
 
                 {discount > 0 && (
                   <div className="flex justify-between text-[#2E6B3F] font-medium">
                     <span>Promotional Discount</span>
-                    <span>-₹{discount}</span>
+                    <span>-{formatPrice(discount)}</span>
                   </div>
                 )}
 
@@ -271,7 +319,7 @@ export default function CartPage() {
 
                 <div className="flex justify-between text-base font-serif font-bold text-[#2C2114] pt-2.5 border-t border-[#EFE7D5]">
                   <span>Total Amount</span>
-                  <span>₹{totalPrice}</span>
+                  <span>{formatPrice(totalPrice)}</span>
                 </div>
               </div>
 
@@ -313,11 +361,11 @@ export default function CartPage() {
               </span>
               <div className="flex items-center gap-1.5">
                 <span className="text-lg font-serif font-bold text-[#2C2114] leading-tight">
-                  ₹{totalPrice}
+                  {formatPrice(totalPrice)}
                 </span>
                 {discount > 0 && (
                   <span className="text-[10px] font-semibold text-[#2E6B3F] bg-[#E8F3EA] px-1.5 py-0.5 rounded">
-                    Saved ₹{discount}
+                    Saved {formatPrice(discount)}
                   </span>
                 )}
               </div>
@@ -334,6 +382,20 @@ export default function CartPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function CartPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full bg-[#F8F4EC] min-h-screen flex items-center justify-center text-xs text-[#7A634E]">
+          Loading cart...
+        </div>
+      }
+    >
+      <CartPageContent />
+    </Suspense>
   );
 }
 

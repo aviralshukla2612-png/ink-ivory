@@ -472,14 +472,17 @@ export default function CheckoutPage() {
       // If Razorpay SDK is loaded, launch official Razorpay Checkout modal
       if ((window as any).Razorpay && rzpKey && !rzpKey.includes('test_inkivory')) {
         const orderAmountPaise = paymentOrderData?.amount ?? Math.round(totalPrice * 100);
+        let paymentCompleted = false;
+        let paymentFailed = false;
         const options: any = {
           key: rzpKey,
           amount: orderAmountPaise,
-          currency: 'INR',
+          currency: paymentOrderData?.currency || 'INR',
           name: 'You Are Mine',
           description: `Digital Invitation Suite (${cart.length} item${cart.length > 1 ? 's' : ''})`,
           image: '/logo.png',
           handler: async (response: any) => {
+            paymentCompleted = true;
             await completeVerificationAndRedirect(
               response.razorpay_payment_id || '',
               response.razorpay_signature || ''
@@ -496,6 +499,9 @@ export default function CheckoutPage() {
           modal: {
             ondismiss: () => {
               setIsProcessing(false);
+              if (!paymentCompleted) {
+                router.replace(paymentFailed ? '/cart?payment=failed' : '/cart?payment=cancelled');
+              }
             },
           },
         };
@@ -510,8 +516,8 @@ export default function CheckoutPage() {
         }
 
         const rzp = new (window as any).Razorpay(options);
-        rzp.on('payment.failed', (resp: any) => {
-          alert(`Payment failed: ${resp.error?.description || 'Transaction declined'}`);
+        rzp.on('payment.failed', () => {
+          paymentFailed = true;
           setIsProcessing(false);
         });
         rzp.open();
@@ -777,11 +783,12 @@ export default function CheckoutPage() {
               className="lg:hidden w-full flex items-center justify-between gap-3 text-left cursor-pointer"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-13 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#111827] shrink-0">
+                <div className="w-10 h-[52px] rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#111827] shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={cart[0]?.template?.previewImage || '/images/templates/royal-navy-wedding-card.webp'}
                     alt={cart[0]?.template?.title || 'Card thumbnail'}
-                    className="w-full h-full object-cover"
+                    className="block w-full h-full object-cover object-center"
                   />
                 </div>
                 <div className="min-w-0">
