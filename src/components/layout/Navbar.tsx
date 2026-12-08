@@ -19,6 +19,7 @@ import {
   X,
   Sparkles,
   Gift,
+  Instagram,
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { useWishlist } from '@/context/WishlistContext';
@@ -584,6 +585,20 @@ export const Navbar: React.FC = () => {
                   </span>
                 )}
               </Link>
+
+              <a
+                href="https://www.instagram.com/youaremine.online/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between px-3.5 py-2.5 text-xs font-medium rounded-xl text-[#49341F] hover:bg-[#F3EDE1] transition-colors"
+              >
+                <div className="flex items-center gap-3">
+                  <Instagram className="w-4.5 h-4.5 stroke-[1.8] text-[#8F6E3B]" />
+                  <span>Follow on Instagram</span>
+                </div>
+                <span className="text-[10.5px] font-semibold text-[#8F6E3B]">@youaremine.online ↗</span>
+              </a>
             </div>
 
             {/* Quick Occasion Shortcuts */}

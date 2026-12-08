@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Mail, MessageSquare, Phone, CheckCircle2, Loader2, AlertCircle } from 'lucide-react';
+import { Mail, MessageSquare, Phone, CheckCircle2, Loader2, AlertCircle, Instagram } from 'lucide-react';
 import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 
 export default function ContactPage() {
@@ -90,6 +90,21 @@ export default function ContactPage() {
                 <div>
                   <strong className="block text-[#2C2114]">Bespoke Inquiries</strong>
                   <span>{brandName} Custom Stationery Studio</span>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <Instagram className="w-4 h-4 text-[#A77B35] mt-0.5 shrink-0" />
+                <div>
+                  <strong className="block text-[#2C2114]">Instagram</strong>
+                  <a
+                    href="https://www.instagram.com/youaremine.online/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#8F6E3B] underline"
+                  >
+                    @youaremine.online
+                  </a>
                 </div>
               </div>
             </div>

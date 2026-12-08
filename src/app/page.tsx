@@ -29,7 +29,7 @@ export default function HomePage() {
     name: SITE_NAME,
     url: SITE_URL,
     logo: `${SITE_URL}/logo.webp`,
-    sameAs: [],
+    sameAs: ['https://www.instagram.com/youaremine.online/'],
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'customer support',

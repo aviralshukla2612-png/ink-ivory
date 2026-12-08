@@ -59,6 +59,7 @@ export const Config = {
   API_BASE_URL: getDevApiBaseUrl(),
   APP_NAME: 'YOU ARE MINE',
   TAGLINE: "Digital Invitations for Life's Special Moments",
+  INSTAGRAM_URL: 'https://www.instagram.com/youaremine.online/',
   
   // Build-time immutable distribution channel: 'PLAY_STORE' | 'DIRECT_APK' | 'APP_STORE' | 'WEB'
   DISTRIBUTION_CHANNEL:

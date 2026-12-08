@@ -65,9 +65,9 @@ export const Footer: React.FC = () => {
               <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] text-[#8C6837] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </a>
             <a
-              href="https://instagram.com"
+              href="https://www.instagram.com/youaremine.online/"
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="group inline-flex items-center gap-2 text-lg sm:text-xl lg:text-2xl font-semibold text-[#23180D] hover:text-[#8C6837] transition-colors"
             >
               <span>Instagram</span>

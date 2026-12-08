@@ -16,7 +16,8 @@ import {
   HelpCircle,
   ExternalLink,
   Smartphone,
-  Trash2
+  Trash2,
+  Instagram
 } from 'lucide-react-native';
 
 export default function ProfileScreen() {
@@ -58,6 +59,15 @@ export default function ProfileScreen() {
 
   const handleSupportContact = () => {
     Linking.openURL('mailto:support@youaremine.online?subject=YOU%20ARE%20MINE%20Support');
+  };
+
+  const handleOpenInstagram = async () => {
+    const url = Config.INSTAGRAM_URL || 'https://www.instagram.com/youaremine.online/';
+    try {
+      await Linking.openURL(url);
+    } catch {
+      Alert.alert('Instagram', `Follow us at:\n${url}`);
+    }
   };
 
   return (
@@ -215,6 +225,16 @@ export default function ProfileScreen() {
           >
             <Mail size={16} color={Colors.surface} />
             <Text style={styles.supportButtonText}>Contact Beta Support</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.supportButton, styles.instagramButton]}
+            onPress={handleOpenInstagram}
+            activeOpacity={0.8}
+          >
+            <Instagram size={16} color={Colors.primary} />
+            <Text style={styles.instagramButtonText}>Follow @youaremine.online on Instagram</Text>
+            <ExternalLink size={14} color={Colors.gold} />
           </TouchableOpacity>
         </View>
 
@@ -375,6 +395,17 @@ const styles = StyleSheet.create({
   supportButtonText: {
     color: Colors.surface,
     fontSize: 14,
+    fontWeight: '600',
+  },
+  instagramButton: {
+    marginTop: 10,
+    backgroundColor: Colors.background,
+    borderWidth: 1,
+    borderColor: Colors.goldLight,
+  },
+  instagramButtonText: {
+    color: Colors.primary,
+    fontSize: 13.5,
     fontWeight: '600',
   },
   footerSpacing: {
