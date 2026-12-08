@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   const defaultLogs = [
     {
       id: 'log_9041',
-      actor: 'usr_super_admin',
+      actor: 'admin@youaremine.online',
       action: 'ADMIN_PUBLICATION_RESTORE',
       entityType: 'PUBLICATION',
       entityId: 'pub_royal_wedding_115721',
@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     },
     {
       id: 'log_9038',
-      actor: 'usr_super_admin',
+      actor: 'admin@youaremine.online',
       action: 'COUPON_CREATE',
       entityType: 'COUPON',
       entityId: 'cpn_royal100',
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
   } else {
     items = items.map((l: any, idx) => ({
       ...l,
-      actor: l.actor || l.userId || 'usr_super_admin',
+      actor: l.actor || l.userId || 'admin@youaremine.online',
       details: typeof l.details === 'string' ? l.details : JSON.stringify(l.details || l.metadata || {}),
     }));
   }

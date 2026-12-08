@@ -3044,25 +3044,57 @@ class StoreService {
     if (!this.data!.users) {
       this.data!.users = [];
     }
-    const existingStaff = this.data!.users.filter((u) => this.isStaffRole(u.role));
-    if (existingStaff.length === 0) {
+
+    let mutated = false;
+
+    // 1. Clean up legacy seeded "Super Admin" / admin@inkandivory.com accounts
+    const allAdmins = this.data!.users.filter(
+      (u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN"
+    );
+    const legacyGhost = allAdmins.find(
+      (u) =>
+        u.email?.toLowerCase() === "admin@inkandivory.com" ||
+        (u.id === "usr_super_admin" && allAdmins.length > 1 && !u.passwordHash)
+    );
+    const otherAdmin = allAdmins.find((u) => u !== legacyGhost);
+
+    if (legacyGhost && otherAdmin) {
+      // Preserve custom password if the removed legacy account had one and the surviving admin did not
+      if (legacyGhost.passwordHash && !otherAdmin.passwordHash) {
+        otherAdmin.passwordHash = legacyGhost.passwordHash;
+      }
+      this.data!.users = this.data!.users.filter((u) => u.id !== legacyGhost.id);
+      mutated = true;
+    }
+
+    // 2. Convert any remaining SUPER_ADMIN role / Master Admin label / inkandivory email to clean ADMIN
+    for (const u of this.data!.users) {
+      if (u.role === "SUPER_ADMIN") {
+        u.role = "ADMIN";
+        mutated = true;
+      }
+      if (u.name === "You Are Mine Master Admin") {
+        u.name = "You Are Mine Admin";
+        mutated = true;
+      }
+      if (this.isStaffRole(u.role) && u.email?.toLowerCase() === "admin@inkandivory.com") {
+        u.email = "admin@youaremine.online";
+        mutated = true;
+      }
+    }
+
+    // 3. Ensure at least one Admin account always exists
+    const existingAdmins = this.data!.users.filter((u) => u.role === "ADMIN");
+    if (existingAdmins.length === 0) {
       const defaults = this.getDefaultStaff();
       this.data!.users.unshift(...defaults);
+      mutated = true;
+    }
+
+    if (mutated) {
       this.save();
     }
-    const superAdmin = this.data!.users.find((u) => u.role === "SUPER_ADMIN");
-    if (!superAdmin) {
-      this.data!.users.unshift({
-        id: "usr_super_admin",
-        email: "admin@youaremine.online",
-        name: "You Are Mine Master Admin",
-        role: "SUPER_ADMIN" as any,
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      });
-      this.save();
-    }
+
     return this.data!.users
       .filter((u) => this.isStaffRole(u.role))
       .map((u) => ({ ...u }));
@@ -3100,7 +3132,7 @@ class StoreService {
     );
 
     if (!user) {
-      user = this.data!.users.find((u) => u.role === "SUPER_ADMIN");
+      user = this.data!.users.find((u) => u.role === "ADMIN");
     }
     if (!user) {
       throw new Error("Admin account record not found.");
@@ -3188,6 +3220,16 @@ class StoreService {
       updates = { ...updates, email: normalized };
     }
 
+    if (updates.role === ("SUPER_ADMIN" as any)) {
+      updates = { ...updates, role: "ADMIN" };
+    }
+    if (user.role === "ADMIN" && updates.role && updates.role !== "ADMIN") {
+      const admins = this.data!.users.filter((u) => u.role === "ADMIN");
+      if (admins.length <= 1) {
+        throw new Error("Cannot demote the last Admin account.");
+      }
+    }
+
     Object.assign(user, updates, { updatedAt: new Date().toISOString() });
     this.save();
     return { ...user };
@@ -3197,10 +3239,12 @@ class StoreService {
     this.init();
     const user = this.data!.users.find((u) => u.id === userId);
     if (!user) return false;
-    if (user.role === "SUPER_ADMIN") {
-      const superAdmins = this.data!.users.filter((u) => u.role === "SUPER_ADMIN");
-      if (superAdmins.length <= 1) {
-        throw new Error("Cannot delete the last Super Admin account.");
+    if (user.role === "ADMIN" || user.role === "SUPER_ADMIN") {
+      const admins = this.data!.users.filter(
+        (u) => u.role === "ADMIN" || u.role === "SUPER_ADMIN"
+      );
+      if (admins.length <= 1) {
+        throw new Error("Cannot delete the last Admin account.");
       }
     }
     this.data!.users = this.data!.users.filter((u) => u.id !== userId);
@@ -3211,10 +3255,15 @@ class StoreService {
   getDefaultStaff(): UserRecord[] {
     const now = new Date().toISOString();
     return [
-      { id: "usr_super_admin", email: "admin@youaremine.online", name: "You Are Mine Master Admin", role: "SUPER_ADMIN" as any, isActive: true, createdAt: now, updatedAt: now },
-      { id: "usr_fin_1", email: "finance@inkandivory.com", name: "Ananya Roy", role: "FINANCE" as any, isActive: true, createdAt: now, updatedAt: now },
-      { id: "usr_content_1", email: "content@inkandivory.com", name: "Devansh Mehta", role: "CONTENT_MANAGER" as any, isActive: true, createdAt: now, updatedAt: now },
-      { id: "usr_support_1", email: "support@inkandivory.com", name: "Zara Khan", role: "SUPPORT" as any, isActive: true, createdAt: now, updatedAt: now },
+      {
+        id: "usr_admin_default",
+        email: "admin@youaremine.online",
+        name: "You Are Mine Admin",
+        role: "ADMIN",
+        isActive: true,
+        createdAt: now,
+        updatedAt: now,
+      },
     ];
   }
 

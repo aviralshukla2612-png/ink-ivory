@@ -378,10 +378,8 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   // Role Badge Color Picker
   const getRoleBadgeStyle = (role: AdminRole) => {
     switch (role) {
-      case 'SUPER_ADMIN':
-        return 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30';
       case 'ADMIN':
-        return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        return 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/30';
       case 'FINANCE':
         return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
       case 'CONTENT_MANAGER':
@@ -513,14 +511,14 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                   </div>
                   <div className="flex flex-col overflow-hidden max-w-[130px]">
                     <span className="text-xs font-medium text-[#FAF8F5] truncate">
-                      {actor?.email || 'admin@youaremine.com'}
+                      {actor?.email || 'admin@youaremine.online'}
                     </span>
                     <span
                       className={`text-[9.5px] font-semibold px-2 py-0.5 rounded-md border w-fit mt-0.5 uppercase tracking-wider ${getRoleBadgeStyle(
-                        actor?.role || 'SUPER_ADMIN'
+                        actor?.role || 'ADMIN'
                       )}`}
                     >
-                      {actor?.role || 'SUPER_ADMIN'}
+                      {actor?.role || 'ADMIN'}
                     </span>
                   </div>
                 </div>

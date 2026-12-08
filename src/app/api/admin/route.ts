@@ -309,9 +309,9 @@ export async function POST(request: NextRequest) {
     );
 
     const actor = getAdminActor(request) || {
-      userId: "usr_super_admin",
-      role: "SUPER_ADMIN",
-      email: "admin@inkandivory.com",
+      userId: "usr_admin_default",
+      role: "ADMIN",
+      email: "admin@youaremine.online",
     };
 
     // 4. Log Immutable Administrative Audit Event

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
-import { AdminRole, getAdminActor, ROLE_PERMISSIONS } from "@/lib/security/rbac";
+import { AdminRole, getAdminActor, normalizeAdminRole, ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import {
@@ -45,9 +45,9 @@ export async function GET(request: NextRequest) {
   const matched =
     staffList.find((s) => s.id === actor.userId) ||
     staffList.find((s) => s.email?.toLowerCase() === actor.email?.toLowerCase()) ||
-    (actor.role === "SUPER_ADMIN" ? staffList.find((s) => s.role === "SUPER_ADMIN") : undefined);
+    (actor.role === "ADMIN" ? staffList.find((s) => s.role === "ADMIN") : undefined);
 
-  const resolvedRole = ((matched?.role as AdminRole) || actor.role) as AdminRole;
+  const resolvedRole = normalizeAdminRole(matched?.role || actor.role);
   const resolvedActor = {
     ...actor,
     userId: matched?.id || actor.userId,
@@ -112,7 +112,7 @@ export async function PATCH(request: NextRequest) {
     const currentStaff =
       staffList.find((s) => s.id === actor.userId) ||
       staffList.find((s) => s.email?.toLowerCase() === actor.email?.toLowerCase()) ||
-      (actor.role === "SUPER_ADMIN" ? staffList.find((s) => s.role === "SUPER_ADMIN") : undefined);
+      (actor.role === "ADMIN" ? staffList.find((s) => s.role === "ADMIN") : undefined);
 
     if (!currentStaff) {
       return NextResponse.json(

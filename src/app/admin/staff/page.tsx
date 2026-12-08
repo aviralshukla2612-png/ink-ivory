@@ -25,7 +25,7 @@ interface StaffUser {
   id: string;
   email: string;
   name: string;
-  role: 'SUPER_ADMIN' | 'ADMIN' | 'FINANCE' | 'CONTENT_MANAGER' | 'SUPPORT';
+  role: 'ADMIN' | 'FINANCE' | 'CONTENT_MANAGER' | 'SUPPORT';
   isActive?: boolean;
   createdAt: string;
 }
@@ -73,7 +73,7 @@ export default function AdminStaffPage() {
   useEffect(() => {
     if (actor) {
       setAdminLoginId(actor.email || '');
-      setAdminDisplayName(actor.name || 'You Are Mine Master Admin');
+      setAdminDisplayName(actor.name || 'You Are Mine Admin');
     }
   }, [actor]);
 
@@ -272,15 +272,9 @@ export default function AdminStaffPage() {
 
   const getRoleBadge = (r: string) => {
     switch (r) {
-      case 'SUPER_ADMIN':
-        return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FBF4E1] text-[#8F671B] border border-[#E5C982]">
-            Super Admin
-          </span>
-        );
       case 'ADMIN':
         return (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FBF4E1] text-[#8F671B] border border-[#E5C982]">
             Admin
           </span>
         );
@@ -396,7 +390,7 @@ export default function AdminStaffPage() {
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            {getRoleBadge(actor?.role || 'SUPER_ADMIN')}
+            {getRoleBadge(actor?.role || 'ADMIN')}
             {actor?.hasCustomPassword ? (
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                 <Lock className="w-3 h-3" />
@@ -440,7 +434,7 @@ export default function AdminStaffPage() {
                 required
                 value={adminDisplayName}
                 onChange={(e) => setAdminDisplayName(e.target.value)}
-                placeholder="e.g. You Are Mine Master Admin"
+                placeholder="e.g. You Are Mine Admin"
                 className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#DFCEAF] text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B38F24]"
               />
               <p className="text-[10.5px] text-[#7A634E] mt-1">
@@ -628,7 +622,7 @@ export default function AdminStaffPage() {
                         {s.email}
                       </td>
                       <td className="py-3.5 px-5">
-                        {canManage && s.role !== 'SUPER_ADMIN' ? (
+                        {canManage && !isSelf ? (
                           <select
                             value={s.role}
                             onChange={(e) => handleRoleChange(s.id, e.target.value)}
@@ -665,7 +659,7 @@ export default function AdminStaffPage() {
                               <span>Edit ID / Pass</span>
                             </button>
                           )}
-                          {canManage && s.role !== 'SUPER_ADMIN' && !isSelf && (
+                          {canManage && !isSelf && (
                             <button
                               type="button"
                               onClick={() => handleDeleteStaff(s.id, s.name)}

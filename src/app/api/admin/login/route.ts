@@ -49,27 +49,26 @@ export async function POST(request: NextRequest) {
     if (email && password) {
       const staffList = await store.listStaff();
       const staffMember = staffList.find((s) => s.email?.toLowerCase() === email && s.isActive !== false);
-      const superAdminRecord = staffList.find((s) => s.role === "SUPER_ADMIN");
-      const superAdminHasCustomPassword = Boolean(superAdminRecord?.passwordHash);
+      const primaryAdminRecord = staffList.find((s) => s.role === "ADMIN");
+      const primaryAdminHasCustomPassword = Boolean(primaryAdminRecord?.passwordHash);
 
       const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
       const envAdminPass = process.env.ADMIN_PASSWORD?.trim() || "";
 
       const isBootstrapEmail =
         email === "admin@youaremine.online" ||
-        email === "admin@youaremine.com" ||
-        email === "admin@inkandivory.com";
+        email === "admin@youaremine.com";
 
       const passwordMatchesStaff = Boolean(
         staffMember?.passwordHash && verifyPasswordHash(password, staffMember.passwordHash)
       );
 
-      // Once a Super Admin sets a custom password in the portal, do not allow the old default env password
+      // Once the Admin sets a custom password in the portal, do not allow the old default env password
       // to bypass their updated password or old bootstrap email.
       const allowBootstrapForThisUser =
         staffMember
-          ? !staffMember.passwordHash && (isBootstrapEmail || staffMember.role === "SUPER_ADMIN")
-          : isBootstrapEmail && !superAdminHasCustomPassword;
+          ? !staffMember.passwordHash && (isBootstrapEmail || staffMember.role === "ADMIN")
+          : isBootstrapEmail && !primaryAdminHasCustomPassword;
 
       const passwordMatchesBootstrap =
         allowBootstrapForThisUser &&
@@ -79,15 +78,15 @@ export async function POST(request: NextRequest) {
 
       if (staffMember && (passwordMatchesStaff || passwordMatchesBootstrap)) {
         authenticatedActor = {
-          role: staffMember.role || "ADMIN",
+          role: staffMember.role === "SUPER_ADMIN" ? "ADMIN" : staffMember.role || "ADMIN",
           userId: staffMember.id,
           email: staffMember.email || email,
         };
       } else if (passwordMatchesBootstrap) {
         authenticatedActor = {
-          role: "SUPER_ADMIN",
-          userId: superAdminRecord?.id || "usr_super_admin",
-          email: superAdminRecord?.email || email,
+          role: "ADMIN",
+          userId: primaryAdminRecord?.id || "usr_admin_default",
+          email: primaryAdminRecord?.email || email,
         };
       } else {
         logSecurityEvent({
@@ -115,11 +114,11 @@ export async function POST(request: NextRequest) {
       }
 
       const staffList = await store.listStaff();
-      const superAdminRecord = staffList.find((s) => s.role === "SUPER_ADMIN");
+      const primaryAdminRecord = staffList.find((s) => s.role === "ADMIN");
       authenticatedActor = {
-        role: "SUPER_ADMIN",
-        userId: superAdminRecord?.id || "usr_super_admin",
-        email: superAdminRecord?.email || "admin@youaremine.online",
+        role: "ADMIN",
+        userId: primaryAdminRecord?.id || "usr_admin_default",
+        email: primaryAdminRecord?.email || "admin@youaremine.online",
       };
     } else {
       return NextResponse.json(

@@ -226,14 +226,14 @@ const loginIdSchema = z
 export const CreateStaffSchema = z.object({
   email: loginIdSchema,
   name: z.string().trim().min(2).max(100),
-  role: z.enum(["SUPER_ADMIN", "ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]),
+  role: z.enum(["ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]),
   password: z.string().min(8).max(128).optional(),
 });
 
 export const UpdateStaffSchema = z.object({
   email: loginIdSchema.optional(),
   name: z.string().trim().min(2).max(100).optional(),
-  role: z.enum(["SUPER_ADMIN", "ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]).optional(),
+  role: z.enum(["ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]).optional(),
   isActive: z.boolean().optional(),
   password: z.string().min(8).max(128).optional(),
 });

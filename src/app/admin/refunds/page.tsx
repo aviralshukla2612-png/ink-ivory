@@ -123,7 +123,7 @@ export default function RefundsAdminPage() {
                     {r.refundReason || 'Customer requested cancellation'}
                   </td>
                   <td className="py-3 px-4 text-[11px] font-mono text-[#702E3D]">
-                    {r.refundedBy || 'usr_super_admin'}
+                    {r.refundedBy || 'You Are Mine Admin'}
                   </td>
                   <td className="py-3 px-4 text-[#702E3D]/80">
                     {new Date(r.refundedAt || r.createdAt).toLocaleString()}

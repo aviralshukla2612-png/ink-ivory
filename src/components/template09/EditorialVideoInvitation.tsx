@@ -285,11 +285,13 @@ function MediaBackdrop({
   defaultVideoUrl,
   posterUrl,
   active,
+  objectPosition = 'center center',
 }: {
   customUrl?: string;
   defaultVideoUrl: string;
   posterUrl: string;
   active: boolean;
+  objectPosition?: string;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const raw = String(customUrl || '').trim();
@@ -314,6 +316,7 @@ function MediaBackdrop({
         <img
           src={resolved}
           alt=""
+          style={{ objectPosition }}
           className="w-full h-full object-cover editorial-kenburns"
         />
       </div>
@@ -327,6 +330,7 @@ function MediaBackdrop({
       <img
         src={effectivePoster}
         alt=""
+        style={{ objectPosition }}
         className="absolute inset-0 w-full h-full object-cover"
       />
       <video
@@ -339,6 +343,7 @@ function MediaBackdrop({
         loop
         playsInline
         preload="auto"
+        style={{ objectPosition }}
         onCanPlay={(e) => {
           if (active) {
             e.currentTarget.play().catch(() => {});
@@ -583,7 +588,7 @@ export default function EditorialVideoInvitation({
     if (onEnvelopeOpen) onEnvelopeOpen();
     openTimerRef.current = setTimeout(() => {
       setEnvelopeState('opened');
-    }, 1220);
+    }, 4050);
   };
 
   const handleReplayEnvelope = () => {
@@ -638,8 +643,13 @@ export default function EditorialVideoInvitation({
   const secondDisplay = (custom.secondName || 'MICHAEL').trim();
   const joinerDisplay = (custom.nameJoiner || 'and').trim() || 'and';
   const combinedNameLen = firstDisplay.length + secondDisplay.length;
-  const heroNameSize =
-    combinedNameLen > 24
+  const heroNameSize = isWideDesktop
+    ? combinedNameLen > 24
+      ? 'text-[22px] lg:text-[26px]'
+      : combinedNameLen > 18
+        ? 'text-[26px] lg:text-[31px]'
+        : 'text-[30px] lg:text-[36px]'
+    : combinedNameLen > 24
       ? 'text-[15px] sm:text-[17px]'
       : combinedNameLen > 18
         ? 'text-[17px] sm:text-[20px]'
@@ -711,6 +721,7 @@ export default function EditorialVideoInvitation({
           defaultVideoUrl={DEFAULT_HERO_VIDEO}
           posterUrl={DEFAULT_HERO_POSTER}
           active={slide === 0}
+          objectPosition={isWideDesktop ? 'center 22%' : 'center center'}
         />
         {/* Warm cinematic lower scrim ensuring crisp pure-white text legibility */}
         <div
@@ -724,11 +735,15 @@ export default function EditorialVideoInvitation({
         {/* Lower-third editorial invitation typography */}
         <div
           key={`s0-${slide === 0 && envelopeState === 'opened' ? 'on' : 'off'}`}
-          className="absolute inset-x-0 bottom-[7.5%] px-5 flex flex-col items-center text-center text-white"
+          className={`absolute inset-x-0 flex flex-col items-center text-center text-white ${
+            isWideDesktop ? 'bottom-[7%] px-10' : 'bottom-[7.5%] px-5'
+          }`}
         >
           {custom.eyebrow ? (
             <p
-              className={`text-[9px] sm:text-[10px] tracking-[0.17em] uppercase text-white/90 font-light mb-2 ${
+              className={`${
+                isWideDesktop ? 'text-[11px] lg:text-[12px] mb-2.5' : 'text-[9px] sm:text-[10px] mb-2'
+              } tracking-[0.18em] uppercase text-white/90 font-light ${
                 shouldAnimateBlur && envelopeState === 'opened' ? 't9-blur-in t9-d1' : ''
               }`}
               style={{ fontFamily: "'Montserrat', sans-serif" }}
@@ -739,13 +754,15 @@ export default function EditorialVideoInvitation({
 
           {/* RACHELLE and MICHAEL */}
           <h1
-            className={`flex items-baseline justify-center whitespace-nowrap gap-x-2 leading-none tracking-[0.07em] uppercase font-light text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.42)] ${heroNameSize} ${
+            className={`flex items-baseline justify-center whitespace-nowrap gap-x-2.5 leading-none tracking-[0.07em] uppercase font-light text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.42)] ${heroNameSize} ${
               shouldAnimateBlur && envelopeState === 'opened' ? 't9-blur-in t9-d2' : ''
             }`}
           >
             <span>{firstDisplay}</span>
             <span
-              className="normal-case tracking-normal text-[30px] sm:text-[36px] leading-[0.65] -mx-0.5 text-white/95"
+              className={`normal-case tracking-normal leading-[0.65] -mx-0.5 text-white/95 ${
+                isWideDesktop ? 'text-[42px] lg:text-[50px]' : 'text-[30px] sm:text-[36px]'
+              }`}
               style={{
                 fontFamily: "'T9Script', 'Mrs Saint Delafield', 'Great Vibes', cursive",
                 transform: 'rotate(-6deg) translateY(2px)',
@@ -759,7 +776,11 @@ export default function EditorialVideoInvitation({
 
           {/* INVITE YOU / TO THEIR WEDDING CELEBRATION */}
           <div
-            className={`mt-2.5 space-y-0.5 text-[8.5px] sm:text-[9.5px] tracking-[0.16em] uppercase text-white/88 font-light ${
+            className={`${
+              isWideDesktop
+                ? 'mt-3 space-y-0.5 text-[10.5px] lg:text-[11.5px]'
+                : 'mt-2.5 space-y-0.5 text-[8.5px] sm:text-[9.5px]'
+            } tracking-[0.16em] uppercase text-white/88 font-light ${
               shouldAnimateBlur && envelopeState === 'opened' ? 't9-blur-in t9-d3' : ''
             }`}
             style={{ fontFamily: "'Montserrat', sans-serif" }}
@@ -771,27 +792,49 @@ export default function EditorialVideoInvitation({
 
           {/* JULY / SATURDAY | 22 | AT 3:30 PM / 2026 */}
           <div
-            className={`mt-4 w-full max-w-[272px] flex flex-col items-center ${
+            className={`${
+              isWideDesktop ? 'mt-5 max-w-[360px]' : 'mt-4 max-w-[272px]'
+            } w-full flex flex-col items-center ${
               shouldAnimateBlur && envelopeState === 'opened' ? 't9-blur-in t9-d4' : ''
             }`}
           >
-            <span className="text-[14px] sm:text-[15px] tracking-[0.14em] uppercase font-normal text-white/95 mb-1">
+            <span
+              className={`${
+                isWideDesktop ? 'text-[16px] lg:text-[18px]' : 'text-[14px] sm:text-[15px]'
+              } tracking-[0.14em] uppercase font-normal text-white/95 mb-1`}
+            >
               {dateInfo.month}
             </span>
 
-            <div className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-              <div className="border-t border-b border-white/80 py-1 text-[10.5px] sm:text-[11.5px] tracking-[0.12em] uppercase text-white/95 font-normal">
+            <div className={`w-full grid grid-cols-[1fr_auto_1fr] items-center ${isWideDesktop ? 'gap-4' : 'gap-3'}`}>
+              <div
+                className={`border-t border-b border-white/80 py-1 tracking-[0.12em] uppercase text-white/95 font-normal ${
+                  isWideDesktop ? 'text-[12.5px] lg:text-[13.5px]' : 'text-[10.5px] sm:text-[11.5px]'
+                }`}
+              >
                 {dateInfo.weekday}
               </div>
-              <div className="text-[31px] sm:text-[34px] leading-none font-normal tracking-[0.02em] text-white px-0.5">
+              <div
+                className={`leading-none font-normal tracking-[0.02em] text-white px-0.5 ${
+                  isWideDesktop ? 'text-[38px] lg:text-[44px]' : 'text-[31px] sm:text-[34px]'
+                }`}
+              >
                 {dateInfo.day}
               </div>
-              <div className="border-t border-b border-white/80 py-1 text-[10.5px] sm:text-[11.5px] tracking-[0.1em] uppercase text-white/95 font-normal whitespace-nowrap">
+              <div
+                className={`border-t border-b border-white/80 py-1 tracking-[0.1em] uppercase text-white/95 font-normal whitespace-nowrap ${
+                  isWideDesktop ? 'text-[12.5px] lg:text-[13.5px]' : 'text-[10.5px] sm:text-[11.5px]'
+                }`}
+              >
                 {dateInfo.timeLabel}
               </div>
             </div>
 
-            <span className="text-[14px] sm:text-[15px] tracking-[0.12em] font-normal text-white/95 mt-1">
+            <span
+              className={`${
+                isWideDesktop ? 'text-[16px] lg:text-[18px]' : 'text-[14px] sm:text-[15px]'
+              } tracking-[0.12em] font-normal text-white/95 mt-1`}
+            >
               {dateInfo.year}
             </span>
           </div>
@@ -810,6 +853,7 @@ export default function EditorialVideoInvitation({
           defaultVideoUrl={DEFAULT_PROGRAM_VIDEO}
           posterUrl={DEFAULT_PROGRAM_POSTER}
           active={slide === 1}
+          objectPosition={isWideDesktop ? 'center 60%' : 'center center'}
         />
         {/* Luminous warm-ivory frosted veil matching Pinterest 0:10 */}
         <div
@@ -822,7 +866,9 @@ export default function EditorialVideoInvitation({
 
         <div
           key={`s1-${slide === 1 ? 'on' : 'off'}`}
-          className="relative h-full w-full px-5 pt-11 pb-8 flex flex-col justify-between text-[#161513]"
+          className={`relative h-full w-full flex flex-col justify-between text-[#161513] ${
+            isWideDesktop ? 'px-12 pt-12 pb-10' : 'px-5 pt-11 pb-8'
+          }`}
         >
           {/* Header: sweeping calligraphy "The" + uppercase serif "PROGRAM" */}
           <header
@@ -835,11 +881,15 @@ export default function EditorialVideoInvitation({
                 <CalligraphyWithFlourish
                   word={programHead.prefix}
                   color="#161513"
-                  sizeClass="text-[48px] sm:text-[52px]"
-                  flourishWidth={106}
+                  sizeClass={isWideDesktop ? 'text-[58px] lg:text-[64px]' : 'text-[48px] sm:text-[52px]'}
+                  flourishWidth={isWideDesktop ? 132 : 106}
                 />
               </div>
-              <h2 className="pl-7 text-[28px] sm:text-[31px] tracking-[0.10em] uppercase font-normal leading-none text-[#161513]">
+              <h2
+                className={`pl-7 tracking-[0.10em] uppercase font-normal leading-none text-[#161513] ${
+                  isWideDesktop ? 'text-[36px] lg:text-[40px]' : 'text-[28px] sm:text-[31px]'
+                }`}
+              >
                 {programHead.main}
               </h2>
             </div>
@@ -853,7 +903,11 @@ export default function EditorialVideoInvitation({
               aria-hidden="true"
             />
 
-            <div className="relative z-10 flex flex-col justify-between h-full max-h-[540px] py-2">
+            <div
+              className={`relative z-10 flex flex-col justify-between h-full py-2 ${
+                isWideDesktop ? 'max-h-[640px]' : 'max-h-[540px]'
+              }`}
+            >
               {eventsList.map((ev, idx) => {
                 const textOnLeft = idx % 2 === 0;
                 const delayClass = `t9-d${Math.min(idx + 2, 6)}`;
@@ -966,6 +1020,7 @@ export default function EditorialVideoInvitation({
           defaultVideoUrl={DEFAULT_PROGRAM_VIDEO}
           posterUrl={DEFAULT_PROGRAM_POSTER}
           active={slide === 2}
+          objectPosition={isWideDesktop ? 'center 60%' : 'center center'}
         />
         <div
           className="absolute inset-0 pointer-events-none"
@@ -977,7 +1032,9 @@ export default function EditorialVideoInvitation({
 
         <div
           key={`s2-${slide === 2 ? 'on' : 'off'}`}
-          className="relative h-full w-full px-6 pt-11 pb-9 flex flex-col text-[#161513]"
+          className={`relative h-full w-full flex flex-col text-[#161513] ${
+            isWideDesktop ? 'px-12 pt-12 pb-10' : 'px-6 pt-11 pb-9'
+          }`}
         >
           {/* Header: sweeping calligraphy "The" + uppercase serif "DETAILS" */}
           <header
@@ -990,18 +1047,22 @@ export default function EditorialVideoInvitation({
                 <CalligraphyWithFlourish
                   word={detailsHead.prefix}
                   color="#161513"
-                  sizeClass="text-[48px] sm:text-[52px]"
-                  flourishWidth={106}
+                  sizeClass={isWideDesktop ? 'text-[58px] lg:text-[64px]' : 'text-[48px] sm:text-[52px]'}
+                  flourishWidth={isWideDesktop ? 132 : 106}
                 />
               </div>
-              <h2 className="pl-8 text-[28px] sm:text-[31px] tracking-[0.10em] uppercase font-normal leading-none text-[#161513]">
+              <h2
+                className={`pl-8 tracking-[0.10em] uppercase font-normal leading-none text-[#161513] ${
+                  isWideDesktop ? 'text-[36px] lg:text-[40px]' : 'text-[28px] sm:text-[31px]'
+                }`}
+              >
                 {detailsHead.main}
               </h2>
             </div>
           </header>
 
           {/* Right-aligned editorial sections with vertical black stem + circle pin */}
-          <div className="flex-1 flex flex-col justify-center space-y-5 pr-5">
+          <div className={`flex-1 flex flex-col justify-center ${isWideDesktop ? 'space-y-6 pr-8' : 'space-y-5 pr-5'}`}>
             {detailBlocks.map((sec, idx) => (
               <div
                 key={idx}
@@ -1017,13 +1078,21 @@ export default function EditorialVideoInvitation({
                 </div>
 
                 {sec.title ? (
-                  <h3 className="text-[15.5px] sm:text-[16.5px] tracking-[0.09em] uppercase font-normal text-[#161513] mb-1">
+                  <h3
+                    className={`tracking-[0.09em] uppercase font-normal text-[#161513] mb-1 ${
+                      isWideDesktop ? 'text-[18px] lg:text-[20px]' : 'text-[15.5px] sm:text-[16.5px]'
+                    }`}
+                  >
                     {sec.title}
                   </h3>
                 ) : null}
 
                 {sec.body ? (
-                  <p className="text-[12px] sm:text-[12.8px] leading-[1.48] text-[#1E1C1A]/90 font-normal max-w-[270px]">
+                  <p
+                    className={`leading-[1.52] text-[#1E1C1A]/90 font-normal ${
+                      isWideDesktop ? 'text-[14px] lg:text-[15px] max-w-[380px]' : 'text-[12px] sm:text-[12.8px] max-w-[270px]'
+                    }`}
+                  >
                     {sec.body}
                   </p>
                 ) : null}
@@ -1060,6 +1129,7 @@ export default function EditorialVideoInvitation({
           defaultVideoUrl={DEFAULT_CLOSING_VIDEO}
           posterUrl={DEFAULT_CLOSING_POSTER}
           active={slide === 3}
+          objectPosition={isWideDesktop ? 'center 52%' : 'center center'}
         />
         {/* Gentle dark twilight scrim over lower wet sand */}
         <div
@@ -1072,7 +1142,9 @@ export default function EditorialVideoInvitation({
 
         <div
           key={`s3-${slide === 3 ? 'on' : 'off'}`}
-          className="relative z-10 h-full w-full px-5 pb-7 flex flex-col items-center justify-end text-center text-white"
+          className={`relative z-10 h-full w-full flex flex-col items-center justify-end text-center text-white ${
+            isWideDesktop ? 'px-10 pb-9' : 'px-5 pb-7'
+          }`}
         >
           {/* Giant high-contrast editorial serif 07·22 stacked over 2026 */}
           <div
@@ -1081,21 +1153,35 @@ export default function EditorialVideoInvitation({
             }`}
             style={{ fontVariantNumeric: 'lining-nums tabular-nums' }}
           >
-            <div className="flex items-center justify-center text-[66px] sm:text-[76px] font-light tracking-[0.03em]">
+            <div
+              className={`flex items-center justify-center font-light tracking-[0.03em] ${
+                isWideDesktop ? 'text-[82px] lg:text-[94px]' : 'text-[66px] sm:text-[76px]'
+              }`}
+            >
               <span>{dateInfo.monthPadded}</span>
-              <span className="mx-1 text-[44px] sm:text-[50px] leading-none -translate-y-1">·</span>
+              <span
+                className={`mx-1.5 leading-none -translate-y-1 ${
+                  isWideDesktop ? 'text-[56px] lg:text-[64px]' : 'text-[44px] sm:text-[50px]'
+                }`}
+              >
+                ·
+              </span>
               <span>{dateInfo.dayPadded}</span>
             </div>
-            <div className="text-[66px] sm:text-[76px] font-light tracking-[0.04em] mt-1">
+            <div
+              className={`font-light tracking-[0.04em] mt-1 ${
+                isWideDesktop ? 'text-[82px] lg:text-[94px]' : 'text-[66px] sm:text-[76px]'
+              }`}
+            >
               {dateInfo.year}
             </div>
           </div>
 
           {/* Delicate white handwritten signature along bottom edge */}
           <p
-            className={`mt-5 text-[34px] sm:text-[40px] leading-none font-normal text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] ${
-              shouldAnimateBlur && slide === 3 ? 't9-blur-in t9-d2' : ''
-            }`}
+            className={`mt-5 leading-none font-normal text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] ${
+              isWideDesktop ? 'text-[44px] lg:text-[50px]' : 'text-[34px] sm:text-[40px]'
+            } ${shouldAnimateBlur && slide === 3 ? 't9-blur-in t9-d2' : ''}`}
             style={{ fontFamily: "'T9Script', 'Mrs Saint Delafield', 'Great Vibes', cursive" }}
           >
             {firstDisplay} {joinerDisplay === 'and' ? '&' : joinerDisplay} {secondDisplay}
@@ -1123,14 +1209,10 @@ export default function EditorialVideoInvitation({
             envelopeState === 'opening' ? 'pointer-events-none' : ''
           }`}
         >
-          {/* 1. UPPER-LEFT CHARCOAL COTTON FLAP — slides up-left in 2D */}
+          {/* 1. UPPER-LEFT CHARCOAL COTTON FLAP — unhurried velvet cotton glide */}
           <div
-            className="absolute inset-0 transition-all duration-[1180ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              transform:
-                envelopeState === 'opening' ? 'translate3d(-108%, -32%, 0)' : 'translate3d(0, 0, 0)',
-              opacity: envelopeState === 'opening' ? 0.35 : 1,
-            }}
+            className={`absolute inset-0 ${envelopeState === 'opening' ? 't9-flap-ul-open' : ''}`}
+            style={{ willChange: 'transform, opacity' }}
           >
             <div
               className="absolute inset-0 bg-cover bg-center"
@@ -1147,14 +1229,10 @@ export default function EditorialVideoInvitation({
             </svg>
           </div>
 
-          {/* 2. LOWER-LEFT CHARCOAL COTTON FLAP — slides down-left in 2D */}
+          {/* 2. LOWER-LEFT CHARCOAL COTTON FLAP — unhurried velvet cotton glide */}
           <div
-            className="absolute inset-0 transition-all duration-[1180ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
-            style={{
-              transform:
-                envelopeState === 'opening' ? 'translate3d(-108%, 32%, 0)' : 'translate3d(0, 0, 0)',
-              opacity: envelopeState === 'opening' ? 0.35 : 1,
-            }}
+            className={`absolute inset-0 ${envelopeState === 'opening' ? 't9-flap-ll-open' : ''}`}
+            style={{ willChange: 'transform, opacity' }}
           >
             <div
               className="absolute inset-0 bg-cover bg-center"
@@ -1171,13 +1249,12 @@ export default function EditorialVideoInvitation({
             </svg>
           </div>
 
-          {/* 3. RIGHT TRIANGULAR FLAP + ANTIQUE GOLD INTERLOCKING-RINGS WAX SEAL — slides straight RIGHT in 2D */}
+          {/* 3. RIGHT TRIANGULAR FLAP + ANTIQUE GOLD INTERLOCKING-RINGS WAX SEAL — glides open slowly first */}
           <div
-            className="absolute inset-0 transition-all duration-[1180ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+            className={`absolute inset-0 ${envelopeState === 'opening' ? 't9-flap-r-open' : ''}`}
             style={{
-              transform:
-                envelopeState === 'opening' ? 'translate3d(122%, 0, 0)' : 'translate3d(0, 0, 0)',
               filter: 'drop-shadow(-8px 6px 14px rgba(0, 0, 0, 0.72))',
+              willChange: 'transform, opacity',
             }}
           >
             <div
@@ -1201,12 +1278,14 @@ export default function EditorialVideoInvitation({
 
             {/* Antique-Gold Molten Wax Seal centered right over the triangular apex (43%, 50%) */}
             <div
-              className="absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-300 hover:scale-[1.05] active:scale-[0.96]"
+              className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform duration-500 hover:scale-[1.05] active:scale-[0.96] ${
+                envelopeState === 'opening' ? 't9-seal-lift' : ''
+              }`}
               style={{
                 left: '43%',
                 top: '50%',
-                width: '28%',
-                maxWidth: '124px',
+                width: isWideDesktop ? '25%' : '28%',
+                maxWidth: isWideDesktop ? '164px' : '124px',
                 minWidth: '88px',
                 aspectRatio: '1 / 1',
               }}
@@ -1217,7 +1296,7 @@ export default function EditorialVideoInvitation({
 
           {/* Subtle minimal invitation prompt at bottom */}
           <div
-            className={`absolute inset-x-0 bottom-8 flex flex-col items-center pointer-events-none transition-opacity duration-300 ${
+            className={`absolute inset-x-0 bottom-8 flex flex-col items-center pointer-events-none transition-opacity duration-500 ${
               envelopeState === 'opening' ? 'opacity-0' : 'opacity-100'
             }`}
           >
@@ -1375,6 +1454,40 @@ export default function EditorialVideoInvitation({
         .t9-d5 { animation-delay: 0.44s; }
         .t9-d6 { animation-delay: 0.54s; }
 
+        @keyframes t9SealLift {
+          0% { transform: translate(-50%, -50%) scale(1); }
+          14% { transform: translate(-50%, -50%) scale(0.95); }
+          32% { transform: translate(-50%, -50%) scale(1.06); }
+          100% { transform: translate(-50%, -50%) scale(1.03); }
+        }
+        @keyframes t9FlapRightOpen {
+          0% { transform: translate3d(0, 0, 0); opacity: 1; }
+          78% { opacity: 1; }
+          100% { transform: translate3d(126%, 0, 0); opacity: 0.72; }
+        }
+        @keyframes t9FlapUpperLeftOpen {
+          0% { transform: translate3d(0, 0, 0); opacity: 1; }
+          72% { opacity: 1; }
+          100% { transform: translate3d(-112%, -28%, 0); opacity: 0.08; }
+        }
+        @keyframes t9FlapLowerLeftOpen {
+          0% { transform: translate3d(0, 0, 0); opacity: 1; }
+          72% { opacity: 1; }
+          100% { transform: translate3d(-112%, 28%, 0); opacity: 0.08; }
+        }
+        .t9-seal-lift {
+          animation: t9SealLift 1.1s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+        }
+        .t9-flap-r-open {
+          animation: t9FlapRightOpen 3.25s cubic-bezier(0.37, 0, 0.63, 1) 0.3s forwards;
+        }
+        .t9-flap-ul-open {
+          animation: t9FlapUpperLeftOpen 3.1s cubic-bezier(0.37, 0, 0.63, 1) 0.85s forwards;
+        }
+        .t9-flap-ll-open {
+          animation: t9FlapLowerLeftOpen 3.1s cubic-bezier(0.37, 0, 0.63, 1) 0.85s forwards;
+        }
+
         @keyframes t9KenBurns {
           0% { transform: scale(1.0) translate3d(0, 0, 0); }
           50% { transform: scale(1.07) translate3d(-1.2%, -0.8%, 0); }
@@ -1397,10 +1510,10 @@ export default function EditorialVideoInvitation({
     );
   }
 
-  // Generous editorial portrait card floating over warm draped cream-linen flatlay on laptop/desktop
+  // Grand enlarged editorial cinema card floating over warm draped cream-linen flatlay on laptop/desktop
   return (
     <div
-      className="fixed inset-0 w-full h-full overflow-hidden flex items-center justify-center p-4 sm:p-6"
+      className="fixed inset-0 w-full h-full overflow-hidden flex items-center justify-center p-2.5 sm:p-4"
       style={{
         backgroundColor: '#E8E1D5',
         backgroundImage: "url('/stage-bgs/template-09.jpg')",
@@ -1413,16 +1526,16 @@ export default function EditorialVideoInvitation({
         className="absolute inset-0 pointer-events-none"
         style={{
           background:
-            'radial-gradient(circle at center, rgba(255,252,247,0.08) 0%, rgba(58,46,34,0.22) 100%)',
+            'radial-gradient(circle at center, rgba(255,252,247,0.06) 0%, rgba(44,34,24,0.28) 100%)',
         }}
       />
 
-      {/* Generous centered portrait cinema invitation frame */}
+      {/* Grand enlarged editorial laptop stage (nearly 2x wider than mobile, crisp luxury framing) */}
       <div
-        className="relative z-10 overflow-hidden rounded-[32px] border-[7px] border-[#1A1918] shadow-[0_32px_80px_rgba(32,24,16,0.42),0_8px_24px_rgba(32,24,16,0.22)]"
+        className="relative z-10 overflow-hidden rounded-[22px] border-[2px] border-[#D8B872]/55 shadow-[0_32px_90px_rgba(24,18,12,0.52),0_10px_28px_rgba(24,18,12,0.28)]"
         style={{
-          height: 'min(91vh, 880px)',
-          width: 'min(92vw, calc(min(91vh, 880px) * 9 / 16))',
+          height: 'min(95dvh, 920px)',
+          width: 'min(92vw, clamp(540px, 90dvh, 760px))',
         }}
       >
         {cardContent}

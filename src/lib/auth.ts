@@ -154,8 +154,8 @@ export function createAdminSessionToken(options?: {
 }): { token: string; expiresAt: number; role: string; userId: string } {
   const durationMs = options?.durationMs || 2 * 60 * 60 * 1000;
   const sessionId = "adm_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
-  const role = options?.role || "SUPER_ADMIN";
-  const userId = options?.userId || "usr_super_admin";
+  const role = options?.role === "SUPER_ADMIN" ? "ADMIN" : options?.role || "ADMIN";
+  const userId = options?.userId || "usr_admin_default";
   const expiresAt = Date.now() + durationMs;
 
   const payload = `${sessionId}.${role}.${userId}.${expiresAt}`;
@@ -192,7 +192,7 @@ export function verifyAdminSessionToken(sessionToken: string): AdminSessionData 
       if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
         return {
           sessionId,
-          role,
+          role: role === "SUPER_ADMIN" ? "ADMIN" : role,
           userId,
           email: "admin@youaremine.online",
           expiresAt,
@@ -220,8 +220,8 @@ export function verifyAdminSessionToken(sessionToken: string): AdminSessionData 
       if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
         return {
           sessionId,
-          role: "SUPER_ADMIN",
-          userId: "usr_super_admin",
+          role: "ADMIN",
+          userId: "usr_admin_default",
           email: "admin@youaremine.online",
           expiresAt,
         };
@@ -259,8 +259,8 @@ export function getAdminSession(request: NextRequest): AdminSessionData | null {
       if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
         return {
           sessionId: "adm_master_header",
-          role: "SUPER_ADMIN",
-          userId: "usr_super_admin",
+          role: "ADMIN",
+          userId: "usr_admin_default",
           email: "admin@youaremine.online",
           expiresAt: Date.now() + 3600000,
         };

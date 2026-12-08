@@ -1,7 +1,15 @@
 import { NextRequest } from "next/server";
 import { getAdminSession, verifyCsrfOrigin } from "@/lib/auth";
 
-export type AdminRole = "SUPER_ADMIN" | "ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
+export type AdminRole = "ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
+
+export function normalizeAdminRole(role?: string | null): AdminRole {
+  const upper = String(role || "").trim().toUpperCase();
+  if (upper === "FINANCE" || upper === "CONTENT_MANAGER" || upper === "SUPPORT") {
+    return upper;
+  }
+  return "ADMIN";
+}
 
 export type AdminPermission =
   | "DASHBOARD_VIEW"
@@ -29,7 +37,7 @@ export type AdminPermission =
  * You Are Mine — Centralized Role-Based Access Control (RBAC) Matrix
  */
 export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
-  SUPER_ADMIN: [
+  ADMIN: [
     "DASHBOARD_VIEW",
     "ANALYTICS_VIEW",
     "TEMPLATES_VIEW",
@@ -50,24 +58,6 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
     "STAFF_MANAGE",
     "AUDIT_LOGS_VIEW",
     "SETTINGS_MANAGE",
-  ],
-  ADMIN: [
-    "DASHBOARD_VIEW",
-    "ANALYTICS_VIEW",
-    "TEMPLATES_VIEW",
-    "TEMPLATES_MANAGE",
-    "TEMPLATES_PUBLISH",
-    "CATEGORIES_MANAGE",
-    "CUSTOMERS_VIEW",
-    "CUSTOMERS_MANAGE",
-    "DRAFTS_VIEW",
-    "PUBLICATIONS_VIEW",
-    "PUBLICATIONS_MANAGE",
-    "FINANCIALS_VIEW",
-    "COUPONS_MANAGE",
-    "MEDIA_MANAGE",
-    "SUPPORT_MANAGE",
-    "AUDIT_LOGS_VIEW",
   ],
   FINANCE: [
     "DASHBOARD_VIEW",
@@ -98,8 +88,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
 /**
  * Checks whether a given role holds a specific permission.
  */
-export function hasPermission(role: AdminRole, permission: AdminPermission): boolean {
-  const allowed = ROLE_PERMISSIONS[role];
+export function hasPermission(role: AdminRole | string, permission: AdminPermission): boolean {
+  const normalized = normalizeAdminRole(role);
+  const allowed = ROLE_PERMISSIONS[normalized];
   return Boolean(allowed && allowed.includes(permission));
 }
 
@@ -117,9 +108,9 @@ export function getAdminActor(request: NextRequest): AdminActor | null {
   if (!session) return null;
 
   return {
-    userId: session.userId || "usr_super_admin",
-    role: (session.role as AdminRole) || "SUPER_ADMIN",
-    email: session.email || "admin@inkandivory.com",
+    userId: session.userId || "usr_admin_default",
+    role: normalizeAdminRole(session.role),
+    email: session.email || "admin@youaremine.online",
   };
 }
 

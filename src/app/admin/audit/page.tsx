@@ -214,8 +214,7 @@ export default function AdminAuditPage() {
             className="px-3 py-2 bg-[#FAF5EE]/60 border border-[#EAD8C8] rounded-xl text-xs font-medium text-[#1F1916] focus:outline-none focus:border-[#8C6D3B] cursor-pointer"
           >
             <option value="All">All Admins</option>
-            <option value="usr_super_admin">usr_super_admin</option>
-            <option value="admin_srajan">admin_srajan</option>
+            <option value="usr_admin_default">You Are Mine Admin</option>
           </select>
 
           {/* Time Filter */}
