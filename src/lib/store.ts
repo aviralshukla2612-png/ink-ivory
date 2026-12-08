@@ -690,7 +690,7 @@ function getDefaultData(): DBStore {
         occasion: "Wedding",
         rendererId: "wedding-editorial-video",
         description: "Luxury matte-black handmade cotton envelope with gold interlocking-rings wax seal, 3 replaceable background videos/photos, Program timeline, Details, and editorial Save the Date.",
-        previewImage: "/images/templates/editorial-video-card.webp",
+        previewImage: "/images/templates/editorial-video-card-v3.webp",
         liveDemoUrl: "/template-09",
         badge: "🎬 VIDEO • REPLACEABLE",
         tier: "ROYAL",
@@ -782,6 +782,13 @@ class StoreService {
         for (const tpl of this.data!.templates || []) {
           if (tpl.previewImage === "/images/templates/udaipur-royal-palace-card.jpg") {
             tpl.previewImage = "/images/templates/udaipur-palace-wedding-card.webp";
+            repairedStaleImage = true;
+          }
+          if (
+            tpl.previewImage === "/images/templates/editorial-video-card.webp" ||
+            tpl.previewImage === "/images/templates/editorial-video-card-v2.webp"
+          ) {
+            tpl.previewImage = "/images/templates/editorial-video-card-v3.webp";
             repairedStaleImage = true;
           }
         }

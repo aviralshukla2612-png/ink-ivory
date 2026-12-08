@@ -519,7 +519,7 @@ export const FALLBACK_TEMPLATES = [
     isTrending: true,
     rating: 5.0,
     reviewsCount: 142,
-    previewImage: '/images/templates/editorial-video-card.webp',
+    previewImage: '/images/templates/editorial-video-card-v3.webp',
     badge: '🎬 VIDEO • REPLACEABLE',
     tier: 'ROYAL',
     photoOption: '3 Replaceable Background Videos or Photos',

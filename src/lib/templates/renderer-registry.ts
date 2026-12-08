@@ -126,7 +126,7 @@ export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
     targetRoute: "/template-09",
     supportedSections: ["envelope", "hero", "events", "details", "closing", "music"],
     defaultPriceINR: 299,
-    previewThumbnail: "/images/templates/editorial-video-card.webp",
+    previewThumbnail: "/images/templates/editorial-video-card-v3.webp",
     isAvailable: true,
   },
   "birthday-interactive": {

@@ -53,7 +53,9 @@ export async function getPublicTemplates(): Promise<Template[]> {
           badge: storeTpl.badge || base.badge,
           previewImage:
             storeTpl.previewImage &&
-            storeTpl.previewImage !== "/images/templates/udaipur-royal-palace-card.jpg"
+            storeTpl.previewImage !== "/images/templates/udaipur-royal-palace-card.jpg" &&
+            storeTpl.previewImage !== "/images/templates/editorial-video-card.webp" &&
+            storeTpl.previewImage !== "/images/templates/editorial-video-card-v2.webp"
               ? storeTpl.previewImage
               : base.previewImage,
           liveDemoUrl: resolvedLiveDemoUrl,
