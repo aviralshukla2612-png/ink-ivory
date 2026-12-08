@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin } from '@/lib/auth';
+import {
+  ADMIN_COOKIE_NAME,
+  getOrCreateGuestToken,
+  setGuestTokenCookie,
+  verifyAdminSessionToken,
+  verifyCsrfOrigin,
+} from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { SiteVisitRecordSchema } from '@/lib/security/validators';
@@ -17,6 +23,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Exclude logged-in admin testing sessions so internal browsing never inflates Direct / Desktop traffic
+    const adminCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+    if (adminCookie && verifyAdminSessionToken(adminCookie)) {
+      return NextResponse.json({
+        success: true,
+        recorded: false,
+        ignored: 'admin_session',
+      });
+    }
+
     const body = await request.json().catch(() => ({}));
     const parsed = SiteVisitRecordSchema.safeParse(body);
     if (!parsed.success) {
@@ -34,6 +50,9 @@ export async function POST(request: NextRequest) {
       null;
     const userAgent = request.headers.get('user-agent');
     const referrer = parsed.data.referrer || request.headers.get('referer');
+    const fbcCookie = request.cookies.get('_fbc')?.value || '';
+    const utmSource =
+      parsed.data.utmSource || (fbcCookie.startsWith('fb.') ? 'facebook' : undefined);
 
     const result = trafficStore.recordLiveVisit({
       rawPath: parsed.data.path,
@@ -41,7 +60,7 @@ export async function POST(request: NextRequest) {
       ip,
       userAgent,
       referrer,
-      utmSource: parsed.data.utmSource,
+      utmSource,
     });
 
     const response = NextResponse.json({

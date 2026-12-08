@@ -13,6 +13,7 @@ import { StageBackdropLayer } from '@/components/studio/StageBackdropLayer';
 
 function resolveTemplateSlug(rawId) {
   const id = String(rawId || '').toLowerCase();
+  if (id.includes('template-09') || id.includes('editorial-09') || id.includes('black-gold-editorial')) return 'template-09';
   if (id.includes('template-08') || id.includes('jaipur-08') || id.includes('royal-jaipur')) return 'template-08';
   if (id.includes('template-07') || id.includes('mughal-07') || id.includes('mughal-archway')) return 'template-07';
   if (id.includes('06') || id.includes('terrace') || id.includes('lakeside')) return 'template-06';
@@ -235,7 +236,7 @@ function EmbedTemplateInner() {
     if (templateKey === 'date-planner') {
       return <DatePlannerOpening onOpen={dismiss} onSkip={dismiss} />;
     }
-    if (templateKey === 'template-07' || templateKey === 'template-08') {
+    if (templateKey === 'template-07' || templateKey === 'template-08' || templateKey === 'template-09') {
       return null;
     }
     return <HtmlTemplateIntroOverlay variant={templateKey} onComplete={dismiss} />;

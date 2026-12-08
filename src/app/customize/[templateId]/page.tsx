@@ -197,7 +197,8 @@ export default function CustomizePage() {
         (templateId === 'template-05' && t.liveDemoUrl === '/template-05') ||
         (templateId === 'template-06' && t.liveDemoUrl === '/template-06') ||
         (templateId === 'template-07' && t.liveDemoUrl === '/template-07') ||
-        (templateId === 'template-08' && t.liveDemoUrl === '/template-08')
+        (templateId === 'template-08' && t.liveDemoUrl === '/template-08') ||
+        (templateId === 'template-09' && t.liveDemoUrl === '/template-09')
     ) || templatesData[0];
 
   // Dynamic admin-managed template metadata and price
@@ -217,6 +218,16 @@ export default function CustomizePage() {
   // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
+    if (
+      route === '/template-09' ||
+      templateId === 'template-09' ||
+      templateId === 'tpl-wedding-editorial-09' ||
+      templateId === 'black-gold-editorial-video' ||
+      baseTemplate.id === 'tpl-wedding-editorial-09' ||
+      baseTemplate.liveDemoUrl === '/template-09'
+    ) {
+      return 'template-09';
+    }
     if (
       route === '/template-08' ||
       templateId === 'template-08' ||
@@ -981,6 +992,103 @@ export default function CustomizePage() {
     }
   };
 
+  // Handle Video OR Photo replacement for Editorial Video Invitation slots (template-09)
+  const handleVideoOrPhotoUpload = async (
+    fieldKey: 'heroVideoUrl' | 'programVideoUrl' | 'closingVideoUrl',
+    file: File
+  ) => {
+    const focusMap = {
+      heroVideoUrl: 'hero',
+      programVideoUrl: 'program',
+      closingVideoUrl: 'closing',
+    } as const;
+    const isVideoFile =
+      file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name);
+
+    setGenericUploadProgress((prev) => ({ ...prev, [fieldKey]: true }));
+    setPhotoUploadError(null);
+
+    try {
+      if (isVideoFile) {
+        if (file.size > 40 * 1024 * 1024) {
+          throw new Error('Video is larger than 40 MB. Please trim or compress it before uploading.');
+        }
+        // Instant zero-latency local preview in the Studio iframe while uploading to cloud/disk
+        const localBlobUrl = URL.createObjectURL(file);
+        handleFieldChange(fieldKey, localBlobUrl);
+        focusPreviewSection(focusMap[fieldKey]);
+        setPhotoUploadSuccess(`Uploading video "${file.name}"...`);
+
+        const buildFd = () => {
+          const fd = new FormData();
+          fd.append('file', file);
+          return fd;
+        };
+        let res = await fetch('/api/upload/video', {
+          method: 'POST',
+          credentials: 'include',
+          body: buildFd(),
+        });
+        if (res.status === 401) {
+          await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+          res = await fetch('/api/upload/video', {
+            method: 'POST',
+            credentials: 'include',
+            body: buildFd(),
+          });
+        }
+        const data = await parseJsonSafely(res);
+        if (!res.ok || !data?.success || !data?.url) {
+          throw new Error(data?.error || 'Failed to upload video');
+        }
+        handleFieldChange(fieldKey, data.url);
+        focusPreviewSection(focusMap[fieldKey]);
+        setPhotoUploadSuccess('✓ Video replaced & saved live!');
+        setTimeout(() => setPhotoUploadSuccess(null), 4000);
+      } else {
+        // User picked a couple photo for a video slot — compress & upload via /api/upload/image
+        setPhotoUploadSuccess(`Uploading photo "${file.name}"...`);
+        const { uploadFile, previewDataUrl } = await prepareImageForStudio(file);
+        if (previewDataUrl) {
+          handleFieldChange(fieldKey, previewDataUrl);
+          focusPreviewSection(focusMap[fieldKey]);
+        }
+        const buildFd = () => {
+          const fd = new FormData();
+          fd.append('file', uploadFile);
+          return fd;
+        };
+        let res = await fetch('/api/upload/image', {
+          method: 'POST',
+          credentials: 'include',
+          body: buildFd(),
+        });
+        if (res.status === 401) {
+          await fetch('/api/user/me', { credentials: 'include' }).catch(() => {});
+          res = await fetch('/api/upload/image', {
+            method: 'POST',
+            credentials: 'include',
+            body: buildFd(),
+          });
+        }
+        const data = await parseJsonSafely(res);
+        if (!res.ok || !data?.success || !data?.url) {
+          throw new Error(data?.error || 'Failed to upload photo');
+        }
+        handleFieldChange(fieldKey, data.url);
+        focusPreviewSection(focusMap[fieldKey]);
+        setPhotoUploadSuccess('✓ Background photo applied live!');
+        setTimeout(() => setPhotoUploadSuccess(null), 4000);
+      }
+    } catch (err: any) {
+      console.error('Video/photo upload error:', err);
+      setPhotoUploadError(err.message || 'Upload failed');
+      setTimeout(() => setPhotoUploadError(null), 5000);
+    } finally {
+      setGenericUploadProgress((prev) => ({ ...prev, [fieldKey]: false }));
+    }
+  };
+
   const handleManualSave = async () => {
     setIsDraftSaving(true);
     safeSessionSave(fields);
@@ -1668,6 +1776,55 @@ export default function CustomizePage() {
       return `/date-planner?${params.toString()}`;
     }
 
+    if (templateKey === 'template-09') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      params.set('names', sourceFields.names || 'Rachelle and Michael');
+      params.set('date', sourceFields.date || 'Saturday, 22 July 2026');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      if (sourceFields.venue) params.set('venue', sourceFields.venue);
+      if (sourceFields.city) params.set('city', sourceFields.city);
+      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.requestLine !== undefined) params.set('requestLine', sourceFields.requestLine);
+      if (sourceFields.eventsHeading !== undefined) params.set('eventsHeading', sourceFields.eventsHeading);
+      if (sourceFields.detailsHeading !== undefined) params.set('detailsHeading', sourceFields.detailsHeading);
+      if (sourceFields.detail1Title !== undefined) params.set('detail1Title', sourceFields.detail1Title);
+      if (sourceFields.detail1Body !== undefined) params.set('detail1Body', sourceFields.detail1Body);
+      if (sourceFields.detail2Title !== undefined) params.set('detail2Title', sourceFields.detail2Title);
+      if (sourceFields.detail2Body !== undefined) params.set('detail2Body', sourceFields.detail2Body);
+      if (sourceFields.detail3Title !== undefined) params.set('detail3Title', sourceFields.detail3Title);
+      if (sourceFields.detail3Body !== undefined) params.set('detail3Body', sourceFields.detail3Body);
+      if (sourceFields.rsvpPrefix !== undefined) params.set('rsvpPrefix', sourceFields.rsvpPrefix);
+      if (sourceFields.rsvpDeadline !== undefined) params.set('rsvpDeadline', sourceFields.rsvpDeadline);
+      if (sourceFields.rsvp !== undefined) params.set('rsvp', sourceFields.rsvp);
+      if (sourceFields.closingNote !== undefined) params.set('closingNote', sourceFields.closingNote);
+      if (safeUrl(sourceFields.heroVideoUrl)) params.set('heroVideoUrl', safeUrl(sourceFields.heroVideoUrl));
+      if (safeUrl(sourceFields.programVideoUrl)) params.set('programVideoUrl', safeUrl(sourceFields.programVideoUrl));
+      if (safeUrl(sourceFields.closingVideoUrl)) params.set('closingVideoUrl', safeUrl(sourceFields.closingVideoUrl));
+      if (Array.isArray(sourceFields.events)) {
+        try {
+          params.set(
+            'eventsJson',
+            JSON.stringify(
+              sourceFields.events.map((ev: any) => ({
+                name: ev?.name || '',
+                icon: ev?.icon || '',
+                date: ev?.date || '',
+                time: ev?.time || '',
+                venue: ev?.venue || '',
+              }))
+            )
+          );
+        } catch {}
+      }
+      params.set('audioSource', sourceFields.audioSource || '/audio/leja-instrumental.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-09?${params.toString()}`;
+    }
+
     if (templateKey === 'template-08') {
       if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
       if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
@@ -1937,6 +2094,7 @@ export default function CustomizePage() {
     p.delete('mode');
     p.delete('view');
     p.delete('auto');
+    p.delete('studio');
     const cleanQs = p.toString();
     return cleanQs ? `${pathname}?${cleanQs}` : pathname;
   })();
@@ -2292,12 +2450,26 @@ export default function CustomizePage() {
                         type="button"
                         onClick={() => {
                           setOpenStep('photos');
-                          focusPreviewSection(photoConfig.hasHeroPhoto ? 'photo' : templateKey === 'valentine' ? 'story' : 'event');
+                          focusPreviewSection(
+                            photoConfig.hasVideoSlots
+                              ? 'hero'
+                              : photoConfig.hasHeroPhoto
+                                ? 'photo'
+                                : templateKey === 'valentine'
+                                  ? 'story'
+                                  : 'event'
+                          );
                         }}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] border border-[#DFCDB0] text-[#8F6E3B] text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
                       >
                         <Camera className="w-3 h-3" />
-                        <span>{photoConfig.hasHeroPhoto ? 'Main Photo' : 'Your Photos'}</span>
+                        <span>
+                          {photoConfig.hasVideoSlots
+                            ? 'Your Videos'
+                            : photoConfig.hasHeroPhoto
+                              ? 'Main Photo'
+                              : 'Your Photos'}
+                        </span>
                       </button>
                     )}
                   </div>
@@ -2317,6 +2489,7 @@ export default function CustomizePage() {
                     handleStoryChange={handleStoryChange}
                     handleMemoryChange={handleMemoryChange}
                     handleGenericImageUpload={handleGenericImageUpload}
+                    handleVideoOrPhotoUpload={handleVideoOrPhotoUpload}
                     genericUploadProgress={genericUploadProgress}
                     renderItemPhotoUploader={renderItemPhotoUploader}
                     focusPreviewSection={focusPreviewSection}

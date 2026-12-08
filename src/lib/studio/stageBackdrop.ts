@@ -9,6 +9,7 @@ export type StageThemeKey =
   | 'template-06'
   | 'template-07'
   | 'template-08'
+  | 'template-09'
   | 'birthday'
   | 'valentine'
   | 'date-planner';
@@ -196,6 +197,13 @@ const STAGE_THEMES: Record<StageThemeKey, StageBackdropTheme> = {
     modalBackdropStyle: { backgroundColor: '#1B0E11', color: '#FFF6E4' },
     ...makeDarkChrome('#180C0E', '#573322'),
   },
+  'template-09': {
+    key: 'template-09',
+    imageUrl: '/stage-bgs/template-09.jpg',
+    baseColor: '#E8E1D5',
+    modalBackdropStyle: { backgroundColor: '#E8E1D5', color: '#1F1B18' },
+    ...LIGHT_CHROME,
+  },
   birthday: {
     key: 'birthday',
     imageUrl: '/stage-bgs/birthday.jpg',
@@ -221,6 +229,14 @@ const STAGE_THEMES: Record<StageThemeKey, StageBackdropTheme> = {
 
 export function resolveStageBackdrop(identifier?: string | null): StageBackdropTheme {
   const s = String(identifier || '').toLowerCase();
+  if (
+    s.includes('template-09') ||
+    s.includes('tpl-wedding-editorial-09') ||
+    s.includes('black-gold-editorial') ||
+    s.includes('editorial-09')
+  ) {
+    return STAGE_THEMES['template-09'];
+  }
   if (
     s.includes('template-08') ||
     s.includes('tpl-wedding-jaipur-08') ||

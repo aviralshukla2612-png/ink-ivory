@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Play, Heart, Camera, Calendar, ArrowRight, Ban, Film, BookOpen, Layers } from 'lucide-react';
 import { Template } from '@/types';
 import { useWishlist } from '@/context/WishlistContext';
+import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 
 interface TemplateCardProps {
   template: Template;
@@ -14,6 +15,7 @@ interface TemplateCardProps {
 
 export const TemplateCard: React.FC<TemplateCardProps> = ({ template, onOpenDemo }) => {
   const { isInWishlist, toggleWishlist } = useWishlist();
+  const { formatPrice } = usePlatformSettings();
   const isFav = isInWishlist(template.id);
 
   // Badge configuration matching reference screenshot
@@ -99,13 +101,13 @@ export const TemplateCard: React.FC<TemplateCardProps> = ({ template, onOpenDemo
             )}
           </div>
 
-          {/* Price & Tier (e.g. ₹299 with ₹999 crossed out) */}
+          {/* Price & Tier (respects live Admin Default Billing Currency INR/USD) */}
           <div className="flex items-center gap-2 mb-3">
             <span className="font-serif text-lg sm:text-xl font-bold text-[#FFFDF8]">
-              ₹{template.price}
+              {formatPrice(template.price)}
             </span>
             <span className="text-xs line-through text-[#94A3B8]/80 font-medium">
-              ₹{template.originalPrice || template.originalPriceINR || 999}
+              {formatPrice(template.originalPrice || template.originalPriceINR || 999)}
             </span>
             <span className="text-[10px] bg-[#E5A842]/20 text-[#E5A842] border border-[#E5A842]/40 px-1.5 py-0.5 rounded font-bold">
               {template.discountBadge || '70% OFF'}

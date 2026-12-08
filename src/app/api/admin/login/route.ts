@@ -45,10 +45,13 @@ export async function POST(request: NextRequest) {
 
     let authenticatedActor: { role: string; userId: string; email: string } | null = null;
 
-    // A) Email & Password Login Mode (Verified via scrypt hash or configured ADMIN_PASSWORD / ADMIN_SECRET_KEY)
+    // A) Login ID / Email & Password Mode (Verified via scrypt hash or bootstrap ADMIN_PASSWORD / ADMIN_SECRET_KEY)
     if (email && password) {
       const staffList = await store.listStaff();
       const staffMember = staffList.find((s) => s.email?.toLowerCase() === email && s.isActive !== false);
+      const superAdminRecord = staffList.find((s) => s.role === "SUPER_ADMIN");
+      const superAdminHasCustomPassword = Boolean(superAdminRecord?.passwordHash);
+
       const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
       const envAdminPass = process.env.ADMIN_PASSWORD?.trim() || "";
 
@@ -60,10 +63,18 @@ export async function POST(request: NextRequest) {
       const passwordMatchesStaff = Boolean(
         staffMember?.passwordHash && verifyPasswordHash(password, staffMember.passwordHash)
       );
+
+      // Once a Super Admin sets a custom password in the portal, do not allow the old default env password
+      // to bypass their updated password or old bootstrap email.
+      const allowBootstrapForThisUser =
+        staffMember
+          ? !staffMember.passwordHash && (isBootstrapEmail || staffMember.role === "SUPER_ADMIN")
+          : isBootstrapEmail && !superAdminHasCustomPassword;
+
       const passwordMatchesBootstrap =
-        isBootstrapEmail &&
-        ((envAdminHash && verifyPasswordHash(password, envAdminHash)) ||
-          (envAdminPass && constantTimeMatch(password, envAdminPass)) ||
+        allowBootstrapForThisUser &&
+        ((Boolean(envAdminHash) && verifyPasswordHash(password, envAdminHash)) ||
+          (Boolean(envAdminPass) && constantTimeMatch(password, envAdminPass)) ||
           constantTimeMatch(password, adminSecret));
 
       if (staffMember && (passwordMatchesStaff || passwordMatchesBootstrap)) {
@@ -75,22 +86,22 @@ export async function POST(request: NextRequest) {
       } else if (passwordMatchesBootstrap) {
         authenticatedActor = {
           role: "SUPER_ADMIN",
-          userId: "usr_super_admin",
-          email,
+          userId: superAdminRecord?.id || "usr_super_admin",
+          email: superAdminRecord?.email || email,
         };
       } else {
         logSecurityEvent({
           event: "ADMIN_LOGIN_FAILED",
           level: "WARN",
-          details: { email, reason: "Invalid email or password" },
+          details: { email, reason: "Invalid login ID or password" },
         });
         return NextResponse.json(
-          { success: false, error: "Invalid email or password. Please verify your credentials." },
+          { success: false, error: "Invalid Admin ID or password. Please verify your credentials." },
           { status: 401 }
         );
       }
     } else if (candidateKey) {
-      // B) Master Security Key Mode
+      // B) Master Security Key Mode (Emergency recovery bound to the current live Super Admin account)
       if (!constantTimeMatch(candidateKey, adminSecret)) {
         logSecurityEvent({
           event: "ADMIN_LOGIN_FAILED",
@@ -103,10 +114,12 @@ export async function POST(request: NextRequest) {
         );
       }
 
+      const staffList = await store.listStaff();
+      const superAdminRecord = staffList.find((s) => s.role === "SUPER_ADMIN");
       authenticatedActor = {
         role: "SUPER_ADMIN",
-        userId: "usr_super_admin",
-        email: "admin@youaremine.online",
+        userId: superAdminRecord?.id || "usr_super_admin",
+        email: superAdminRecord?.email || "admin@youaremine.online",
       };
     } else {
       return NextResponse.json(

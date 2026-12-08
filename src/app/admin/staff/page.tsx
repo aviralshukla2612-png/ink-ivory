@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldAlert,
-  Search,
   Plus,
   Trash2,
   RefreshCw,
@@ -11,8 +10,13 @@ import {
   CheckCircle2,
   AlertCircle,
   X,
-  UserCheck,
   Shield,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Lock,
+  UserCog,
+  Pencil,
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
 import { apiRequest } from '@/lib/api/client';
@@ -27,7 +31,7 @@ interface StaffUser {
 }
 
 export default function AdminStaffPage() {
-  const { hasPermission, actor } = useAdmin();
+  const { hasPermission, actor, refreshAuth } = useAdmin();
   const canManage = hasPermission('STAFF_MANAGE');
 
   const [staff, setStaff] = useState<StaffUser[]>([]);
@@ -36,15 +40,42 @@ export default function AdminStaffPage() {
   const [inviting, setInviting] = useState(false);
   const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
-  // New staff form state
+  // Own Admin Login ID & Password form state
+  const [adminDisplayName, setAdminDisplayName] = useState('');
+  const [adminLoginId, setAdminLoginId] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPass, setShowCurrentPass] = useState(false);
+  const [showNewPass, setShowNewPass] = useState(false);
+  const [savingCredentials, setSavingCredentials] = useState(false);
+
+  // New staff modal state
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [invitePassword, setInvitePassword] = useState('');
+  const [showInvitePass, setShowInvitePass] = useState(false);
   const [role, setRole] = useState<'ADMIN' | 'FINANCE' | 'CONTENT_MANAGER' | 'SUPPORT'>('SUPPORT');
+
+  // Edit existing staff modal state (change ID / reset password / rename)
+  const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPassword, setEditPassword] = useState('');
+  const [showEditPass, setShowEditPass] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const showToast = (type: 'success' | 'error', message: string) => {
     setToast({ type, message });
-    setTimeout(() => setToast(null), 4000);
+    setTimeout(() => setToast(null), 4500);
   };
+
+  useEffect(() => {
+    if (actor) {
+      setAdminLoginId(actor.email || '');
+      setAdminDisplayName(actor.name || 'You Are Mine Master Admin');
+    }
+  }, [actor]);
 
   const fetchStaff = useCallback(async () => {
     setLoading(true);
@@ -66,15 +97,80 @@ export default function AdminStaffPage() {
     fetchStaff();
   }, [fetchStaff]);
 
+  const handleUpdateCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword.trim()) {
+      showToast('error', 'Please enter your current password to confirm changes.');
+      return;
+    }
+    if (newPassword && newPassword.length < 8) {
+      showToast('error', 'New password must be at least 8 characters long.');
+      return;
+    }
+    if (newPassword && newPassword !== confirmPassword) {
+      showToast('error', 'New password and confirm password do not match.');
+      return;
+    }
+
+    setSavingCredentials(true);
+    try {
+      const payload: Record<string, string> = {
+        currentPassword: currentPassword.trim(),
+      };
+      if (adminLoginId.trim()) payload.newEmail = adminLoginId.trim().toLowerCase();
+      if (adminDisplayName.trim()) payload.name = adminDisplayName.trim();
+      if (newPassword) payload.newPassword = newPassword;
+
+      const res = await fetch('/api/admin/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        await refreshAuth();
+        await fetchStaff();
+        showToast(
+          'success',
+          newPassword
+            ? `Admin Login ID (${data.actor?.email}) & Password updated successfully!`
+            : `Admin account updated (${data.actor?.email})!`
+        );
+      } else {
+        showToast('error', data?.error?.message || data?.error || 'Failed to update credentials.');
+      }
+    } catch {
+      showToast('error', 'Network error updating admin credentials.');
+    } finally {
+      setSavingCredentials(false);
+    }
+  };
+
   const handleInviteStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
+    if (invitePassword && invitePassword.length < 8) {
+      showToast('error', 'Staff password must be at least 8 characters.');
+      return;
+    }
 
     setInviting(true);
     try {
+      const payload: Record<string, string> = {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        role,
+      };
+      if (invitePassword) payload.password = invitePassword;
+
       const res = await apiRequest<StaffUser>('/api/admin/staff', {
         method: 'POST',
-        body: JSON.stringify({ name: name.trim(), email: email.trim().toLowerCase(), role }),
+        body: JSON.stringify(payload),
       });
 
       if (res.success && res.data) {
@@ -82,6 +178,7 @@ export default function AdminStaffPage() {
         setShowInviteModal(false);
         setName('');
         setEmail('');
+        setInvitePassword('');
         fetchStaff();
       } else {
         showToast('error', res.error?.message || 'Failed to create staff member.');
@@ -93,7 +190,50 @@ export default function AdminStaffPage() {
     }
   };
 
-  const handleRoleChange = async (userId: string, newRole: any) => {
+  const openEditStaffModal = (s: StaffUser) => {
+    setEditingStaff(s);
+    setEditName(s.name || '');
+    setEditEmail(s.email || '');
+    setEditPassword('');
+    setShowEditPass(false);
+  };
+
+  const handleSaveStaffEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingStaff) return;
+    if (editPassword && editPassword.length < 8) {
+      showToast('error', 'New password must be at least 8 characters.');
+      return;
+    }
+
+    setSavingEdit(true);
+    try {
+      const payload: Record<string, string> = {};
+      if (editName.trim()) payload.name = editName.trim();
+      if (editEmail.trim()) payload.email = editEmail.trim().toLowerCase();
+      if (editPassword) payload.password = editPassword;
+
+      const res = await apiRequest<StaffUser>(`/api/admin/staff/${encodeURIComponent(editingStaff.id)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      });
+
+      if (res.success) {
+        showToast('success', `Updated login credentials for ${editName || editingStaff.name}.`);
+        setEditingStaff(null);
+        await refreshAuth();
+        fetchStaff();
+      } else {
+        showToast('error', res.error?.message || 'Failed to update staff account.');
+      }
+    } catch {
+      showToast('error', 'Network error updating staff account.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, newRole: string) => {
     try {
       const res = await apiRequest<StaffUser>(`/api/admin/staff/${encodeURIComponent(userId)}`, {
         method: 'PATCH',
@@ -101,7 +241,7 @@ export default function AdminStaffPage() {
       });
 
       if (res.success) {
-        showToast('success', `Role successfully updated to ${newRole}.`);
+        showToast('success', `Role updated to ${newRole}.`);
         fetchStaff();
       } else {
         showToast('error', res.error?.message || 'Failed to update role.');
@@ -112,7 +252,7 @@ export default function AdminStaffPage() {
   };
 
   const handleDeleteStaff = async (userId: string, staffName: string) => {
-    if (!confirm(`Are you sure you want to revoke access for "${staffName}"?`)) return;
+    if (!confirm(`Are you sure you want to revoke access for "${staffName || userId}"?`)) return;
 
     try {
       const res = await apiRequest(`/api/admin/staff/${encodeURIComponent(userId)}`, {
@@ -120,7 +260,7 @@ export default function AdminStaffPage() {
       });
 
       if (res.success) {
-        showToast('success', `Staff member "${staffName}" removed.`);
+        showToast('success', `Staff member "${staffName || userId}" removed.`);
         fetchStaff();
       } else {
         showToast('error', res.error?.message || 'Failed to remove staff member.');
@@ -133,187 +273,489 @@ export default function AdminStaffPage() {
   const getRoleBadge = (r: string) => {
     switch (r) {
       case 'SUPER_ADMIN':
-        return <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-600/40">Super Admin</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FBF4E1] text-[#8F671B] border border-[#E5C982]">
+            Super Admin
+          </span>
+        );
       case 'ADMIN':
-        return <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-blue-950/60 text-blue-300 border border-blue-800/40">Admin</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-800 border border-blue-200">
+            Admin
+          </span>
+        );
       case 'FINANCE':
-        return <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-950/60 text-emerald-300 border border-emerald-800/40">Finance Director</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+            Finance Director
+          </span>
+        );
       case 'CONTENT_MANAGER':
-        return <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-purple-950/60 text-purple-300 border border-purple-800/40">Creative Editor</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-50 text-purple-800 border border-purple-200">
+            Creative Editor
+          </span>
+        );
       case 'SUPPORT':
-        return <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-stone-800 text-stone-300 border border-stone-700">Concierge Specialist</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-stone-100 text-stone-700 border border-stone-200">
+            Concierge Specialist
+          </span>
+        );
       default:
-        return <span className="px-2 py-0.5 rounded text-xs bg-stone-800 text-stone-400">{r}</span>;
+        return (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium bg-stone-100 text-stone-700">
+            {r}
+          </span>
+        );
     }
   };
+
+  const passwordMismatch = Boolean(confirmPassword && newPassword !== confirmPassword);
 
   return (
     <div className="space-y-6">
       {toast && (
-        <div className={`fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-3 rounded-lg shadow-xl text-sm border backdrop-blur-md transition-all ${toast.type === 'success' ? 'bg-emerald-950/90 border-emerald-800 text-emerald-200' : 'bg-rose-950/90 border-rose-800 text-rose-200'}`}>
-          {toast.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertCircle className="w-4 h-4 text-rose-400" />}
-          {toast.message}
+        <div
+          className={`fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs font-medium border transition-all ${
+            toast.type === 'success'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              : 'bg-rose-50 border-rose-300 text-rose-900'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-800">
+      {/* Page Header — Crisp Light Ivory & Gold Luxury Theme */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#E6DCC8]">
         <div>
-          <h1 className="text-2xl font-serif text-amber-100 flex items-center gap-3">
-            <ShieldAlert className="w-6 h-6 text-amber-400" />
-            Staff & RBAC Permissions
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#8F6E3B] mb-1">
+            <ShieldAlert className="w-3.5 h-3.5 text-[#B38F24]" />
+            Access Control &amp; Security
+          </span>
+          <h1 className="text-2xl lg:text-3xl font-serif font-bold text-[#1F1916] tracking-tight">
+            Staff &amp; Role Permissions
           </h1>
-          <p className="text-sm text-stone-400 mt-1">
-            Manage authorized staff members, role privileges (Finance, Content, Support), and session access.
+          <p className="text-xs text-[#705E55] mt-1">
+            Update your Admin Login ID &amp; Password, and manage authorized staff privileges across the portal.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+
+        <div className="flex items-center gap-2.5 self-start sm:self-auto">
           <button
+            type="button"
             onClick={fetchStaff}
-            className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-stone-300 bg-stone-900 border border-stone-800 rounded-lg hover:border-amber-700/50 hover:text-amber-200 transition-all"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#DFCEAF] hover:border-[#8F6E3B] text-xs font-semibold text-[#2C2114] transition-all shadow-2xs cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
+            <RefreshCw className={`w-3.5 h-3.5 text-[#8F6E3B] ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
           </button>
           {canManage && (
             <button
+              type="button"
               onClick={() => setShowInviteModal(true)}
-              className="flex items-center gap-2 px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-lg shadow-md transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#B38F24] hover:from-[#DFBC49] hover:to-[#C09B2D] text-[#1C1814] text-xs font-bold shadow-sm transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              Invite Staff Member
+              <span>Invite Staff Member</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Staff Directory Table */}
-      <div className="bg-stone-900/50 border border-stone-800/80 rounded-xl overflow-hidden backdrop-blur-sm">
+      {/* =================================================================== */}
+      {/* ADMIN LOGIN ID & PASSWORD MANAGEMENT CARD                           */}
+      {/* =================================================================== */}
+      <section
+        id="credentials"
+        className="bg-white border border-[#E6DCC8] rounded-2xl shadow-xs overflow-hidden"
+      >
+        <div className="px-6 py-4 bg-[#FCFAF6] border-b border-[#EFE7D5] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FBF4E1] to-[#F1E2BC] border border-[#E5C982] flex items-center justify-center text-[#8F671B] shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-serif font-bold text-[#1F1916]">
+                Change Admin Login ID &amp; Password
+              </h2>
+              <p className="text-[11.5px] text-[#705E55]">
+                Signed in as{' '}
+                <span className="font-mono font-semibold text-[#2C2114]">
+                  {actor?.email || 'admin@youaremine.online'}
+                </span>{' '}
+                • Updates apply immediately and keep your current session active.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {getRoleBadge(actor?.role || 'SUPER_ADMIN')}
+            {actor?.hasCustomPassword ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <Lock className="w-3 h-3" />
+                Custom Password Active
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                <Lock className="w-3 h-3" />
+                Using Default Key
+              </span>
+            )}
+          </div>
+        </div>
+
+        <form onSubmit={handleUpdateCredentials} className="p-6 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                Admin Login ID / Email
+              </label>
+              <input
+                type="text"
+                required
+                value={adminLoginId}
+                onChange={(e) => setAdminLoginId(e.target.value)}
+                placeholder="e.g. admin@youaremine.online or master_admin"
+                autoComplete="username"
+                className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#DFCEAF] text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B38F24]"
+              />
+              <p className="text-[10.5px] text-[#7A634E] mt-1">
+                Use either an email address or a custom username (no spaces) to sign in.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                Admin Display Name
+              </label>
+              <input
+                type="text"
+                required
+                value={adminDisplayName}
+                onChange={(e) => setAdminDisplayName(e.target.value)}
+                placeholder="e.g. You Are Mine Master Admin"
+                className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#DFCEAF] text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B38F24]"
+              />
+              <p className="text-[10.5px] text-[#7A634E] mt-1">
+                Shown across staff directory and audit logs.
+              </p>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-[#F0E8D8] grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                Current Password <span className="text-rose-600">*</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showCurrentPass ? 'text' : 'password'}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#DFCEAF] text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B38F24]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCurrentPass((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F7A65] hover:text-[#2C2114] p-1 cursor-pointer"
+                  aria-label={showCurrentPass ? 'Hide current password' : 'Show current password'}
+                >
+                  {showCurrentPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <p className="text-[10.5px] text-[#7A634E] mt-1">
+                {actor?.hasCustomPassword
+                  ? 'Required to verify your identity.'
+                  : 'Enter your current server password or Master Key.'}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                New Password <span className="text-[#8F7A65] font-normal">(optional)</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showNewPass ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Min 8 characters"
+                  autoComplete="new-password"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#DFCEAF] text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 focus:border-[#B38F24]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPass((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F7A65] hover:text-[#2C2114] p-1 cursor-pointer"
+                  aria-label={showNewPass ? 'Hide new password' : 'Show new password'}
+                >
+                  {showNewPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
+              </div>
+              <p className="text-[10.5px] text-[#7A634E] mt-1">
+                Leave blank if you only want to change your Login ID or name.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                Confirm New Password
+              </label>
+              <input
+                type={showNewPass ? 'text' : 'password'}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={!newPassword}
+                placeholder="Re-enter new password"
+                autoComplete="new-password"
+                className={`w-full px-3.5 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:ring-2 disabled:opacity-50 ${
+                  passwordMismatch
+                    ? 'border-rose-400 focus:ring-rose-200'
+                    : 'border-[#DFCEAF] focus:ring-[#D4AF37]/40 focus:border-[#B38F24]'
+                }`}
+              />
+              {passwordMismatch ? (
+                <p className="text-[10.5px] text-rose-600 font-medium mt-1">Passwords do not match.</p>
+              ) : (
+                <p className="text-[10.5px] text-[#7A634E] mt-1">
+                  Encrypted with salted scrypt hashing before saving.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <span className="text-[11px] text-[#7A634E] flex items-center gap-1.5">
+              <Shield className="w-3.5 h-3.5 text-[#8F6E3B]" />
+              Your Master Key (`ADMIN_SECRET_KEY`) remains available as emergency recovery.
+            </span>
+
+            <button
+              type="submit"
+              disabled={savingCredentials || passwordMismatch}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#1F1916] hover:bg-[#332922] text-[#FAF5EE] text-xs font-semibold shadow-sm transition-all cursor-pointer disabled:opacity-50"
+            >
+              {savingCredentials ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />
+                  <span>Updating Credentials...</span>
+                </>
+              ) : (
+                <>
+                  <UserCog className="w-3.5 h-3.5 text-[#D4AF37]" />
+                  <span>Update Admin ID &amp; Password</span>
+                </>
+              )}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* =================================================================== */}
+      {/* STAFF DIRECTORY TABLE — HIGH-CONTRAST LIGHT IVORY DESIGN            */}
+      {/* =================================================================== */}
+      <section className="bg-white border border-[#E6DCC8] rounded-2xl shadow-xs overflow-hidden">
+        <div className="px-6 py-4 bg-[#FCFAF6] border-b border-[#EFE7D5] flex items-center justify-between">
+          <div>
+            <h2 className="text-base font-serif font-bold text-[#1F1916]">
+              Authorized Staff Directory
+            </h2>
+            <p className="text-[11px] text-[#705E55] mt-0.5">
+              {staff.length} authorized {staff.length === 1 ? 'account' : 'accounts'} with admin portal access
+            </p>
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-stone-950/70 border-b border-stone-800 text-stone-400 font-medium">
+            <thead className="bg-[#F8F4EC] border-b border-[#E8DFC8] text-[#695034] font-semibold uppercase tracking-wider text-[10.5px]">
               <tr>
-                <th className="py-3 px-4">Staff Member</th>
-                <th className="py-3 px-4">Email</th>
-                <th className="py-3 px-4">Role Privileges</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4">Member Since</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3.5 px-5">Staff Member</th>
+                <th className="py-3.5 px-5">Login ID / Email</th>
+                <th className="py-3.5 px-5">Role Privileges</th>
+                <th className="py-3.5 px-5">Status</th>
+                <th className="py-3.5 px-5">Member Since</th>
+                <th className="py-3.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-800/50 text-stone-300">
+            <tbody className="divide-y divide-[#F0E8D8] text-[#2C2114]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-stone-500">
-                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-amber-500" />
+                  <td colSpan={6} className="py-14 text-center text-[#705E55]">
+                    <Loader2 className="w-5 h-5 animate-spin mx-auto mb-2 text-[#B38F24]" />
                     Loading staff directory...
                   </td>
                 </tr>
               ) : staff.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-stone-500">
+                  <td colSpan={6} className="py-14 text-center text-[#705E55]">
                     No staff members found.
                   </td>
                 </tr>
               ) : (
-                staff.map((s) => (
-                  <tr key={s.id} className="hover:bg-stone-800/30 transition-colors">
-                    <td className="py-3.5 px-4 font-medium text-stone-200 flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-full bg-amber-950 border border-amber-800/50 flex items-center justify-center text-amber-300 font-serif text-xs">
-                        {s.name ? s.name[0] : 'S'}
-                      </div>
-                      {s.name}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-stone-400">
-                      {s.email}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {canManage && s.role !== 'SUPER_ADMIN' ? (
-                        <select
-                          value={s.role}
-                          onChange={(e) => handleRoleChange(s.id, e.target.value)}
-                          className="px-2.5 py-1 text-xs bg-stone-950 border border-stone-800 rounded text-amber-200 focus:outline-none focus:border-amber-600"
-                        >
-                          <option value="ADMIN">Admin</option>
-                          <option value="FINANCE">Finance</option>
-                          <option value="CONTENT_MANAGER">Content Manager</option>
-                          <option value="SUPPORT">Support</option>
-                        </select>
-                      ) : (
-                        getRoleBadge(s.role)
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2 py-0.5 rounded text-[11px] bg-emerald-950/60 text-emerald-300 border border-emerald-800/40">
-                        Active
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-stone-400">
-                      {new Date(s.createdAt).toLocaleDateString()}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      {canManage && s.role !== 'SUPER_ADMIN' && (
-                        <button
-                          onClick={() => handleDeleteStaff(s.id, s.name)}
-                          className="p-1.5 rounded-md hover:bg-rose-950/60 text-stone-400 hover:text-rose-300 transition-colors"
-                          title="Revoke Access"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                staff.map((s) => {
+                  const isSelf = actor?.userId === s.id || actor?.email?.toLowerCase() === s.email?.toLowerCase();
+                  return (
+                    <tr key={s.id} className="hover:bg-[#FAF7F0] transition-colors">
+                      <td className="py-3.5 px-5 font-semibold text-[#1F1916]">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[#FBF4E1] to-[#EED9A4] border border-[#DEC17A] flex items-center justify-center text-[#7A5615] font-serif font-bold text-xs shrink-0 uppercase">
+                            {(s.name || s.email || 'A').charAt(0)}
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate">{s.name || 'Admin User'}</span>
+                              {isSelf && (
+                                <span className="px-1.5 py-0.5 rounded bg-[#F5EEDB] text-[#8F6E3B] text-[9.5px] font-bold uppercase tracking-wider">
+                                  You
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-5 font-mono text-[11.5px] text-[#5E4D3E]">
+                        {s.email}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        {canManage && s.role !== 'SUPER_ADMIN' ? (
+                          <select
+                            value={s.role}
+                            onChange={(e) => handleRoleChange(s.id, e.target.value)}
+                            className="px-2.5 py-1.5 text-xs font-medium bg-[#FCFAF6] border border-[#DFCEAF] rounded-lg text-[#2C2114] focus:outline-none focus:border-[#B38F24] cursor-pointer"
+                          >
+                            <option value="ADMIN">Admin</option>
+                            <option value="FINANCE">Finance</option>
+                            <option value="CONTENT_MANAGER">Content Manager</option>
+                            <option value="SUPPORT">Support</option>
+                          </select>
+                        ) : (
+                          getRoleBadge(s.role)
+                        )}
+                      </td>
+                      <td className="py-3.5 px-5">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          Active
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-5 text-[#705E55]">
+                        {s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '—'}
+                      </td>
+                      <td className="py-3.5 px-5 text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {canManage && !isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => openEditStaffModal(s)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#FAF7F0] hover:bg-[#EFE6D5] border border-[#E4D8BA] text-[#5C4523] text-[11px] font-semibold transition-colors cursor-pointer"
+                              title="Edit Login ID or Reset Password"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit ID / Pass</span>
+                            </button>
+                          )}
+                          {canManage && s.role !== 'SUPER_ADMIN' && !isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteStaff(s.id, s.name)}
+                              className="p-1.5 rounded-lg hover:bg-rose-50 text-[#8F7A65] hover:text-rose-600 border border-transparent hover:border-rose-200 transition-colors cursor-pointer"
+                              title="Revoke Access"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* Invite Staff Modal */}
+      {/* Invite Staff Modal — Crisp Light Luxury Style */}
       {showInviteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-stone-900 border border-stone-800 rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-stone-800">
-              <h3 className="text-base font-serif text-amber-100 flex items-center gap-2">
-                <Shield className="w-4 h-4 text-amber-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white border border-[#E6DCC8] rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#FCFAF6] border-b border-[#EFE7D5]">
+              <h3 className="text-base font-serif font-bold text-[#1F1916] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#B38F24]" />
                 Invite Staff Member
               </h3>
-              <button onClick={() => setShowInviteModal(false)} className="text-stone-400 hover:text-stone-100">
+              <button
+                type="button"
+                onClick={() => setShowInviteModal(false)}
+                className="text-[#8F7A65] hover:text-[#1F1916] p-1 rounded-lg cursor-pointer"
+              >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={handleInviteStaff} className="space-y-3 text-xs">
+            <form onSubmit={handleInviteStaff} className="p-6 space-y-4 text-xs">
               <div>
-                <label className="block text-stone-300 font-medium mb-1">Full Name</label>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Full Name</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Radhika Apte"
+                  placeholder="e.g. Radhika Sharma"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full p-2.5 bg-stone-950 border border-stone-800 rounded-lg text-stone-200 focus:outline-none focus:border-amber-600"
+                  className="w-full px-3.5 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:border-[#B38F24]"
                 />
               </div>
 
               <div>
-                <label className="block text-stone-300 font-medium mb-1">Work Email</label>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Login ID or Work Email</label>
                 <input
-                  type="email"
+                  type="text"
                   required
-                  placeholder="name@inkandivory.com"
+                  placeholder="e.g. support@youaremine.online"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full p-2.5 bg-stone-950 border border-stone-800 rounded-lg text-stone-200 focus:outline-none focus:border-amber-600"
+                  className="w-full px-3.5 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:border-[#B38F24]"
                 />
               </div>
 
               <div>
-                <label className="block text-stone-300 font-medium mb-1">Assigned Role</label>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Initial Password</label>
+                <div className="relative">
+                  <input
+                    type={showInvitePass ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    placeholder="Minimum 8 characters"
+                    value={invitePassword}
+                    onChange={(e) => setInvitePassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:border-[#B38F24]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowInvitePass((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F7A65] hover:text-[#2C2114] p-1 cursor-pointer"
+                  >
+                    {showInvitePass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Assigned Role</label>
                 <select
                   value={role}
                   onChange={(e: any) => setRole(e.target.value)}
-                  className="w-full p-2.5 bg-stone-950 border border-stone-800 rounded-lg text-stone-200 focus:outline-none focus:border-amber-600"
+                  className="w-full px-3.5 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] focus:outline-none focus:border-[#B38F24]"
                 >
                   <option value="SUPPORT">Support Concierge (Inquiries, Customers)</option>
                   <option value="CONTENT_MANAGER">Content Manager (Templates, Builder, Media)</option>
@@ -322,21 +764,105 @@ export default function AdminStaffPage() {
                 </select>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3">
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#F0E8D8]">
                 <button
                   type="button"
                   onClick={() => setShowInviteModal(false)}
-                  className="px-3.5 py-1.5 text-stone-400 hover:text-stone-200 bg-stone-800/60 rounded-lg"
+                  className="px-4 py-2 text-[#5E4D3E] hover:bg-[#F5F2EB] rounded-xl font-medium cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={inviting}
-                  className="flex items-center gap-1.5 px-4 py-1.5 font-semibold bg-amber-500 hover:bg-amber-400 text-stone-950 rounded-lg disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 font-bold bg-gradient-to-r from-[#D4AF37] to-[#B38F24] hover:from-[#DFBC49] hover:to-[#C09B2D] text-[#1C1814] rounded-xl shadow-sm disabled:opacity-50 cursor-pointer"
                 >
                   {inviting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                  Confirm Invite
+                  Create Staff Account
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Existing Staff Credentials Modal */}
+      {editingStaff && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white border border-[#E6DCC8] rounded-2xl shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 bg-[#FCFAF6] border-b border-[#EFE7D5]">
+              <h3 className="text-base font-serif font-bold text-[#1F1916] flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#B38F24]" />
+                Edit Staff Login ID &amp; Password
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingStaff(null)}
+                className="text-[#8F7A65] hover:text-[#1F1916] p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleSaveStaffEdit} className="p-6 space-y-4 text-xs">
+              <div>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Display Name</label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] focus:outline-none focus:border-[#B38F24]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">Login ID / Email</label>
+                <input
+                  type="text"
+                  required
+                  value={editEmail}
+                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full px-3.5 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] focus:outline-none focus:border-[#B38F24]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[#2C2114] font-semibold mb-1.5">
+                  Reset Password <span className="text-[#8F7A65] font-normal">(optional, min 8 chars)</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showEditPass ? 'text' : 'password'}
+                    placeholder="Leave blank to keep existing password"
+                    value={editPassword}
+                    onChange={(e) => setEditPassword(e.target.value)}
+                    className="w-full pl-3.5 pr-10 py-2.5 bg-[#FCFAF6] border border-[#DFCEAF] rounded-xl text-[#1F1916] placeholder-[#9E8975] focus:outline-none focus:border-[#B38F24]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowEditPass((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8F7A65] hover:text-[#2C2114] p-1 cursor-pointer"
+                  >
+                    {showEditPass ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-3 border-t border-[#F0E8D8]">
+                <button
+                  type="button"
+                  onClick={() => setEditingStaff(null)}
+                  className="px-4 py-2 text-[#5E4D3E] hover:bg-[#F5F2EB] rounded-xl font-medium cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 font-bold bg-[#1F1916] hover:bg-[#332922] text-[#FAF5EE] rounded-xl shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  {savingEdit && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D4AF37]" />}
+                  Save Changes
                 </button>
               </div>
             </form>

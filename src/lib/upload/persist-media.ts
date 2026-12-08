@@ -106,7 +106,7 @@ async function createCompactInlineImageUrl(buffer: Buffer, mimeType: string): Pr
 }
 
 export async function saveUploadedMedia(params: {
-  folder: "images" | "audio";
+  folder: "images" | "audio" | "videos";
   fileName: string;
   buffer: Buffer;
   mimeType: string;
@@ -118,7 +118,7 @@ export async function saveUploadedMedia(params: {
       buffer,
       fileName,
       mimeType,
-      folder === "audio" ? "video" : "image"
+      folder === "audio" || folder === "videos" ? "video" : "image"
     );
     if (cdnUrl) {
       return { url: cdnUrl, storage: "cloudinary" };

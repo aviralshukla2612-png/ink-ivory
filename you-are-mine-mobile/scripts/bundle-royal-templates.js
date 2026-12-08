@@ -124,6 +124,19 @@ function bundleTemplate(templateNum, templateId, exportConstName, outputFile) {
     }
   }
 
+  // Inline compact Editorial Video mobile WebP posters & black paper for offline APK execution
+  if (templateNum === 9) {
+    const mobileDir = path.join(publicDir, 'editorial-video-assets', 'mobile');
+    if (fs.existsSync(mobileDir)) {
+      for (const file of fs.readdirSync(mobileDir)) {
+        if (!file.endsWith('.webp')) continue;
+        const webPath = `/editorial-video-assets/${file}`;
+        const b64 = fs.readFileSync(path.join(mobileDir, file)).toString('base64');
+        html = html.split(webPath).join(`data:image/webp;base64,${b64}`);
+      }
+    }
+  }
+
   const content = `export const ${exportConstName} = ` + JSON.stringify(html) + ';\n';
   fs.writeFileSync(path.join(outputDir, outputFile), content);
   console.log(`Successfully bundled Template 0${templateNum} (${templateId}) -> ${outputFile} (Size: ${content.length} bytes)`);
@@ -137,5 +150,6 @@ bundleTemplate(5, 'tpl-wedding-south-indian-05', 'TEMPLATE_05_BUNDLED_HTML', 'bu
 bundleTemplate(6, 'tpl-wedding-terrace-06', 'TEMPLATE_06_BUNDLED_HTML', 'bundledTemplate06Html.js');
 bundleTemplate(7, 'tpl-wedding-mughal-07', 'TEMPLATE_07_BUNDLED_HTML', 'bundledTemplate07Html.js');
 bundleTemplate(8, 'tpl-wedding-jaipur-08', 'TEMPLATE_08_BUNDLED_HTML', 'bundledTemplate08Html.js');
+bundleTemplate(9, 'tpl-wedding-editorial-09', 'TEMPLATE_09_BUNDLED_HTML', 'bundledTemplate09Html.js');
 
 console.log('All royal celebration templates successfully packaged for offline hybrid mobile execution.');

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission, getAdminActor } from "@/lib/security/rbac";
-import { verifyCsrfOrigin } from "@/lib/auth";
+import { verifyCsrfOrigin, hashPassword } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
@@ -41,7 +41,13 @@ export async function PATCH(
       );
     }
 
-    const updated = await store.updateStaff(id, parsed.data);
+    const { password, ...restUpdates } = parsed.data;
+    const dbUpdates: Record<string, any> = { ...restUpdates };
+    if (password) {
+      dbUpdates.passwordHash = hashPassword(password);
+    }
+
+    const updated = await store.updateStaff(id, dbUpdates);
     const { passwordHash: _ph, ...safeUpdated } = updated;
     const actor = auth.actor || getAdminActor(request)!;
 
@@ -50,7 +56,12 @@ export async function PATCH(
       action: "STAFF_UPDATED",
       resourceType: "STAFF",
       resourceId: safeUpdated.id,
-      metadata: { updates: parsed.data },
+      metadata: {
+        updates: {
+          ...restUpdates,
+          ...(password ? { passwordChanged: true } : {}),
+        },
+      },
       request,
     });
 

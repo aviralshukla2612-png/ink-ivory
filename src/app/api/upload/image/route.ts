@@ -5,6 +5,7 @@ import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateImageMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
 import { logSecurityEvent } from "@/lib/security/logger";
 import { optimizeUploadedImage, saveUploadedMedia } from "@/lib/upload/persist-media";
+import { store } from "@/lib/store";
 
 export const runtime = "nodejs";
 
@@ -41,11 +42,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Size Validation (max 10 MB)
-    const MAX_SIZE = 10 * 1024 * 1024;
+    // 2. Dynamic Admin-Configured Size Validation (clamped safely 1–50 MB)
+    const settings = await store.getPlatformSettings();
+    const configuredBytes = Number(settings.maxImageUploadBytes) || 10 * 1024 * 1024;
+    const MAX_SIZE = Math.min(50 * 1024 * 1024, Math.max(1024 * 1024, configuredBytes));
+    const maxMB = Math.round(MAX_SIZE / (1024 * 1024));
     if (file.size > MAX_SIZE) {
       return NextResponse.json(
-        { success: false, error: "Image file too large. Maximum size allowed is 10 MB." },
+        { success: false, error: `Image file too large. Maximum size allowed is ${maxMB} MB.` },
         { status: 400 }
       );
     }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin, verifyOwnership } from "@/lib/auth";
+import { getAdminSession, getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin, verifyOwnership } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { CreateDraftSchema } from "@/lib/security/validators";
@@ -47,10 +47,24 @@ export async function POST(request: NextRequest) {
     }
 
     const validData = parsed.data;
+    const settings = await store.getPlatformSettings();
+    const isAdmin = Boolean(getAdminSession(request));
+
+    // Enforce Platform Settings: Allow New Customer Registrations (public draft creation)
+    const existingDraft = validData.id ? await store.getDraft(validData.id) : null;
+    if (!existingDraft && settings.allowNewRegistrations === false && !isAdmin) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "New invitation drafts and customer registrations are temporarily paused by the administrator.",
+        },
+        { status: 403 }
+      );
+    }
 
     // IDOR Prevention: if an existing draft ID is provided, caller MUST own it
     if (validData.id) {
-      const existing = await store.getDraft(validData.id);
+      const existing = existingDraft;
       if (existing && !verifyOwnership(existing, guestToken, validData.userId)) {
         return NextResponse.json(
           { success: false, error: "Unauthorized access: You do not own this draft" },

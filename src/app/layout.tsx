@@ -4,6 +4,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { CartProvider } from '@/context/CartContext';
 import { WishlistProvider } from '@/context/WishlistContext';
+import { PlatformSettingsProvider, PlatformStatusBanner } from '@/context/PlatformSettingsContext';
 import { NativeAppProvider } from '@/components/native/NativeAppProvider';
 import MainContentShell from '@/components/layout/MainContentShell';
 import { MarketingPixels } from '@/components/marketing/MarketingPixels';
@@ -152,15 +153,18 @@ if(window.__yamFbqInited!==${headPixelLiteral}&&!/^\\/(admin|embed|invite|templa
           }}
         />
         <SiteVisitTracker />
-        <CartProvider>
-          <WishlistProvider>
-            <NativeAppProvider>
-              <Navbar />
-              <MainContentShell>{children}</MainContentShell>
-              <Footer />
-            </NativeAppProvider>
-          </WishlistProvider>
-        </CartProvider>
+        <PlatformSettingsProvider>
+          <CartProvider>
+            <WishlistProvider>
+              <NativeAppProvider>
+                <PlatformStatusBanner />
+                <Navbar />
+                <MainContentShell>{children}</MainContentShell>
+                <Footer />
+              </NativeAppProvider>
+            </WishlistProvider>
+          </CartProvider>
+        </PlatformSettingsProvider>
       </body>
     </html>
   );

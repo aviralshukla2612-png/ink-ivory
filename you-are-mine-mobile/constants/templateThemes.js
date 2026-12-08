@@ -271,6 +271,44 @@ export const TemplateThemes = {
       pillRadius: 999,
     },
   },
+
+  // Template 09: Rachelle & Michael — Black & Gold Editorial Video Wedding
+  'tpl-wedding-editorial-09': {
+    id: 'tpl-wedding-editorial-09',
+    name: 'Black & Gold Editorial Video',
+    colors: {
+      desk: '#E8E1D5',
+      bg: '#181615',
+      paper: '#F9F6F2',
+      ink: '#161513',
+      plum: '#181615',
+      sage: '#8A7B68',
+      peach: '#E8DFD1',
+      pink: '#C4A25A',
+      mint: '#F5F1EB',
+      line: '#D4C6B2',
+      gold: '#C4A25A',
+      goldBorder: '#C4A25A',
+      doorGreen: '#1E1D1C',
+      doorDark: '#121110',
+      cardBg: '#F9F6F2',
+      cardShadow: 'rgba(20, 16, 12, 0.34)',
+    },
+    fonts: {
+      script: 'GreatVibes-Regular',
+      heading: 'CormorantGaramond-Regular',
+      subheading: 'CormorantGaramond-Regular',
+      serifHeading: 'CormorantGaramond-Regular',
+      serifBody: 'CormorantGaramond-Regular',
+      serifItalic: 'CormorantGaramond-Regular',
+      caps: 'CormorantGaramond-Bold',
+    },
+    borders: {
+      archOuterRadius: 200,
+      cardRadius: 28,
+      pillRadius: 999,
+    },
+  },
 };
 
 /**
@@ -279,6 +317,9 @@ export const TemplateThemes = {
 export function getTemplateTheme(templateId) {
   const id = String(templateId || '').toLowerCase();
 
+  if (id.includes('template-09') || id.includes('editorial-09') || id.includes('black-gold-editorial')) {
+    return TemplateThemes['tpl-wedding-editorial-09'];
+  }
   if (id.includes('template-08') || id.includes('jaipur-08') || id.includes('royal-jaipur')) {
     return TemplateThemes['tpl-wedding-jaipur-08'];
   }

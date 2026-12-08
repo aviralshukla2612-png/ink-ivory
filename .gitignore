@@ -30,6 +30,7 @@ data/.otp-store.json
 .env.production
 .env.test
 *.mp4
+!public/editorial-video-assets/*.mp4
 *.ps1
 check.js
 test_routes.js

@@ -4,11 +4,15 @@ import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { Sparkles, ArrowUpRight } from 'lucide-react';
+import { Sparkles, ArrowUpRight, Mail, Phone } from 'lucide-react';
 import { isFullscreenChromeHidden } from '@/components/layout/MainContentShell';
+import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 
 export const Footer: React.FC = () => {
   const pathname = usePathname();
+  const { settings } = usePlatformSettings();
+  const brandName = settings.platformName || 'You Are Mine';
+  const brandUpper = brandName.toUpperCase();
 
   // Never render footer inside an iframe or demo preview
   if (typeof window !== 'undefined' && window.self !== window.top) {
@@ -145,11 +149,11 @@ export const Footer: React.FC = () => {
                   y="138"
                   textAnchor="middle"
                   fontFamily="'Cormorant Garamond', 'Cinzel', 'Playfair Display', Georgia, serif"
-                  fontSize="124"
+                  fontSize={brandUpper.length > 16 ? '96' : '124'}
                   fontWeight="800"
                   letterSpacing="0.06em"
                 >
-                  YOU ARE MINE
+                  {brandUpper}
                 </text>
               </clipPath>
             </defs>
@@ -160,7 +164,7 @@ export const Footer: React.FC = () => {
               y="138"
               textAnchor="middle"
               fontFamily="'Cormorant Garamond', 'Cinzel', 'Playfair Display', Georgia, serif"
-              fontSize="124"
+              fontSize={brandUpper.length > 16 ? '96' : '124'}
               fontWeight="800"
               letterSpacing="0.06em"
               fill="url(#letterBaseGrad)"
@@ -168,7 +172,7 @@ export const Footer: React.FC = () => {
               strokeWidth="2.2"
               strokeLinejoin="round"
             >
-              YOU ARE MINE
+              {brandUpper}
             </text>
 
             {/* Layer 2: Liquid Wave Rising from Bottom to Top (Royal Navy Physics) */}
@@ -195,7 +199,7 @@ export const Footer: React.FC = () => {
               y="138"
               textAnchor="middle"
               fontFamily="'Cormorant Garamond', 'Cinzel', 'Playfair Display', Georgia, serif"
-              fontSize="124"
+              fontSize={brandUpper.length > 16 ? '96' : '124'}
               fontWeight="800"
               letterSpacing="0.06em"
               fill="none"
@@ -204,7 +208,7 @@ export const Footer: React.FC = () => {
               strokeLinejoin="round"
               opacity="0.95"
             >
-              YOU ARE MINE
+              {brandUpper}
             </text>
           </svg>
         </div>
@@ -217,10 +221,32 @@ export const Footer: React.FC = () => {
         {/* Copyright notice on left + Navigation links on right                      */}
         {/* ========================================================================= */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 text-xs font-medium text-[#49341F] pt-1">
-          {/* Copyright Notice */}
-          <p className="text-xs sm:text-sm text-[#7A644E]">
-            &copy; {new Date().getFullYear()} You Are Mine. All rights reserved. Bespoke luxury digital stationery.
-          </p>
+          {/* Copyright Notice & Live Admin-Managed Support Contacts */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <p className="text-xs sm:text-sm text-[#7A644E]">
+              &copy; {new Date().getFullYear()} {brandName}. All rights reserved.
+            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 text-[11.5px] text-[#6B533E]">
+              {settings.supportEmail ? (
+                <a
+                  href={`mailto:${settings.supportEmail}`}
+                  className="inline-flex items-center gap-1 hover:text-[#8C6837] transition-colors"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#A77B35]" />
+                  <span>{settings.supportEmail}</span>
+                </a>
+              ) : null}
+              {settings.supportPhone ? (
+                <a
+                  href={`tel:${settings.supportPhone.replace(/[^\d+]/g, '')}`}
+                  className="inline-flex items-center gap-1 hover:text-[#8C6837] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 text-[#A77B35]" />
+                  <span>{settings.supportPhone}</span>
+                </a>
+              ) : null}
+            </div>
+          </div>
 
           {/* Navigation Links ("navbar thing") */}
           <nav className="flex flex-wrap items-center justify-center gap-5 sm:gap-7 text-xs sm:text-sm font-medium text-[#49341F]">

@@ -48,12 +48,12 @@ export async function POST(request: NextRequest) {
 
     // 3. Allowed Extensions Whitelist
     const cleanName = sanitizeFileName(fileName || "asset");
-    const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp", ".mp3", ".wav"];
+    const allowedExtensions = [".jpg", ".jpeg", ".png", ".webp", ".mp3", ".wav", ".mp4", ".webm", ".mov", ".m4v"];
     const hasValidExt = allowedExtensions.some((ext) => cleanName.toLowerCase().endsWith(ext));
 
     if (fileName && !hasValidExt) {
       return NextResponse.json(
-        { success: false, error: "Unsupported media format. Allowed: JPG, PNG, WEBP, MP3, WAV." },
+        { success: false, error: "Unsupported media format. Allowed: JPG, PNG, WEBP, MP3, WAV, MP4, WEBM, MOV." },
         { status: 400 }
       );
     }

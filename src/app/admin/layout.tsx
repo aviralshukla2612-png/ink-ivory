@@ -160,17 +160,34 @@ function AdminShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Breadcrumbs generation
+  // Breadcrumbs generation (strip leading 'admin' since 'Admin' root is already rendered)
   const getBreadcrumbs = () => {
     const parts = pathname.split('/').filter(Boolean);
-    if (parts.length <= 1) return [{ label: 'Dashboard', href: '/admin' }];
+    const subParts = parts[0] === 'admin' ? parts.slice(1) : parts;
+    if (subParts.length === 0) return [{ label: 'Dashboard', href: '/admin' }];
 
-    return parts.map((part, index) => {
-      const href = '/' + parts.slice(0, index + 1).join('/');
+    const labelMap: Record<string, string> = {
+      traffic: 'Website Traffic',
+      staff: 'Staff & Roles',
+      settings: 'Platform Settings',
+      marketing: 'Meta Ads, CAPI & SEO',
+      android: 'Android App Management',
+      audit: 'Audit Logs',
+      templates: 'Templates Catalog',
+      builder: 'Section Builder',
+      drafts: 'Customer Drafts',
+      publications: 'Live Publications',
+      coupons: 'Coupons & Promos',
+      music: 'Music Library',
+      media: 'Media Library',
+      support: 'Support Inquiries',
+    };
+
+    return subParts.map((part, index) => {
+      const href = '/admin/' + subParts.slice(0, index + 1).join('/');
       const label =
-        part === 'traffic'
-          ? 'Website Traffic'
-          : part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' ');
+        labelMap[part] ||
+        part.charAt(0).toUpperCase() + part.slice(1).replace(/-/g, ' ');
       return { label, href };
     });
   };
@@ -234,7 +251,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                   : 'text-[#A69B8D] hover:text-[#FAF8F5]'
               }`}
             >
-              Email &amp; Password
+              ID &amp; Password
             </button>
             <button
               type="button"
@@ -257,14 +274,14 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               <>
                 <div>
                   <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                    Email Address
+                    Admin ID or Email
                   </label>
                   <input
-                    type="email"
+                    type="text"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="admin@youaremine.online"
-                    autoComplete="email"
+                    placeholder="admin@youaremine.online or custom Admin ID"
+                    autoComplete="username"
                     required
                     className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
                   />
@@ -701,8 +718,12 @@ function AdminShell({ children }: { children: React.ReactNode }) {
               </span>
             </Link>
 
-            {/* Admin Profile Pill */}
-            <div className="flex items-center gap-2 pl-1 pr-2 py-1 rounded-full bg-[#EDE2CF]/60 border border-[#DFCEAF]/60">
+            {/* Admin Profile Pill — 1-click access to Change Admin ID & Password */}
+            <Link
+              href="/admin/staff#credentials"
+              title="Change Admin Login ID & Password"
+              className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-[#EDE2CF]/70 hover:bg-[#EDE2CF] border border-[#DFCEAF] hover:border-[#B38F24] transition-colors"
+            >
               <div className="w-6 h-6 rounded-full bg-[#D4AF37] text-[#1C1814] font-serif font-bold text-xs flex items-center justify-center uppercase">
                 {(actor?.email || 'A').charAt(0)}
               </div>
@@ -714,7 +735,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
                   {actor?.role || 'ADMIN'}
                 </span>
               </div>
-            </div>
+            </Link>
 
             {/* Quick Logout */}
             <button

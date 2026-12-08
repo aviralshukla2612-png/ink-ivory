@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import {
+  getAdminSession,
   getOrCreateGuestToken,
   OTP_VERIFIED_COOKIE_NAME,
   setGuestTokenCookie,
@@ -26,6 +27,18 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    // Enforce Platform Settings: Maintenance Mode pauses public publishing/checkout while keeping admin operational
+    const settings = await store.getPlatformSettings();
+    if (settings.maintenanceMode && !getAdminSession(request)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Publishing and checkout are temporarily paused for scheduled maintenance. Please try again shortly.",
+        },
+        { status: 503 }
+      );
+    }
+
     const { guestToken } = getOrCreateGuestToken(request);
     const body = await request.json();
 

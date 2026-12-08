@@ -14,9 +14,13 @@ export interface DailyTrafficBucket {
   livePageViews: number;
   liveUniqueCount: number;
   liveVisitorHashes: string[];
+  /** Tracks each daily live visitor's attributed source so multi-page visits don't inflate Direct */
+  liveVisitorSources?: Record<string, TrafficSourceKey>;
   importedPageViews: number;
   importedUniqueCount: number;
   importedVisitorHashes: string[];
+  /** Tracks each daily imported visitor's attributed source for accurate visitor-level attribution */
+  importedVisitorSources?: Record<string, TrafficSourceKey>;
   /** Deduplication hashes of imported Nginx hits for overlapping log uploads */
   importedHitHashes?: string[];
   paths: Record<string, number>;

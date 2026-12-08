@@ -117,6 +117,18 @@ export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
     previewThumbnail: "/images/templates/jaipur-royal-story-card.webp",
     isAvailable: true,
   },
+  "wedding-editorial-video": {
+    id: "wedding-editorial-video",
+    name: "Black & Gold Editorial Video Wedding",
+    category: "Wedding",
+    tier: "ROYAL",
+    description: "Matte black cotton-paper envelope with antique gold wax seal gliding open into 3 replaceable sunset videos/photos, Program timeline, Details, and editorial Save the Date.",
+    targetRoute: "/template-09",
+    supportedSections: ["envelope", "hero", "events", "details", "closing", "music"],
+    defaultPriceINR: 299,
+    previewThumbnail: "/images/templates/editorial-video-card.webp",
+    isAvailable: true,
+  },
   "birthday-interactive": {
     id: "birthday-interactive",
     name: "Interactive Birthday Surprise",

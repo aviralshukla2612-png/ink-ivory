@@ -22,6 +22,7 @@ import {
   Trash2,
   Upload,
   Users,
+  Video,
   ZoomIn,
 } from 'lucide-react';
 import { EditableFields } from '@/types';
@@ -41,6 +42,7 @@ export type AccordionStepId =
 export interface TemplatePhotoConfig {
   hasHeroPhoto: boolean;
   hasCouplePortraits?: boolean;
+  hasVideoSlots?: boolean;
   heroLabel: string;
   heroHint: string;
   supportsFraming: boolean;
@@ -156,6 +158,22 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         memoryCount: 0,
         galleryCount: 0,
         totalSlots: 2,
+      };
+    case 'template-09':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: false,
+        hasVideoSlots: true,
+        heroLabel: 'Background Videos & Clips',
+        heroHint: 'Replace any of the 3 editorial sunset videos with your own MP4/MOV clips or couple photos.',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 3,
       };
     case 'birthday':
       return {
@@ -297,6 +315,10 @@ export interface StudioDetailsStepsProps {
     eventIndex?: number,
     itemType?: 'event' | 'story' | 'memory' | 'gallery'
   ) => void;
+  handleVideoOrPhotoUpload?: (
+    fieldKey: 'heroVideoUrl' | 'programVideoUrl' | 'closingVideoUrl',
+    file: File
+  ) => void;
   genericUploadProgress: Record<string, boolean>;
   renderItemPhotoUploader: (opts: {
     previewSrc: string;
@@ -342,6 +364,7 @@ export function StudioDetailsSteps({
   handleStoryChange,
   handleMemoryChange,
   handleGenericImageUpload,
+  handleVideoOrPhotoUpload,
   genericUploadProgress,
   renderItemPhotoUploader,
   focusPreviewSection,
@@ -365,7 +388,7 @@ export function StudioDetailsSteps({
     templateKey !== 'birthday' &&
     templateKey !== 'date-planner';
 
-  const hasFamilyStep = templateKey !== 'valentine';
+  const hasFamilyStep = templateKey !== 'valentine' && templateKey !== 'template-09';
   const hasPhotoStep = photoConfig.totalSlots > 0;
 
   let nextNum = 1;
@@ -662,7 +685,7 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-            {templateKey === 'template-07' && (
+            {(templateKey === 'template-07' || templateKey === 'template-09') && (
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-[#49341F] mb-1">
                   Google Maps Directions Link (Optional)
@@ -671,7 +694,11 @@ export function StudioDetailsSteps({
                   type="url"
                   value={fields.mapUrl || ''}
                   onChange={(e) => handleFieldChange('mapUrl', e.target.value)}
-                  placeholder="https://maps.google.com/?q=Al+Zahiya+Wedding+Hall+Dubai"
+                  placeholder={
+                    templateKey === 'template-09'
+                      ? 'https://maps.google.com/?q=8221+Sunset+Blvd+West+Hollywood'
+                      : 'https://maps.google.com/?q=Al+Zahiya+Wedding+Hall+Dubai'
+                  }
                   className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
                 />
               </div>
@@ -1036,7 +1063,125 @@ export function StudioDetailsSteps({
                   </div>
                 </div>
 
-                {templateKey !== 'template-07' && (
+                {templateKey === 'template-09' && (
+            <div className="space-y-3">
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Slide 1 Top Line (Eyebrow)
+                </label>
+                <input
+                  type="text"
+                  value={fields.eyebrow ?? 'TOGETHER WITH THEIR FAMILIES'}
+                  onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                  placeholder="TOGETHER WITH THEIR FAMILIES"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Slide 1 Invitation Line
+                </label>
+                <textarea
+                  rows={2}
+                  value={fields.requestLine ?? 'INVITE YOU\nTO THEIR WEDDING CELEBRATION'}
+                  onChange={(e) => handleFieldChange('requestLine', e.target.value)}
+                  placeholder={'INVITE YOU\nTO THEIR WEDDING CELEBRATION'}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div onFocusCapture={() => focusPreviewSection('program')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Slide 2 Heading (Program)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.eventsHeading ?? 'PROGRAM'}
+                    onChange={(e) => handleFieldChange('eventsHeading', e.target.value)}
+                    placeholder="PROGRAM"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div onFocusCapture={() => focusPreviewSection('details')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Slide 3 Heading (Details)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.detailsHeading ?? 'DETAILS'}
+                    onChange={(e) => handleFieldChange('detailsHeading', e.target.value)}
+                    placeholder="DETAILS"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+
+              {/* 3 Editable Details Sections for Slide 3 ("The DETAILS") */}
+              <div
+                className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-3"
+                onFocusCapture={() => focusPreviewSection('details')}
+              >
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Slide 3 — Guest Details Sections
+                </span>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail1Title ?? 'DRESS CODE'}
+                    onChange={(e) => handleFieldChange('detail1Title', e.target.value)}
+                    placeholder="Section 1 Title (e.g. DRESS CODE)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={fields.detail1Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail1Body', e.target.value)}
+                    placeholder="Semi-formal and elegant. Feel free to add a touch of pastel..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail2Title ?? 'TRANSPORTATION'}
+                    onChange={(e) => handleFieldChange('detail2Title', e.target.value)}
+                    placeholder="Section 2 Title (e.g. TRANSPORTATION)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={fields.detail2Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail2Body', e.target.value)}
+                    placeholder="Shuttles will be available to transport guests..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail3Title ?? 'ACCOMMODATION'}
+                    onChange={(e) => handleFieldChange('detail3Title', e.target.value)}
+                    placeholder="Section 3 Title (e.g. ACCOMMODATION)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={3}
+                    value={fields.detail3Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail3Body', e.target.value)}
+                    placeholder="We have reserved rooms for you at..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {templateKey !== 'template-07' && templateKey !== 'template-09' && (
                   <div
                     onFocusCapture={
                       templateKey === 'template-06'
@@ -1165,23 +1310,28 @@ export function StudioDetailsSteps({
       {hasPhotoStep && (
         <AccordionStep
           stepNumber={stepNum.photos}
-          title="Your photos"
+          title={photoConfig.hasVideoSlots ? 'Your videos & clips' : 'Your photos'}
           subtitle={
             photoConfig.eventPhotoMode === 'template-02'
               ? 'Optional ceremony arch frames'
               : photoConfig.heroHint || 'Personalize template photos'
           }
-          badge={`${photoConfig.totalSlots} ${photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'
-            }`}
+          badge={
+            photoConfig.hasVideoSlots
+              ? `${photoConfig.totalSlots} Videos`
+              : `${photoConfig.totalSlots} ${photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'}`
+          }
           isOpen={openStep === 'photos'}
           onToggle={() =>
             toggle(
               'photos',
-              photoConfig.hasHeroPhoto || photoConfig.hasCouplePortraits
-                ? 'photo'
-                : templateKey === 'valentine'
-                  ? 'story'
-                  : 'event'
+              photoConfig.hasVideoSlots
+                ? 'hero'
+                : photoConfig.hasHeroPhoto || photoConfig.hasCouplePortraits
+                  ? 'photo'
+                  : templateKey === 'valentine'
+                    ? 'story'
+                    : 'event'
             )
           }
         >
@@ -1196,6 +1346,166 @@ export function StudioDetailsSteps({
               <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-800 text-[11px] font-medium flex items-center gap-2">
                 <AlertCircle className="w-3.5 h-3.5 text-red-600 shrink-0" />
                 <span>{photoUploadError}</span>
+              </div>
+            )}
+
+            {/* Replaceable Background Videos / Photos (template-09) */}
+            {photoConfig.hasVideoSlots && (
+              <div className="space-y-3">
+                <div className="p-2.5 rounded-xl bg-[#F5EEDB]/60 border border-[#DFCDB0] text-[11px] text-[#5C4523] leading-relaxed">
+                  Upload your own vertical wedding videos (<strong>MP4, MOV, WebM</strong> up to 40 MB) or couple photos to replace any scene live. Leave default to keep our sunset beach cinema clips.
+                </div>
+
+                {(
+                  [
+                    {
+                      key: 'heroVideoUrl' as const,
+                      title: '1. Main Invitation Video',
+                      hint: 'Plays behind Couple Names & Date on Slide 1',
+                      defaultVideo: '/editorial-video-assets/hero-sunset.mp4',
+                      poster: '/editorial-video-assets/sunset-hero.webp',
+                      focus: 'hero',
+                    },
+                    {
+                      key: 'programVideoUrl' as const,
+                      title: '2. Program & Details Video',
+                      hint: 'Softly plays behind The Program & The Details slides',
+                      defaultVideo: '/editorial-video-assets/program-sunset.mp4',
+                      poster: '/editorial-video-assets/sunset-program.webp',
+                      focus: 'program',
+                    },
+                    {
+                      key: 'closingVideoUrl' as const,
+                      title: '3. Save the Date Closing Video',
+                      hint: 'Plays behind the final 07·22 / 2026 Save the Date slide',
+                      defaultVideo: '/editorial-video-assets/closing-sunset.mp4',
+                      poster: '/editorial-video-assets/sunset-closing.webp',
+                      focus: 'closing',
+                    },
+                  ] as const
+                ).map((slot) => {
+                  const currentVal = String((fields as any)[slot.key] || '').trim();
+                  const effectiveSrc = currentVal || slot.defaultVideo;
+                  const isCustom = Boolean(currentVal);
+                  const isImg =
+                    isCustom &&
+                    (currentVal.startsWith('data:image/') ||
+                      /\.(jpg|jpeg|png|webp|avif)(\?|#|$)/i.test(currentVal) ||
+                      currentVal.includes('#image'));
+                  const isUploading = Boolean(genericUploadProgress[slot.key]);
+
+                  return (
+                    <div
+                      key={slot.key}
+                      id={`studio-slot-${slot.key}`}
+                      onClick={() => focusPreviewSection(slot.focus)}
+                      className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 ${hlClass(`studio-slot-${slot.key}`)}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <span className="text-xs font-bold text-[#49341F] flex items-center gap-1.5">
+                            <Video className="w-3.5 h-3.5 text-[#A77B35] shrink-0" />
+                            <span className="truncate">{slot.title}</span>
+                          </span>
+                          <p className="text-[10.5px] text-[#7A634E] mt-0.5">{slot.hint}</p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              focusPreviewSection(slot.focus);
+                            }}
+                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                          >
+                            <Eye className="w-3 h-3" />
+                            <span>View</span>
+                          </button>
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleFieldChange(slot.key, '');
+                              }}
+                              className="text-[10.5px] font-semibold text-red-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                            >
+                              <RotateCcw className="w-3 h-3" />
+                              <span>Default</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <div className="w-16 h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#181615] shrink-0 relative">
+                          {isImg ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={effectiveSrc}
+                              alt={slot.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <video
+                              key={effectiveSrc}
+                              src={effectiveSrc}
+                              poster={slot.poster}
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                          <span className="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/65 text-[8px] font-bold uppercase tracking-wider text-white">
+                            {isImg ? 'Photo' : 'Video'}
+                          </span>
+                        </div>
+
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <label className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#8F6E3B] hover:bg-[#7A5722] text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-xs">
+                            {isUploading ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                <span>Uploading...</span>
+                              </>
+                            ) : (
+                              <>
+                                <Upload className="w-3.5 h-3.5" />
+                                <span>{isCustom ? 'Replace Video or Photo' : 'Upload Video or Photo'}</span>
+                              </>
+                            )}
+                            <input
+                              type="file"
+                              accept="video/mp4,video/webm,video/quicktime,.mp4,.mov,.webm,.m4v,image/*"
+                              disabled={isUploading}
+                              onChange={(e) => {
+                                const f = e.target.files?.[0];
+                                if (f && handleVideoOrPhotoUpload) {
+                                  handleVideoOrPhotoUpload(slot.key, f);
+                                }
+                                e.target.value = '';
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+
+                          <input
+                            type="url"
+                            value={currentVal.startsWith('blob:') ? '' : currentVal}
+                            onChange={(e) => {
+                              handleFieldChange(slot.key, e.target.value);
+                              focusPreviewSection(slot.focus);
+                            }}
+                            placeholder="Or paste direct .mp4 / image URL..."
+                            className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
 
@@ -2115,7 +2425,125 @@ export function StudioDetailsSteps({
             </div>
           )}
 
-          {templateKey !== 'template-07' && (
+          {templateKey === 'template-09' && (
+            <div className="space-y-3">
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Slide 1 Top Line (Eyebrow)
+                </label>
+                <input
+                  type="text"
+                  value={fields.eyebrow ?? 'TOGETHER WITH THEIR FAMILIES'}
+                  onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                  placeholder="TOGETHER WITH THEIR FAMILIES"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              <div onFocusCapture={() => focusPreviewSection('hero')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Slide 1 Invitation Line
+                </label>
+                <textarea
+                  rows={2}
+                  value={fields.requestLine ?? 'INVITE YOU\nTO THEIR WEDDING CELEBRATION'}
+                  onChange={(e) => handleFieldChange('requestLine', e.target.value)}
+                  placeholder={'INVITE YOU\nTO THEIR WEDDING CELEBRATION'}
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div onFocusCapture={() => focusPreviewSection('program')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Slide 2 Heading (Program)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.eventsHeading ?? 'PROGRAM'}
+                    onChange={(e) => handleFieldChange('eventsHeading', e.target.value)}
+                    placeholder="PROGRAM"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div onFocusCapture={() => focusPreviewSection('details')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Slide 3 Heading (Details)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.detailsHeading ?? 'DETAILS'}
+                    onChange={(e) => handleFieldChange('detailsHeading', e.target.value)}
+                    placeholder="DETAILS"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+
+              {/* 3 Editable Details Sections for Slide 3 ("The DETAILS") */}
+              <div
+                className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-3"
+                onFocusCapture={() => focusPreviewSection('details')}
+              >
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Slide 3 — Guest Details Sections
+                </span>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail1Title ?? 'DRESS CODE'}
+                    onChange={(e) => handleFieldChange('detail1Title', e.target.value)}
+                    placeholder="Section 1 Title (e.g. DRESS CODE)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={fields.detail1Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail1Body', e.target.value)}
+                    placeholder="Semi-formal and elegant. Feel free to add a touch of pastel..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail2Title ?? 'TRANSPORTATION'}
+                    onChange={(e) => handleFieldChange('detail2Title', e.target.value)}
+                    placeholder="Section 2 Title (e.g. TRANSPORTATION)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={2}
+                    value={fields.detail2Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail2Body', e.target.value)}
+                    placeholder="Shuttles will be available to transport guests..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <input
+                    type="text"
+                    value={fields.detail3Title ?? 'ACCOMMODATION'}
+                    onChange={(e) => handleFieldChange('detail3Title', e.target.value)}
+                    placeholder="Section 3 Title (e.g. ACCOMMODATION)"
+                    className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <textarea
+                    rows={3}
+                    value={fields.detail3Body ?? ''}
+                    onChange={(e) => handleFieldChange('detail3Body', e.target.value)}
+                    placeholder="We have reserved rooms for you at..."
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {templateKey !== 'template-07' && templateKey !== 'template-09' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
                 {templateKey === 'valentine'
@@ -2212,16 +2640,18 @@ export function StudioDetailsSteps({
       {/* ========================================================== */}
       <AccordionStep
         stepNumber={stepNum.music}
-        title={templateKey === 'template-07' ? 'Music' : 'Music & replies'}
+        title={templateKey === 'template-07' || templateKey === 'template-09' ? 'Music' : 'Music & replies'}
         subtitle={
           fields.songTitle ||
-          (templateKey === 'template-07' ? 'Royal soundtrack selection' : 'Soundtrack & RSVP confirmation')
+          (templateKey === 'template-07' || templateKey === 'template-09'
+            ? 'Soundtrack selection'
+            : 'Soundtrack & RSVP confirmation')
         }
         isOpen={openStep === 'music'}
         onToggle={() => toggle('music')}
       >
         <div id="studio-slot-music" className={`space-y-4 ${hlClass('studio-slot-music')}`}>
-          {isWedding && templateKey !== 'template-07' && (
+          {isWedding && templateKey !== 'template-07' && templateKey !== 'template-09' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
                 RSVP Contact / WhatsApp Number

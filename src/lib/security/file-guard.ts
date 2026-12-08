@@ -84,6 +84,38 @@ export function validateImageMagicBytes(buffer: Buffer): FileValidationResult {
 }
 
 /**
+ * Validates video magic bytes (MP4, MOV/M4V ISO base media, WebM/MKV EBML).
+ */
+export function validateVideoMagicBytes(buffer: Buffer): FileValidationResult {
+  if (buffer.length < 12) {
+    return { valid: false, error: "File buffer too small to determine video signature." };
+  }
+
+  // MP4 / MOV / M4V: 'ftyp', 'moov', 'mdat', or 'wide' box atom at bytes 4..7
+  const box4 = buffer.subarray(4, 8).toString("ascii");
+  if (box4 === "ftyp" || box4 === "moov" || box4 === "wide" || box4 === "free") {
+    const brand = buffer.length >= 12 ? buffer.subarray(8, 12).toString("ascii").toLowerCase() : "";
+    const isMov = brand.startsWith("qt");
+    return { valid: true, detectedType: isMov ? "video/quicktime" : "video/mp4" };
+  }
+
+  // WebM / Matroska: EBML header 0x1A 0x45 0xDF 0xA3
+  if (
+    buffer[0] === 0x1a &&
+    buffer[1] === 0x45 &&
+    buffer[2] === 0xdf &&
+    buffer[3] === 0xa3
+  ) {
+    return { valid: true, detectedType: "video/webm" };
+  }
+
+  return {
+    valid: false,
+    error: "Invalid video signature. Only MP4, MOV, M4V, and WebM videos are supported.",
+  };
+}
+
+/**
  * Sanitizes user-provided filename preventing path traversal, null-byte injection, and reserved names.
  */
 export function sanitizeFileName(rawName: string): string {

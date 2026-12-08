@@ -6,6 +6,7 @@ export interface PricingQuote {
   templateId: string;
   templateTitle: string;
   currency: string;
+  currencySymbol: string;
   baseAmountPaise: number;
   discountPaise: number;
   finalAmountPaise: number;
@@ -45,10 +46,21 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
       ? publicTpl.price
       : directTpl?.price ?? 299;
 
-  const baseAmountPaise =
+  const settings = await store.getPlatformSettings();
+  const activeCurrency = settings.defaultCurrency === "USD" ? "USD" : "INR";
+  const currencySymbol = activeCurrency === "USD" ? "$" : "₹";
+  const INR_TO_USD_RATE = 85;
+
+  const baseInrPaise =
     priceRecord && typeof priceRecord.amount === "number"
       ? priceRecord.amount
       : Math.max(0, Math.round(resolvedRupees * 100));
+
+  const baseAmountPaise =
+    activeCurrency === "USD"
+      ? Math.max(100, Math.round(baseInrPaise / INR_TO_USD_RATE))
+      : baseInrPaise;
+
   let discountPaise = 0;
   let couponApplied = false;
 
@@ -59,7 +71,9 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
     if (promo.type === "percent") {
       discountPaise = Math.round((baseAmountPaise * promo.value) / 100);
     } else {
-      discountPaise = Math.min(baseAmountPaise, promo.value);
+      const flatMinor =
+        activeCurrency === "USD" ? Math.round(promo.value / INR_TO_USD_RATE) : promo.value;
+      discountPaise = Math.min(baseAmountPaise, flatMinor);
     }
     couponApplied = true;
   }
@@ -69,12 +83,13 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
   return {
     templateId: template?.id || templateId,
     templateTitle: template?.title || "Bespoke Invitation Web Page",
-    currency: "INR",
+    currency: activeCurrency,
+    currencySymbol,
     baseAmountPaise,
     discountPaise,
     finalAmountPaise,
-    baseAmountRupees: Math.round(baseAmountPaise / 100),
-    finalAmountRupees: Math.round(finalAmountPaise / 100),
+    baseAmountRupees: activeCurrency === "USD" ? Number((baseAmountPaise / 100).toFixed(2)) : Math.round(baseAmountPaise / 100),
+    finalAmountRupees: activeCurrency === "USD" ? Number((finalAmountPaise / 100).toFixed(2)) : Math.round(finalAmountPaise / 100),
     couponCode: couponApplied ? cleanCoupon : undefined,
     couponApplied,
     features: [

@@ -9,6 +9,8 @@ import {
 } from "@/lib/dlt-sms";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
+import { store } from "@/lib/store";
+import { getAdminSession } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   try {
@@ -33,6 +35,24 @@ export async function POST(request: NextRequest) {
         { success: false, error: "Please enter a valid 10-digit Indian mobile number." },
         { status: 400 }
       );
+    }
+
+    // Enforce Platform Settings: Allow New Customer Registrations
+    const settings = await store.getPlatformSettings();
+    if (settings.allowNewRegistrations === false && !getAdminSession(request)) {
+      const existingCustomers = await store.listCustomers({ search: rawPhone, limit: 5 });
+      const isAlreadyRegistered = (existingCustomers.items || []).some(
+        (c: any) => String(c.phone || "").replace(/\D/g, "").slice(-10) === rawPhone
+      );
+      if (!isAlreadyRegistered) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "New customer registrations are temporarily paused. Please try again later.",
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const cooldownSec = await getOtpCooldownRemainingSecondsAsync(rawPhone, 55_000);

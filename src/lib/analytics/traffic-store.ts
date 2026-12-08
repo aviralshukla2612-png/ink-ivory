@@ -53,9 +53,11 @@ function createEmptyBucket(date: string): DailyTrafficBucket {
     livePageViews: 0,
     liveUniqueCount: 0,
     liveVisitorHashes: [],
+    liveVisitorSources: {},
     importedPageViews: 0,
     importedUniqueCount: 0,
     importedVisitorHashes: [],
+    importedVisitorSources: {},
     importedHitHashes: [],
     paths: {},
     importedPaths: {},
@@ -163,7 +165,9 @@ class TrafficAnalyticsStore {
     if (!bucket.routeTypes) bucket.routeTypes = emptyRouteTypesMap();
     if (!bucket.importedRouteTypes) bucket.importedRouteTypes = emptyRouteTypesMap();
     if (!bucket.liveVisitorHashes) bucket.liveVisitorHashes = [];
+    if (!bucket.liveVisitorSources) bucket.liveVisitorSources = {};
     if (!bucket.importedVisitorHashes) bucket.importedVisitorHashes = [];
+    if (!bucket.importedVisitorSources) bucket.importedVisitorSources = {};
     if (!bucket.importedHitHashes) bucket.importedHitHashes = [];
     return bucket;
   }
@@ -185,6 +189,7 @@ class TrafficAnalyticsStore {
         if (bucket.liveVisitorHashes?.length) {
           bucket.liveUniqueCount = Math.max(bucket.liveUniqueCount || 0, bucket.liveVisitorHashes.length);
           bucket.liveVisitorHashes = [];
+          bucket.liveVisitorSources = {};
           dirty = true;
         }
         if (bucket.importedVisitorHashes?.length) {
@@ -193,6 +198,7 @@ class TrafficAnalyticsStore {
             bucket.importedVisitorHashes.length
           );
           bucket.importedVisitorHashes = [];
+          bucket.importedVisitorSources = {};
           dirty = true;
         }
         if (bucket.importedHitHashes?.length) {
@@ -232,7 +238,7 @@ class TrafficAnalyticsStore {
     const bucket = this.getOrCreateBucket(dateKey);
     const identity = params.guestToken || `${params.ip || 'anon'}|${params.userAgent || ''}`;
     const visitorHash = buildDailyVisitorHash(identity, dateKey);
-    const source = classifyTrafficSource({
+    const classifiedSource = classifyTrafficSource({
       referrer: params.referrer,
       utmSource: params.utmSource,
       userAgent: params.userAgent,
@@ -240,10 +246,34 @@ class TrafficAnalyticsStore {
     });
     const device = classifyDevice(params.userAgent);
 
+    const existingSessionSource = this.data!.liveSessions[visitorHash]?.source;
+    const existingDailySource = bucket.liveVisitorSources![visitorHash];
+    const priorKnownSource = existingDailySource || existingSessionSource;
+
+    // Sticky attribution: keep a visitor's original campaign/referrer source across internal pageviews
+    const effectiveSource: TrafficSourceKey =
+      classifiedSource !== 'Direct'
+        ? classifiedSource
+        : priorKnownSource && priorKnownSource !== 'Direct'
+          ? priorKnownSource
+          : 'Direct';
+
     bucket.livePageViews = (bucket.livePageViews || 0) + 1;
-    if (!bucket.liveVisitorHashes.includes(visitorHash)) {
+    const isNewDailyVisitor = !bucket.liveVisitorHashes.includes(visitorHash);
+    if (isNewDailyVisitor) {
       bucket.liveVisitorHashes.push(visitorHash);
       bucket.liveUniqueCount = Math.max(bucket.liveUniqueCount || 0, bucket.liveVisitorHashes.length);
+      bucket.sources[effectiveSource] = (bucket.sources[effectiveSource] || 0) + 1;
+      bucket.devices[device] = (bucket.devices[device] || 0) + 1;
+      bucket.liveVisitorSources![visitorHash] = effectiveSource;
+    } else if (
+      existingDailySource === 'Direct' &&
+      effectiveSource !== 'Direct'
+    ) {
+      // Upgrade visitor's same-day Direct attribution when a campaign click arrives later in the session
+      bucket.sources.Direct = Math.max(0, (bucket.sources.Direct || 0) - 1);
+      bucket.sources[effectiveSource] = (bucket.sources[effectiveSource] || 0) + 1;
+      bucket.liveVisitorSources![visitorHash] = effectiveSource;
     }
 
     bucket.paths[normalized.path] = (bucket.paths[normalized.path] || 0) + 1;
@@ -251,8 +281,6 @@ class TrafficAnalyticsStore {
       bucket.paths = trimTopPaths(bucket.paths, MAX_DAILY_PATHS);
     }
 
-    bucket.sources[source] = (bucket.sources[source] || 0) + 1;
-    bucket.devices[device] = (bucket.devices[device] || 0) + 1;
     bucket.routeTypes[normalized.routeType] = (bucket.routeTypes[normalized.routeType] || 0) + 1;
     bucket.lastUpdatedAt = now.toISOString();
 
@@ -260,7 +288,7 @@ class TrafficAnalyticsStore {
       visitorHash,
       lastSeenMs: nowMs,
       path: normalized.path,
-      source,
+      source: effectiveSource,
       device,
     };
 
@@ -320,14 +348,22 @@ class TrafficAnalyticsStore {
         visitorSet = new Set(bucket.importedVisitorHashes || []);
         dayVisitorSets.set(hit.dateKey, visitorSet);
       }
-      if (!visitorSet.has(hit.visitorHash)) {
+
+      const isNewImportedVisitor = !visitorSet.has(hit.visitorHash);
+      const prevImportedSource = bucket.importedVisitorSources![hit.visitorHash];
+      if (isNewImportedVisitor) {
         visitorSet.add(hit.visitorHash);
+        bucket.importedSources![hit.source] = (bucket.importedSources![hit.source] || 0) + 1;
+        bucket.importedDevices![hit.device] = (bucket.importedDevices![hit.device] || 0) + 1;
+        bucket.importedVisitorSources![hit.visitorHash] = hit.source;
+      } else if (prevImportedSource === 'Direct' && hit.source !== 'Direct') {
+        bucket.importedSources!.Direct = Math.max(0, (bucket.importedSources!.Direct || 0) - 1);
+        bucket.importedSources![hit.source] = (bucket.importedSources![hit.source] || 0) + 1;
+        bucket.importedVisitorSources![hit.visitorHash] = hit.source;
       }
 
       bucket.importedPageViews = (bucket.importedPageViews || 0) + 1;
       bucket.importedPaths![hit.path] = (bucket.importedPaths![hit.path] || 0) + 1;
-      bucket.importedSources![hit.source] = (bucket.importedSources![hit.source] || 0) + 1;
-      bucket.importedDevices![hit.device] = (bucket.importedDevices![hit.device] || 0) + 1;
       bucket.importedRouteTypes![hit.routeType] = (bucket.importedRouteTypes![hit.routeType] || 0) + 1;
       bucket.hasImportedData = true;
       bucket.lastUpdatedAt = new Date().toISOString();
@@ -376,6 +412,7 @@ class TrafficAnalyticsStore {
       bucket.importedPageViews = 0;
       bucket.importedUniqueCount = 0;
       bucket.importedVisitorHashes = [];
+      bucket.importedVisitorSources = {};
       bucket.importedHitHashes = [];
       bucket.importedPaths = {};
       bucket.importedSources = emptySourcesMap();

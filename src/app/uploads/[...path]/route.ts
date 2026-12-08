@@ -16,6 +16,10 @@ const MIME_MAP: Record<string, string> = {
   ".aac": "audio/aac",
   ".m4a": "audio/mp4",
   ".ogg": "audio/ogg",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".m4v": "video/mp4",
 };
 
 export async function GET(
@@ -73,21 +77,48 @@ export async function GET(
     const contentType = MIME_MAP[ext] || "application/octet-stream";
 
     const buffer = await readFile(resolvedPath);
+    const totalLength = buffer.length;
+    const isStreamable = contentType.startsWith("video/") || contentType.startsWith("audio/");
 
-    const responseHeaders: Record<string, string> = {
+    const baseHeaders: Record<string, string> = {
       "Content-Type": contentType,
-      "Content-Length": String(buffer.length),
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Accept-Ranges": "bytes",
     };
+    if (!isStreamable) {
+      baseHeaders["Content-Security-Policy"] = "default-src 'none'; sandbox";
+    }
     if (ext === ".svg" || !MIME_MAP[ext]) {
-      responseHeaders["Content-Disposition"] = "attachment";
+      baseHeaders["Content-Disposition"] = "attachment";
+    }
+
+    const rangeHeader = req.headers.get("range");
+    if (isStreamable && rangeHeader) {
+      const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+      if (m) {
+        const start = m[1] ? parseInt(m[1], 10) : 0;
+        const end = m[2] ? Math.min(parseInt(m[2], 10), totalLength - 1) : totalLength - 1;
+        if (start >= 0 && start < totalLength && end >= start) {
+          const chunk = buffer.subarray(start, end + 1);
+          return new NextResponse(chunk, {
+            status: 206,
+            headers: {
+              ...baseHeaders,
+              "Content-Range": `bytes ${start}-${end}/${totalLength}`,
+              "Content-Length": String(chunk.length),
+            },
+          });
+        }
+      }
     }
 
     return new NextResponse(buffer, {
       status: 200,
-      headers: responseHeaders,
+      headers: {
+        ...baseHeaders,
+        "Content-Length": String(totalLength),
+      },
     });
   } catch (err) {
     console.error("Error serving uploaded file:", err);

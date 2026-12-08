@@ -282,7 +282,11 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     if (rawBaseUrl.includes('date-planner')) {
       return <DatePlannerOpening onOpen={dismiss} onSkip={dismiss} />;
     }
-    if (rawBaseUrl.includes('template-07') || rawBaseUrl.includes('template-08')) {
+    if (
+      rawBaseUrl.includes('template-07') ||
+      rawBaseUrl.includes('template-08') ||
+      rawBaseUrl.includes('template-09')
+    ) {
       return null;
     }
     const htmlVariant: HtmlIntroVariant = rawBaseUrl.includes('template-06')

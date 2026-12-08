@@ -30,6 +30,14 @@ function injectSharedOfflineFonts(html) {
 }
 
 function getTemplateMeta(rawId) {
+  if (rawId.includes('template-09') || rawId.includes('editorial-09') || rawId.includes('black-gold-editorial')) {
+    return {
+      key: '09',
+      defaultTitle: 'Black & Gold Editorial Video',
+      defaultNames: 'Rachelle and Michael',
+      defaultPaletteBg: '#181615',
+    };
+  }
   if (rawId.includes('template-08') || rawId.includes('jaipur-08') || rawId.includes('royal-jaipur')) {
     return {
       key: '08',
@@ -142,6 +150,9 @@ function loadOfflineBundledHtml(metaKey) {
     case '08':
       rawHtml = require('./bundledTemplate08Html').TEMPLATE_08_BUNDLED_HTML;
       break;
+    case '09':
+      rawHtml = require('./bundledTemplate09Html').TEMPLATE_09_BUNDLED_HTML;
+      break;
     case 'valentine':
       rawHtml = require('./bundledValentineHtml').TEMPLATE_VALENTINE_BUNDLED_HTML;
       break;
@@ -244,6 +255,18 @@ export function SharedWebInvitationViewport({
       littleOnes: fields.littleOnes,
       closingHeading: fields.closingHeading,
       closingNote: fields.closingNote,
+      detailsHeading: fields.detailsHeading,
+      detail1Title: fields.detail1Title,
+      detail1Body: fields.detail1Body,
+      detail2Title: fields.detail2Title,
+      detail2Body: fields.detail2Body,
+      detail3Title: fields.detail3Title,
+      detail3Body: fields.detail3Body,
+      rsvpPrefix: fields.rsvpPrefix,
+      rsvpDeadline: fields.rsvpDeadline,
+      heroVideoUrl: fields.heroVideoUrl,
+      programVideoUrl: fields.programVideoUrl,
+      closingVideoUrl: fields.closingVideoUrl,
       groomPhotoUrl: fields.groomPhotoUrl,
       bridePhotoUrl: fields.bridePhotoUrl,
       groomPhotoPositionX: fields.groomPhotoPositionX,
@@ -254,7 +277,7 @@ export function SharedWebInvitationViewport({
       bridePhotoScale: fields.bridePhotoScale,
       events: fields.events,
       cardLanguage: fields.cardLanguage,
-      audioSource: fields.audioSource || (offlineKey === '08' ? '/audio/alfaaz.mp3' : offlineKey === '07' ? '/audio/taaj-instrumental.mp3' : offlineKey === '06' ? '/audio/tum-prem-ho.mp3' : '/music/mangal-rang.mp3'),
+      audioSource: fields.audioSource || (offlineKey === '09' ? '/audio/leja-instrumental.mp3' : offlineKey === '08' ? '/audio/alfaaz.mp3' : offlineKey === '07' ? '/audio/taaj-instrumental.mp3' : offlineKey === '06' ? '/audio/tum-prem-ho.mp3' : '/music/mangal-rang.mp3'),
       audioStartTime: fields.audioStartTime || 0,
       audioClipDuration: fields.audioClipDuration || 0,
       audioEndTime: fields.audioEndTime || 0,
@@ -321,6 +344,18 @@ export function SharedWebInvitationViewport({
       if (fields.littleOnes) params.set('littleOnes', String(fields.littleOnes));
       if (fields.closingHeading) params.set('closingHeading', String(fields.closingHeading));
       if (fields.closingNote) params.set('closingNote', String(fields.closingNote));
+      if (fields.detailsHeading !== undefined) params.set('detailsHeading', String(fields.detailsHeading));
+      if (fields.detail1Title !== undefined) params.set('detail1Title', String(fields.detail1Title));
+      if (fields.detail1Body !== undefined) params.set('detail1Body', String(fields.detail1Body));
+      if (fields.detail2Title !== undefined) params.set('detail2Title', String(fields.detail2Title));
+      if (fields.detail2Body !== undefined) params.set('detail2Body', String(fields.detail2Body));
+      if (fields.detail3Title !== undefined) params.set('detail3Title', String(fields.detail3Title));
+      if (fields.detail3Body !== undefined) params.set('detail3Body', String(fields.detail3Body));
+      if (fields.rsvpPrefix !== undefined) params.set('rsvpPrefix', String(fields.rsvpPrefix));
+      if (fields.rsvpDeadline !== undefined) params.set('rsvpDeadline', String(fields.rsvpDeadline));
+      if (fields.heroVideoUrl && !String(fields.heroVideoUrl).startsWith('data:')) params.set('heroVideoUrl', String(fields.heroVideoUrl));
+      if (fields.programVideoUrl && !String(fields.programVideoUrl).startsWith('data:')) params.set('programVideoUrl', String(fields.programVideoUrl));
+      if (fields.closingVideoUrl && !String(fields.closingVideoUrl).startsWith('data:')) params.set('closingVideoUrl', String(fields.closingVideoUrl));
       if (fields.rsvp) params.set('rsvp', String(fields.rsvp));
       if (fields.mapUrl) params.set('mapUrl', String(fields.mapUrl));
       if (fields.groomPhotoUrl && !String(fields.groomPhotoUrl).startsWith('data:')) params.set('groomPhotoUrl', String(fields.groomPhotoUrl));

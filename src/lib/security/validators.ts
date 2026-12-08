@@ -216,18 +216,43 @@ export const RefundPaymentSchema = z.object({
 // Milestone 8: Operations, Staff, Settings & Support Schemas
 // -------------------------------------------------------------
 
+const loginIdSchema = z
+  .string()
+  .trim()
+  .min(3, "Login ID must be at least 3 characters.")
+  .max(120, "Login ID is too long.")
+  .refine((v) => !/\s/.test(v), "Login ID cannot contain spaces.");
+
 export const CreateStaffSchema = z.object({
-  email: z.string().email(),
-  name: z.string().min(2).max(100),
+  email: loginIdSchema,
+  name: z.string().trim().min(2).max(100),
   role: z.enum(["SUPER_ADMIN", "ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]),
   password: z.string().min(8).max(128).optional(),
 });
 
 export const UpdateStaffSchema = z.object({
-  name: z.string().min(2).max(100).optional(),
+  email: loginIdSchema.optional(),
+  name: z.string().trim().min(2).max(100).optional(),
   role: z.enum(["SUPER_ADMIN", "ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]).optional(),
   isActive: z.boolean().optional(),
+  password: z.string().min(8).max(128).optional(),
 });
+
+export const UpdateAdminCredentialsSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required to verify your identity."),
+    newEmail: loginIdSchema.optional(),
+    name: z.string().trim().min(2, "Display name must be at least 2 characters.").max(100).optional(),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters.")
+      .max(128, "New password is too long.")
+      .optional(),
+  })
+  .refine(
+    (data) => Boolean(data.newEmail || data.name || data.newPassword),
+    { message: "Please provide a new Login ID, display name, or new password to update." }
+  );
 
 export const UpdateSettingsSchema = z.object({
   platformName: z.string().min(2).max(100).optional(),
@@ -238,6 +263,7 @@ export const UpdateSettingsSchema = z.object({
   allowNewRegistrations: z.boolean().optional(),
   maxAudioUploadBytes: z.number().int().positive().optional(),
   maxImageUploadBytes: z.number().int().positive().optional(),
+  maxVideoUploadBytes: z.number().int().positive().optional(),
 });
 
 export const CreateSupportTicketSchema = z.object({

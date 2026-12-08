@@ -85,6 +85,18 @@ export interface EditableFields {
   littleOnes?: string;
   closingHeading?: string;
   closingNote?: string;
+  heroVideoUrl?: string;
+  programVideoUrl?: string;
+  closingVideoUrl?: string;
+  detailsHeading?: string;
+  detail1Title?: string;
+  detail1Body?: string;
+  detail2Title?: string;
+  detail2Body?: string;
+  detail3Title?: string;
+  detail3Body?: string;
+  rsvpPrefix?: string;
+  rsvpDeadline?: string;
   photoPositionY?: number;
   photoPositionX?: number;
   photoFit?: 'cover' | 'contain';

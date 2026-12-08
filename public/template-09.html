@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>Rachelle &amp; Michael — Black &amp; Gold Editorial Video Wedding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Great+Vibes&family=Montserrat:wght@300;400;500&family=Mrs+Saint+Delafield&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{width:100%;height:100%;overflow:hidden;background:#181615;font-family:'Cormorant Garamond',Georgia,serif;font-variant-numeric:lining-nums;color:#fff;user-select:none;}
+.stage{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:#181615;}
+.slide{position:absolute;inset:0;opacity:0;pointer-events:none;transition:opacity .7s ease-out;z-index:1;}
+.slide.active{opacity:1;pointer-events:auto;z-index:10;}
+.bg-media{position:absolute;inset:0;overflow:hidden;background:#181615;}
+.bg-media img,.bg-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.kb{animation:kb 14s ease-in-out infinite;will-change:transform;}
+@keyframes kb{0%{transform:scale(1) translate3d(0,0,0)}50%{transform:scale(1.07) translate3d(-1.2%,-0.8%,0)}100%{transform:scale(1) translate3d(0,0,0)}}
+@keyframes blurIn{0%{opacity:0;filter:blur(8px);transform:translateY(10px) scale(.985)}100%{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+.slide.active .anim{opacity:0;animation:blurIn .95s cubic-bezier(.22,1,.36,1) forwards;}
+.d1{animation-delay:.08s}.d2{animation-delay:.22s}.d3{animation-delay:.38s}.d4{animation-delay:.54s}.d5{animation-delay:.7s}
+.scrim-dark{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(16,13,11,.74) 0%,rgba(18,14,11,.44) 30%,rgba(20,16,13,.12) 55%,rgba(20,16,13,.03) 100%);}
+.scrim-light{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(251,249,246,.85) 0%,rgba(248,245,240,.75) 48%,rgba(245,241,236,.8) 100%);}
+.sans{font-family:'Montserrat',sans-serif;}
+.script{font-family:'Great Vibes','Mrs Saint Delafield',cursive;font-weight:400;}
+/* Slide 0 */
+.s0-box{position:absolute;left:0;right:0;bottom:7.5%;padding:0 20px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+.s0-eyebrow{font-size:9.5px;letter-spacing:.17em;text-transform:uppercase;color:rgba(255,255,255,.9);font-weight:300;margin-bottom:8px;}
+.s0-names{display:flex;align-items:baseline;justify-content:center;white-space:nowrap;gap:0 8px;font-size:21px;line-height:1;letter-spacing:.07em;text-transform:uppercase;font-weight:300;text-shadow:0 2px 12px rgba(0,0,0,.42);}
+.s0-joiner{font-size:32px;line-height:.6;text-transform:none;letter-spacing:0;transform:rotate(-7deg) translateY(2px);display:inline-block;}
+.s0-req{margin-top:10px;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.88);line-height:1.5;font-weight:300;}
+.s0-datewrap{margin-top:16px;width:100%;max-width:270px;display:flex;flex-direction:column;align-items:center;}
+.s0-month,.s0-year{font-size:14.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:400;}
+.s0-row{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin:4px 0;}
+.s0-pill{border-top:1px solid rgba(255,255,255,.82);border-bottom:1px solid rgba(255,255,255,.82);padding:4px 0;font-size:11px;letter-spacing:.11em;text-transform:uppercase;white-space:nowrap;}
+.s0-day{font-size:33px;line-height:1;font-weight:400;}
+/* Slide 1 & 2 Header */
+.ed-wrap{position:relative;z-index:5;height:100%;width:100%;padding:42px 20px 30px;display:flex;flex-direction:column;color:#161513;}
+.ed-head{display:flex;flex-direction:column;align-items:center;flex-shrink:0;margin-bottom:8px;}
+.ed-head-in{display:inline-flex;flex-direction:column;align-items:flex-start;}
+.ed-the{margin-left:-24px;margin-bottom:-6px;display:inline-flex;align-items:baseline;}
+.ed-the-w{font-size:48px;line-height:1;color:#161513;}
+.ed-title{padding-left:28px;font-size:29px;letter-spacing:.1em;text-transform:uppercase;font-weight:400;line-height:1;color:#161513;}
+/* Slide 1 Program Timeline */
+.tl-wrap{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;}
+.tl-spine{position:absolute;left:50%;transform:translateX(-50%);top:8px;bottom:8px;width:1px;background:rgba(22,21,19,.85);}
+.tl-list{position:relative;z-index:2;height:100%;max-height:530px;padding:8px 0;display:flex;flex-direction:column;justify-content:space-between;}
+.tl-row{display:grid;grid-template-columns:1fr 24px 1fr;align-items:center;gap:6px;}
+.tl-dot{width:10px;height:10px;border-radius:999px;background:#141311;margin:0 auto;}
+.tl-txt{display:flex;flex-direction:column;align-items:center;text-align:center;}
+.tl-time{font-size:15px;letter-spacing:.04em;line-height:1.15;}
+.tl-hr{display:flex;align-items:center;gap:4px;width:100%;max-width:100px;margin:2px 0;color:rgba(22,21,19,.7);}
+.tl-hr i{display:block;height:.75px;flex:1;background:rgba(22,21,19,.45);}
+.tl-hr b{font-size:7px;font-weight:400;font-style:normal;line-height:1;}
+.tl-name{font-size:13px;letter-spacing:.07em;text-transform:uppercase;line-height:1.15;}
+.tl-addr{margin-top:2px;font-size:6.8px;line-height:1.35;letter-spacing:.07em;text-transform:uppercase;color:rgba(42,39,36,.85);max-width:130px;}
+.tl-ic{display:flex;align-items:center;}
+.tl-ic.l{justify-content:flex-end;padding-right:10px;}
+.tl-ic.r{justify-content:flex-start;padding-left:10px;}
+.tl-ic svg{width:34px;height:34px;color:#161513;}
+/* Slide 2 Details */
+.det-list{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding-right:20px;}
+.det-item{display:flex;flex-direction:column;align-items:flex-end;text-align:right;}
+.det-pin{display:flex;flex-direction:column;align-items:center;margin-bottom:5px;margin-right:2px;}
+.det-pin i{display:block;width:1px;background:rgba(22,21,19,.85);}
+.det-pin b{display:block;width:11px;height:11px;border-radius:999px;background:#161513;margin:-3px 0;}
+.det-t{font-size:16px;letter-spacing:.09em;text-transform:uppercase;margin-bottom:4px;font-weight:400;}
+.det-b{font-size:12.4px;line-height:1.48;color:rgba(30,28,26,.9);max-width:265px;}
+/* Slide 3 Closing */
+.s4-box{position:relative;z-index:5;height:100%;width:100%;padding:0 20px 28px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;}
+.s4-num{font-size:68px;line-height:.9;font-weight:300;letter-spacing:.03em;text-shadow:0 3px 18px rgba(0,0,0,.42);}
+.s4-dot{display:inline-block;font-size:46px;margin:0 4px;transform:translateY(-4px);}
+.s4-sig{margin-top:18px;font-size:36px;line-height:1;color:rgba(255,255,255,.95);text-shadow:0 2px 10px rgba(0,0,0,.5);}
+/* Envelope 2D sliding reveal */
+#env{position:absolute;inset:0;z-index:30;cursor:pointer;overflow:hidden;}
+#env.opening{pointer-events:none;}
+#env.hidden{display:none;}
+.eflap{position:absolute;inset:0;transition:transform 1.18s cubic-bezier(.22,1,.36,1),opacity 1.18s cubic-bezier(.22,1,.36,1);}
+.eflap-bg{position:absolute;inset:0;background:url('/editorial-video-assets/black-paper.webp') center/cover no-repeat;}
+#env.opening .eflap-ul{transform:translate3d(-108%,-32%,0);opacity:.35;}
+#env.opening .eflap-ll{transform:translate3d(-108%,32%,0);opacity:.35;}
+#env.opening .eflap-r{transform:translate3d(122%,0,0);}
+.eflap-r{filter:drop-shadow(-8px 6px 14px rgba(0,0,0,.72));}
+.seal{position:absolute;left:43%;top:50%;transform:translate(-50%,-50%);width:28%;max-width:120px;min-width:86px;aspect-ratio:1/1;transition:transform .3s;}
+.seal:active{transform:translate(-50%,-50%) scale(.96);}
+.env-hint{position:absolute;left:0;right:0;bottom:32px;display:flex;justify-content:center;pointer-events:none;transition:opacity .3s;}
+#env.opening .env-hint{opacity:0;}
+.env-hint span{padding:6px 16px;border-radius:999px;background:rgba(0,0,0,.46);border:1px solid rgba(216,184,114,.35);font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(241,223,182,.95);}
+/* Top chrome */
+.prog{position:absolute;top:10px;left:12px;right:12px;z-index:20;display:flex;gap:6px;}
+.prog button{flex:1;height:2.5px;border:none;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.28);cursor:pointer;padding:0;}
+.prog button i{display:block;height:100%;width:0;background:#fff;transition:width .45s;}
+.prog.light button{background:rgba(20,18,16,.16);}
+.prog.light button i{background:#161513;}
+.navbtn{position:absolute;top:50%;transform:translateY(-50%);z-index:20;width:28px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.35);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:.55;}
+.navbtn.light{border-color:rgba(0,0,0,.15);background:rgba(255,255,255,.78);color:#161513;}
+.navbtn.prev{left:8px;}.navbtn.next{right:8px;}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <!-- SLIDE 0: MAIN INVITATION -->
+  <section class="slide active" data-slide="0">
+    <div class="bg-media" id="bg0"></div>
+    <div class="scrim-dark"></div>
+    <div class="s0-box">
+      <p class="s0-eyebrow sans anim d1" id="elEyebrow">TOGETHER WITH THEIR FAMILIES</p>
+      <h1 class="s0-names anim d2"><span id="elFirst">RACHELLE</span><span class="script s0-joiner" id="elJoiner">and</span><span id="elSecond">MICHAEL</span></h1>
+      <div class="s0-req sans anim d3" id="elReq">INVITE YOU<br/>TO THEIR WEDDING CELEBRATION</div>
+      <div class="s0-datewrap anim d4">
+        <span class="s0-month" id="elMonth">JULY</span>
+        <div class="s0-row">
+          <div class="s0-pill" id="elWeekday">SATURDAY</div>
+          <div class="s0-day" id="elDay">22</div>
+          <div class="s0-pill" id="elTime">AT 3:30 PM</div>
+        </div>
+        <span class="s0-year" id="elYear">2026</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 1: THE PROGRAM -->
+  <section class="slide" data-slide="1">
+    <div class="bg-media" id="bg1"></div>
+    <div class="scrim-light"></div>
+    <div class="ed-wrap">
+      <header class="ed-head anim d1">
+        <div class="ed-head-in">
+          <div class="ed-the"><span class="script ed-the-w">The</span><svg width="108" height="18" viewBox="0 0 108 18" style="margin-left:-8px;transform:translateY(5px)" fill="none"><path d="M 0 11 C 30 10, 66 6, 98 7 C 104 7.2, 107 8.4, 103 9.6" stroke="#161513" stroke-width="0.95" stroke-linecap="round"/></svg></div>
+          <h2 class="ed-title" id="elProgHead">PROGRAM</h2>
+        </div>
+      </header>
+      <div class="tl-wrap">
+        <div class="tl-spine"></div>
+        <div class="tl-list" id="elProgList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 2: THE DETAILS -->
+  <section class="slide" data-slide="2">
+    <div class="bg-media" id="bg2"></div>
+    <div class="scrim-light"></div>
+    <div class="ed-wrap">
+      <header class="ed-head anim d1">
+        <div class="ed-head-in">
+          <div class="ed-the"><span class="script ed-the-w">The</span><svg width="108" height="18" viewBox="0 0 108 18" style="margin-left:-8px;transform:translateY(5px)" fill="none"><path d="M 0 11 C 30 10, 66 6, 98 7 C 104 7.2, 107 8.4, 103 9.6" stroke="#161513" stroke-width="0.95" stroke-linecap="round"/></svg></div>
+          <h2 class="ed-title" id="elDetHead">DETAILS</h2>
+        </div>
+      </header>
+      <div class="det-list" id="elDetList"></div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: SAVE THE DATE CLOSING -->
+  <section class="slide" data-slide="3">
+    <div class="bg-media" id="bg3"></div>
+    <div class="scrim-dark"></div>
+    <div class="s4-box">
+      <div class="s4-num anim d1">
+        <div><span id="elCloseM">07</span><span class="s4-dot">·</span><span id="elCloseD">22</span></div>
+        <div id="elCloseY">2026</div>
+      </div>
+      <p class="script s4-sig anim d2" id="elCloseSig">Rachelle &amp; Michael</p>
+    </div>
+  </section>
+
+  <!-- ENVELOPE 2D SLIDING COVER -->
+  <div id="env" role="button" aria-label="Open invitation">
+    <div class="eflap eflap-ul">
+      <div class="eflap-bg" style="clip-path:polygon(0% 0%,100% 0%,100% 10%,43% 50%,0% 51%);filter:brightness(.92)"></div>
+      <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="15" y1="0" x2="58" y2="38" stroke="#080808" stroke-width=".6" stroke-opacity=".72"/></svg>
+    </div>
+    <div class="eflap eflap-ll">
+      <div class="eflap-bg" style="clip-path:polygon(0% 49%,43% 50%,100% 90%,100% 100%,0% 100%);filter:brightness(.88)"></div>
+      <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="12" y1="100" x2="58" y2="62" stroke="#080808" stroke-width=".6" stroke-opacity=".76"/></svg>
+    </div>
+    <div class="eflap eflap-r">
+      <div class="eflap-bg" style="clip-path:polygon(43% 50%,100% 8%,100% 92%);filter:brightness(1.06)"></div>
+      <div class="seal">
+        <svg viewBox="-124 -124 248 248" style="width:100%;height:100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="gO" cx="34%" cy="28%" r="72%"><stop offset="0%" stop-color="#E6CA88"/><stop offset="28%" stop-color="#C4A25A"/><stop offset="68%" stop-color="#967434"/><stop offset="92%" stop-color="#6E521F"/><stop offset="100%" stop-color="#4E3812"/></radialGradient>
+            <radialGradient id="gI" cx="38%" cy="32%" r="68%"><stop offset="0%" stop-color="#C9A962"/><stop offset="55%" stop-color="#A98844"/><stop offset="90%" stop-color="#86672A"/><stop offset="100%" stop-color="#6D511E"/></radialGradient>
+          </defs>
+          <path d="M -6,-104 C 36,-108 74,-84 94,-48 C 111,-17 110,25 91,59 C 72,92 36,109 -2,107 C -41,105 -80,86 -100,50 C -117,19 -113,-24 -95,-57 C -77,-88 -43,-101 -6,-104 Z" fill="url(#gO)"/>
+          <circle cx="0" cy="0" r="78" fill="url(#gI)" stroke="#5E4518" stroke-width="3"/>
+          <g transform="translate(0,6)" stroke="#F2DA9C" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="-20" cy="8" r="28" stroke-width="2.2"/><circle cx="-20" cy="8" r="23" stroke-width="1.15"/>
+            <polygon points="-20,-21 -33,-34 -27,-43 -13,-43 -7,-34" stroke-width="1.9"/>
+            <polyline points="-33,-34 -7,-34" stroke-width="1.25"/>
+            <circle cx="20" cy="8" r="28" stroke-width="2.2"/><circle cx="20" cy="8" r="23" stroke-width="1.15"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+    <div class="env-hint"><span class="sans">Tap Seal To Open</span></div>
+  </div>
+
+  <!-- CHROME -->
+  <div class="prog" id="prog" style="display:none">
+    <button data-i="0"><i></i></button><button data-i="1"><i></i></button><button data-i="2"><i></i></button><button data-i="3"><i></i></button>
+  </div>
+  <button class="navbtn prev" id="btnPrev" style="display:none" aria-label="Prev">&#8249;</button>
+  <button class="navbtn next" id="btnNext" style="display:none" aria-label="Next">&#8250;</button>
+</div>
+
+<script>
+(function(){
+  var DEFAULTS = {
+    firstName:'Rachelle', secondName:'Michael', nameJoiner:'and',
+    eyebrow:'TOGETHER WITH THEIR FAMILIES',
+    requestLine:'INVITE YOU\nTO THEIR WEDDING CELEBRATION',
+    date:'Saturday, 22 July 2026', time:'AT 3:30 PM',
+    eventsHeading:'PROGRAM', detailsHeading:'DETAILS',
+    detail1Title:'DRESS CODE', detail1Body:'Semi-formal and elegant. Feel free to add a touch of pastel to match our theme.',
+    detail2Title:'TRANSPORTATION', detail2Body:'Shuttles will be available to transport guests from the ceremony to the reception. Shuttles will depart right after the ceremony.',
+    detail3Title:'ACCOMMODATION', detail3Body:'We have reserved rooms for you at the Hotel du Parc, located just a few minutes from the reception venue. Mention "Wedding of Rachelle & Michael" when booking to receive a special rate.',
+    rsvpPrefix:'please', rsvpDeadline:'BY JULY 15', rsvp:'RACHELLE@GMAIL.COM', closingNote:'thank you',
+    heroVideoUrl:'', programVideoUrl:'', closingVideoUrl:'',
+    events:[
+      {name:'CEREMONY',icon:'ceremony',time:'3:30 PM',venue:'8221 SUNSET BLVD, WEST HOLLYWOOD'},
+      {name:'COCKTAIL',icon:'cocktail',time:'4:30 PM',venue:'8221 SUNSET BLVD, WEST HOLLYWOOD'},
+      {name:'PHOTOS',icon:'photos',time:'5:00 PM',venue:'8221 SUNSET BLVD, WEST HOLLYWOOD'},
+      {name:'DINNER',icon:'dinner',time:'6:30 PM',venue:'8221 SUNSET BLVD, WEST HOLLYWOOD'},
+      {name:'PARTY',icon:'party',time:'8:00 PM',venue:'8221 SUNSET BLVD, WEST HOLLYWOOD'}
+    ]
+  };
+  var state = Object.assign({}, DEFAULTS);
+  var qs = new URLSearchParams(location.search);
+  Object.keys(DEFAULTS).forEach(function(k){ if(k!=='events' && qs.get(k)!==null) state[k]=qs.get(k); });
+  if(qs.get('names') && !qs.get('firstName')){
+    var parts = qs.get('names').split(/\s+(?:&|and|weds|\+)\s+/i);
+    if(parts.length>=2){ state.firstName=parts[0].trim(); state.secondName=parts.slice(1).join(' ').trim(); }
+  }
+  if(qs.get('eventsJson')){ try{ var pe=JSON.parse(qs.get('eventsJson')); if(Array.isArray(pe)&&pe.length) state.events=pe; }catch(e){} }
+
+  var isStudio = qs.get('studio')==='1' || qs.get('skipEnvelope')==='1';
+  var curSlide = 0, envOpened = isStudio, manual = false, autoTimer = null;
+
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function isVid(u){ var s=String(u||'').toLowerCase(); return s && !s.startsWith('data:image/') && (/\.(mp4|webm|mov|m4v)(\?|#|$)/.test(s) || s.indexOf('/uploads/videos/')>=0 || s.indexOf('/video/upload/')>=0); }
+  function mountBg(id, customUrl, posterUrl){
+    var el = document.getElementById(id); if(!el) return;
+    var u = String(customUrl||'').trim();
+    if(u && isVid(u)){
+      el.innerHTML = '<img src="'+posterUrl+'" alt=""/><video src="'+esc(u)+'" poster="'+posterUrl+'" autoplay muted loop playsinline></video>';
+    } else if(u){
+      el.innerHTML = '<img src="'+esc(u)+'" alt="" class="kb"/>';
+    } else {
+      el.innerHTML = '<img src="'+posterUrl+'" alt="" class="kb"/>';
+    }
+  }
+  function iconSvg(ev){
+    var k=((ev.icon||'')+' '+(ev.name||'')).toLowerCase();
+    if(/ceremony|ring|wedding|nikah/.test(k)) return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M18 14.5 C18 12.2 14.7 11.4 14.7 13.8 C14.7 15.7 18 17.8 18 17.8 C18 17.8 21.3 15.7 21.3 13.8 C21.3 11.4 18 12.2 18 14.5 Z"/><circle cx="18" cy="28" r="10.2"/><circle cx="18" cy="28" r="8" stroke-width="1"/><circle cx="29.5" cy="29" r="10.2"/><circle cx="29.5" cy="29" r="8" stroke-width="1"/></svg>';
+    if(/cocktail|drink|bar/.test(k)) return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><polygon points="12,13 36,13 24,26.5"/><line x1="24" y1="26.5" x2="24" y2="39"/><line x1="17" y1="39" x2="31" y2="39"/><line x1="16" y1="7" x2="26.5" y2="19.5"/><circle cx="21.5" cy="13.5" r="2.1" fill="currentColor"/></svg>';
+    if(/photo|camera/.test(k)) return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="14.5" width="30" height="22" rx="3"/><circle cx="24" cy="25.5" r="7.2"/><path d="M24 24.4 C24 22.8 21.4 22.3 21.4 24.2 C21.4 25.8 24 27.9 24 27.9 C24 27.9 26.6 25.8 26.6 24.2 C26.6 22.3 24 22.8 24 24.4 Z"/></svg>';
+    if(/dinner|lunch|feast|reception/.test(k)) return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="25" r="10.2"/><circle cx="24" cy="25" r="6.8" stroke-width="1"/><path d="M9 14 L9 22 C9 23.6 10.2 24.5 11 24.5 L11 36"/><path d="M38.5 36 L38.5 14 C36.2 15.2 35.8 19.5 35.8 24.5 L38.5 24.5"/></svg>';
+    return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="15.5" y="10" width="17" height="28" rx="2.5"/><circle cx="24" cy="16.5" r="2.8"/><circle cx="24" cy="28.5" r="5.3"/><line x1="11.5" y1="26" x2="8" y2="26"/><line x1="36.5" y1="26" x2="40" y2="26"/></svg>';
+  }
+  function parseDate(dStr, tStr){
+    var M=['JANUARY','FEBRUARY','MARCH','APRIL','MAY','JUNE','JULY','AUGUST','SEPTEMBER','OCTOBER','NOVEMBER','DECEMBER'];
+    var W=['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
+    var u=String(dStr||'').toUpperCase(), m=6, d=22, y=2026, w='SATURDAY';
+    W.forEach(function(x){ if(u.indexOf(x)>=0) w=x; });
+    M.forEach(function(x,i){ if(u.indexOf(x)>=0) m=i; });
+    var ym=u.match(/\b(20\d{2})\b/); if(ym) y=Number(ym[1]);
+    var dm=u.replace(/\b20\d{2}\b/,'').match(/\b([0-3]?\d)\b/); if(dm) d=Number(dm[1]);
+    var t=String(tStr||'AT 3:30 PM').trim().toUpperCase(); if(t && !t.startsWith('AT ')) t='AT '+t;
+    return {month:M[m],weekday:w,day:String(d),mp:String(m+1).padStart(2,'0'),dp:String(d).padStart(2,'0'),year:String(y),time:t};
+  }
+  function render(){
+    var dt = parseDate(state.date, state.time);
+    document.getElementById('elEyebrow').textContent = state.eyebrow || '';
+    document.getElementById('elFirst').textContent = state.firstName || 'RACHELLE';
+    document.getElementById('elJoiner').textContent = state.nameJoiner || 'and';
+    document.getElementById('elSecond').textContent = state.secondName || 'MICHAEL';
+    document.getElementById('elReq').innerHTML = esc(state.requestLine||'').replace(/\n/g,'<br/>');
+    document.getElementById('elMonth').textContent = dt.month;
+    document.getElementById('elWeekday').textContent = dt.weekday;
+    document.getElementById('elDay').textContent = dt.day;
+    document.getElementById('elTime').textContent = dt.time;
+    document.getElementById('elYear').textContent = dt.year;
+    document.getElementById('elProgHead').textContent = String(state.eventsHeading||'PROGRAM').replace(/^the\s+/i,'').toUpperCase();
+    document.getElementById('elDetHead').textContent = String(state.detailsHeading||'DETAILS').replace(/^the\s+/i,'').toUpperCase();
+    document.getElementById('elCloseM').textContent = dt.mp;
+    document.getElementById('elCloseD').textContent = dt.dp;
+    document.getElementById('elCloseY').textContent = dt.year;
+    document.getElementById('elCloseSig').textContent = (state.firstName||'Rachelle') + ' ' + ((state.nameJoiner==='and'||!state.nameJoiner)?'&':state.nameJoiner) + ' ' + (state.secondName||'Michael');
+
+    mountBg('bg0', state.heroVideoUrl, '/editorial-video-assets/sunset-hero.webp');
+    mountBg('bg1', state.programVideoUrl, '/editorial-video-assets/sunset-program.webp');
+    mountBg('bg2', state.programVideoUrl, '/editorial-video-assets/sunset-program.webp');
+    mountBg('bg3', state.closingVideoUrl, '/editorial-video-assets/sunset-closing.webp');
+
+    var pl = document.getElementById('elProgList');
+    pl.innerHTML = (state.events||[]).slice(0,6).map(function(ev,i){
+      var left = i%2===0;
+      var txt = '<div class="tl-txt"><span class="tl-time">'+esc(ev.time)+'</span><div class="tl-hr"><i></i><b>♡</b><i></i></div><span class="tl-name">'+esc(ev.name)+'</span><span class="tl-addr sans">'+esc(ev.venue).replace(/,\s*/,',<br/>')+'</span></div>';
+      var ic = '<div class="tl-ic '+(left?'r':'l')+'">'+iconSvg(ev)+'</div>';
+      return '<div class="tl-row">'+(left?txt:ic)+'<div class="tl-dot"></div>'+(left?ic:txt)+'</div>';
+    }).join('');
+
+    var dl = document.getElementById('elDetList');
+    var secs = [
+      {t:state.detail1Title,b:state.detail1Body},
+      {t:state.detail2Title,b:state.detail2Body},
+      {t:state.detail3Title,b:state.detail3Body}
+    ].filter(function(x){ return x.t||x.b; });
+    dl.innerHTML = secs.map(function(s){
+      return '<div class="det-item"><div class="det-pin"><i style="height:26px"></i><b></b><i style="height:8px"></i></div><h3 class="det-t">'+esc(s.t)+'</h3><p class="det-b">'+esc(s.b)+'</p></div>';
+    }).join('');
+  }
+  function showSlide(n){
+    curSlide = ((n%4)+4)%4;
+    document.querySelectorAll('.slide').forEach(function(s,i){ s.classList.toggle('active', i===curSlide); });
+    var light = curSlide===1||curSlide===2;
+    var prog = document.getElementById('prog');
+    prog.classList.toggle('light', light);
+    prog.querySelectorAll('button i').forEach(function(bar,i){ bar.style.width = i<=curSlide?'100%':'0%'; });
+    document.getElementById('btnPrev').classList.toggle('light', light);
+    document.getElementById('btnNext').classList.toggle('light', light);
+    if(autoTimer) clearTimeout(autoTimer);
+    if(envOpened && !isStudio && !manual){ autoTimer = setTimeout(function(){ showSlide(curSlide+1); }, 5800); }
+  }
+  function openEnv(){
+    var e = document.getElementById('env');
+    if(envOpened || e.classList.contains('opening')) return;
+    e.classList.add('opening');
+    setTimeout(function(){
+      e.classList.add('hidden');
+      envOpened = true;
+      document.getElementById('prog').style.display='flex';
+      document.getElementById('btnPrev').style.display='flex';
+      document.getElementById('btnNext').style.display='flex';
+      showSlide(0);
+    }, 1180);
+  }
+  document.getElementById('env').addEventListener('click', openEnv);
+  document.getElementById('btnPrev').addEventListener('click', function(){ manual=true; showSlide(curSlide-1); });
+  document.getElementById('btnNext').addEventListener('click', function(){ manual=true; showSlide(curSlide+1); });
+  document.querySelectorAll('#prog button').forEach(function(b){ b.addEventListener('click', function(){ manual=true; showSlide(Number(b.dataset.i)); }); });
+  var tx=0;
+  document.getElementById('stage').addEventListener('touchstart', function(e){ if(e.touches[0]) tx=e.touches[0].clientX; },{passive:true});
+  document.getElementById('stage').addEventListener('touchend', function(e){ if(!envOpened||!e.changedTouches[0]) return; var dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>42){ manual=true; showSlide(dx<0?curSlide+1:curSlide-1); } });
+
+  window.addEventListener('message', function(e){
+    var d=e.data; if(!d||typeof d!=='object') return;
+    if(d.type==='INK_IVORY_CUSTOM_UPDATE' && d.payload){
+      Object.assign(state, d.payload);
+      if(d.payload.names && !d.payload.firstName){
+        var pts=String(d.payload.names).split(/\s+(?:&|and|weds|\+)\s+/i);
+        if(pts.length>=2){ state.firstName=pts[0].trim(); state.secondName=pts.slice(1).join(' ').trim(); }
+      }
+      render();
+    } else if(d.type==='INK_IVORY_FOCUS_SECTION'){
+      var sec=String((d.payload&&d.payload.section)||d.section||'').toLowerCase();
+      if(!envOpened){ document.getElementById('env').classList.add('hidden'); envOpened=true; document.getElementById('prog').style.display='flex'; document.getElementById('btnPrev').style.display='flex'; document.getElementById('btnNext').style.display='flex'; }
+      manual=true;
+      if(/hero|name|photo/.test(sec)) showSlide(0);
+      else if(/event|prog/.test(sec)) showSlide(1);
+      else if(/detail|venue|when/.test(sec)) showSlide(2);
+      else if(/clos|music/.test(sec)) showSlide(3);
+    }
+  });
+
+  render();
+  if(isStudio){
+    document.getElementById('env').classList.add('hidden');
+    document.getElementById('prog').style.display='flex';
+    document.getElementById('btnPrev').style.display='flex';
+    document.getElementById('btnNext').style.display='flex';
+    showSlide(0);
+  }
+})();
+</script>
+</body>
+</html>

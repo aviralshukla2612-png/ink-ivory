@@ -8,6 +8,8 @@ export interface AdminActor {
   userId: string;
   role: AdminRole;
   email: string;
+  name?: string;
+  hasCustomPassword?: boolean;
 }
 
 export interface AdminContextType {

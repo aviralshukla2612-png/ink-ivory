@@ -146,6 +146,7 @@ export interface PlatformSettingsRecord {
   allowNewRegistrations: boolean;
   maxAudioUploadBytes: number;
   maxImageUploadBytes: number;
+  maxVideoUploadBytes?: number;
   updatedAt: string;
 }
 
@@ -393,6 +394,7 @@ function getDefaultSettings(): PlatformSettingsRecord {
     allowNewRegistrations: true,
     maxAudioUploadBytes: 26214400,
     maxImageUploadBytes: 10485760,
+    maxVideoUploadBytes: 41943040,
     updatedAt: new Date().toISOString(),
   };
 }
@@ -681,6 +683,27 @@ function getDefaultData(): DBStore {
         },
         designConfig: { themeColor: "#fff6e4", accentColor: "#8c1130" },
       },
+      {
+        id: "tpl-wedding-editorial-09",
+        slug: "black-gold-editorial-video",
+        title: "Rachelle & Michael — Black & Gold Editorial Video Wedding",
+        occasion: "Wedding",
+        rendererId: "wedding-editorial-video",
+        description: "Luxury matte-black handmade cotton envelope with gold interlocking-rings wax seal, 3 replaceable background videos/photos, Program timeline, Details, and editorial Save the Date.",
+        previewImage: "/images/templates/editorial-video-card.webp",
+        liveDemoUrl: "/template-09",
+        badge: "🎬 VIDEO • REPLACEABLE",
+        tier: "ROYAL",
+        status: "ACTIVE",
+        isActive: true,
+        defaultFields: {
+          headline: "Wedding Celebration",
+          names: "Rachelle and Michael",
+          date: "Saturday, 22 July 2026",
+          venue: "8221 Sunset Blvd, West Hollywood",
+        },
+        designConfig: { themeColor: "#181615", accentColor: "#C4A25A" },
+      },
     ],
     prices: [
       { id: "prc_navy", templateId: "tpl-wedding-navy-01", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -691,6 +714,7 @@ function getDefaultData(): DBStore {
       { id: "prc_terrace", templateId: "tpl-wedding-terrace-06", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_mughal_archway", templateId: "tpl-wedding-mughal-07", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_jaipur_story", templateId: "tpl-wedding-jaipur-08", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
+      { id: "prc_editorial_video", templateId: "tpl-wedding-editorial-09", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_birthday", templateId: "tpl-birthday-botanical-04", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_valentine", templateId: "tpl-valentine-interactive-05", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_date_planner", templateId: "tpl-date-planner-07", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
@@ -3004,16 +3028,33 @@ class StoreService {
     ];
   }
 
+  private isStaffRole(role?: string): boolean {
+    const r = String(role || "").toUpperCase();
+    return (
+      r === "SUPER_ADMIN" ||
+      r === "ADMIN" ||
+      r === "FINANCE" ||
+      r === "CONTENT_MANAGER" ||
+      r === "SUPPORT"
+    );
+  }
+
   async listStaff(): Promise<UserRecord[]> {
     this.init();
-    if (!this.data!.users || this.data!.users.length === 0) {
-      this.data!.users = this.getDefaultStaff();
+    if (!this.data!.users) {
+      this.data!.users = [];
+    }
+    const existingStaff = this.data!.users.filter((u) => this.isStaffRole(u.role));
+    if (existingStaff.length === 0) {
+      const defaults = this.getDefaultStaff();
+      this.data!.users.unshift(...defaults);
+      this.save();
     }
     const superAdmin = this.data!.users.find((u) => u.role === "SUPER_ADMIN");
     if (!superAdmin) {
       this.data!.users.unshift({
         id: "usr_super_admin",
-        email: "admin@inkandivory.com",
+        email: "admin@youaremine.online",
         name: "You Are Mine Master Admin",
         role: "SUPER_ADMIN" as any,
         isActive: true,
@@ -3022,7 +3063,74 @@ class StoreService {
       });
       this.save();
     }
-    return [...this.data!.users];
+    return this.data!.users
+      .filter((u) => this.isStaffRole(u.role))
+      .map((u) => ({ ...u }));
+  }
+
+  async getStaffByIdOrEmail(idOrEmail: string): Promise<UserRecord | null> {
+    const staff = await this.listStaff();
+    const target = String(idOrEmail || "").trim().toLowerCase();
+    if (!target) return null;
+    return (
+      staff.find(
+        (u) =>
+          u.id.toLowerCase() === target ||
+          (u.email && u.email.toLowerCase() === target)
+      ) || null
+    );
+  }
+
+  async updateAdminCredentials(params: {
+    currentUserId: string;
+    currentEmail?: string;
+    newEmail?: string;
+    newName?: string;
+    newPasswordHash?: string;
+  }): Promise<UserRecord> {
+    await this.listStaff();
+    const idLower = String(params.currentUserId || "").trim().toLowerCase();
+    const emailLower = String(params.currentEmail || "").trim().toLowerCase();
+
+    let user = this.data!.users.find(
+      (u) =>
+        this.isStaffRole(u.role) &&
+        (u.id.toLowerCase() === idLower ||
+          (emailLower && u.email?.toLowerCase() === emailLower))
+    );
+
+    if (!user) {
+      user = this.data!.users.find((u) => u.role === "SUPER_ADMIN");
+    }
+    if (!user) {
+      throw new Error("Admin account record not found.");
+    }
+
+    if (params.newEmail) {
+      const normalized = params.newEmail.trim().toLowerCase();
+      const collision = this.data!.users.find(
+        (u) =>
+          u.id !== user!.id &&
+          this.isStaffRole(u.role) &&
+          u.email?.toLowerCase() === normalized
+      );
+      if (collision) {
+        throw new Error(`Admin ID "${normalized}" is already in use by another staff account.`);
+      }
+      user.email = normalized;
+    }
+
+    if (params.newName && params.newName.trim()) {
+      user.name = params.newName.trim();
+    }
+
+    if (params.newPasswordHash) {
+      user.passwordHash = params.newPasswordHash;
+    }
+
+    user.updatedAt = new Date().toISOString();
+    this.save();
+    return { ...user };
   }
 
   async createStaff(params: {
@@ -3031,15 +3139,20 @@ class StoreService {
     role: Role;
     passwordHash?: string;
   }): Promise<UserRecord> {
-    this.init();
-    const existing = this.data!.users.find((u) => u.email?.toLowerCase() === params.email.toLowerCase());
-    if (existing) throw new Error(`Staff member with email "${params.email}" already exists.`);
+    await this.listStaff();
+    const normalized = params.email.trim().toLowerCase();
+    const existing = this.data!.users.find(
+      (u) =>
+        this.isStaffRole(u.role) &&
+        u.email?.toLowerCase() === normalized
+    );
+    if (existing) throw new Error(`Staff member with ID/email "${normalized}" already exists.`);
 
     const now = new Date().toISOString();
     const user: UserRecord = {
       id: `usr_${crypto.randomUUID().slice(0, 8)}`,
-      email: params.email.toLowerCase(),
-      name: params.name,
+      email: normalized,
+      name: params.name.trim(),
       role: params.role,
       ...(params.passwordHash ? { passwordHash: params.passwordHash } : {}),
       isActive: true,
@@ -3049,17 +3162,35 @@ class StoreService {
 
     this.data!.users.push(user);
     this.save();
-    return user;
+    return { ...user };
   }
 
   async updateStaff(userId: string, updates: Partial<UserRecord>): Promise<UserRecord> {
-    this.init();
-    const user = this.data!.users.find((u) => u.id === userId || u.email?.toLowerCase() === userId.toLowerCase());
+    await this.listStaff();
+    const user = this.data!.users.find(
+      (u) =>
+        this.isStaffRole(u.role) &&
+        (u.id === userId || u.email?.toLowerCase() === userId.toLowerCase())
+    );
     if (!user) throw new Error(`Staff user "${userId}" not found.`);
+
+    if (updates.email) {
+      const normalized = updates.email.trim().toLowerCase();
+      const collision = this.data!.users.find(
+        (u) =>
+          u.id !== user.id &&
+          this.isStaffRole(u.role) &&
+          u.email?.toLowerCase() === normalized
+      );
+      if (collision) {
+        throw new Error(`Staff ID/email "${normalized}" is already in use.`);
+      }
+      updates = { ...updates, email: normalized };
+    }
 
     Object.assign(user, updates, { updatedAt: new Date().toISOString() });
     this.save();
-    return user;
+    return { ...user };
   }
 
   async deleteStaff(userId: string): Promise<boolean> {

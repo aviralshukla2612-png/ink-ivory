@@ -141,6 +141,7 @@ export function classifyTrafficSource(params: {
   }
   if (
     query.includes('fbclid=') ||
+    query.includes('igshid=') ||
     utm.includes('instagram') ||
     utm.includes('facebook') ||
     utm === 'ig' ||
@@ -149,17 +150,22 @@ export function classifyTrafficSource(params: {
     ua.includes('instagram') ||
     ua.includes('fban') ||
     ua.includes('fbav') ||
+    ua.includes('fb_iab') ||
+    ua.includes('threads') ||
     ref.includes('instagram.com') ||
     ref.includes('l.instagram.com') ||
     ref.includes('facebook.com') ||
     ref.includes('lm.facebook.com') ||
     ref.includes('m.facebook.com') ||
-    ref.includes('fb.com')
+    ref.includes('fb.com') ||
+    ref.includes('threads.net')
   ) {
     return 'Instagram / Meta';
   }
   if (
     utm.includes('whatsapp') ||
+    utm === 'wa' ||
+    ua.includes('whatsapp') ||
     ref.includes('whatsapp.com') ||
     ref.includes('wa.me') ||
     ref.includes('api.whatsapp.com')
@@ -173,7 +179,13 @@ export function classifyTrafficSource(params: {
   ) {
     return 'Google';
   }
-  if (ref && ref !== '-' && !ref.includes('youaremine.online') && !ref.includes('localhost')) {
+  if (
+    ref &&
+    ref !== '-' &&
+    !ref.includes('youaremine.online') &&
+    !ref.includes('localhost') &&
+    !ref.includes('127.0.0.1')
+  ) {
     return 'Referral';
   }
   return 'Direct';
@@ -182,10 +194,20 @@ export function classifyTrafficSource(params: {
 export function classifyDevice(userAgent?: string | null): DeviceCategory {
   const ua = (userAgent || '').toLowerCase();
   if (!ua) return 'desktop';
-  if (/ipad|tablet|playbook|silk|(android(?!.*mobile))/i.test(ua)) {
+  // Match explicit tablets only so Android in-app browsers (Instagram/Facebook/WhatsApp WebViews)
+  // that omit the literal "Mobile" token are accurately classified as mobile phones, not tablets.
+  if (
+    /ipad|tablet|playbook|silk|kindle|sm-t\d|sm-x\d|gt-p\d|gt-n8\d|mediapad|lenovo tab|mi pad|redmi pad|nexus 7|nexus 9|nexus 10|pixel tablet/i.test(
+      ua
+    )
+  ) {
     return 'tablet';
   }
-  if (/mobile|iphone|ipod|android|blackberry|iemobile|opera mini/i.test(ua)) {
+  if (
+    /mobile|iphone|ipod|android|blackberry|iemobile|opera mini|instagram|fban|fbav|fb_iab|whatsapp|snapchat|micromessenger|; wv\)/i.test(
+      ua
+    )
+  ) {
     return 'mobile';
   }
   return 'desktop';

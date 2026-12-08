@@ -313,21 +313,21 @@ export default function AdminMarketingPage() {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E6DCC8]">
         <div>
-          <h1 className="text-2xl font-serif text-amber-100 flex items-center gap-3">
-            <Megaphone className="w-6 h-6 text-amber-400" />
+          <h1 className="text-2xl font-serif font-bold text-[#1F1916] flex items-center gap-3">
+            <Megaphone className="w-6 h-6 text-[#B38F24]" />
             Meta Ads, CAPI Signal Monitor &amp; SEO Hub
           </h1>
-          <p className="text-sm text-stone-400 mt-1">
+          <p className="text-xs text-[#705E55] mt-1">
             Auto-fire deduplicated Browser Pixel + Server CAPI events, verify Meta signal delivery live, and manage SEO &amp; Catalog feeds.
           </p>
         </div>
         <button
           onClick={fetchHub}
-          className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-stone-300 bg-stone-900 border border-stone-800 rounded-lg hover:border-amber-700/50 hover:text-amber-200 transition-all self-start sm:self-auto"
+          className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-[#2C2114] bg-white border border-[#DFCEAF] rounded-xl hover:border-[#8F6E3B] transition-all self-start sm:self-auto shadow-2xs cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 text-[#8F6E3B] ${loading ? 'animate-spin' : ''}`} />
           Refresh Signals
         </button>
       </div>
