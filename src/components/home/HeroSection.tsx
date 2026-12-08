@@ -1,12 +1,121 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Edit3, Play, Sparkles } from 'lucide-react';
 import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 
+interface ShowcaseCard {
+  id: string;
+  label: string;
+  badge: string;
+  href: string;
+  image: string;
+  bg: string;
+}
+
+const MOBILE_SHOWCASE_DECK: ShowcaseCard[] = [
+  {
+    id: 'tpl-09',
+    label: 'Editorial Video',
+    badge: '🎬 Music & Video',
+    href: '/template-09',
+    image: '/images/templates/editorial-video-card-v3.webp',
+    bg: '#181615',
+  },
+  {
+    id: 'tpl-07',
+    label: 'Mughal Arch',
+    badge: '🕌 Mughal Story',
+    href: '/template-07',
+    image: '/images/templates/mughal-archway-card.webp',
+    bg: '#1B120C',
+  },
+  {
+    id: 'tpl-08',
+    label: 'Jaipur Story',
+    badge: '👑 Royal Cinema',
+    href: '/template-08',
+    image: '/images/templates/jaipur-royal-story-card.webp',
+    bg: '#241216',
+  },
+  {
+    id: 'tpl-06',
+    label: 'Lake Palace',
+    badge: '📖 3D Flipbook',
+    href: '/template-06',
+    image: '/images/templates/lakeside-palace-card.webp',
+    bg: '#1F1710',
+  },
+  {
+    id: 'tpl-04',
+    label: 'Udaipur Palace',
+    badge: '🏰 Pop-Up Gate',
+    href: '/template-04',
+    image: '/images/templates/udaipur-palace-wedding-card.webp',
+    bg: '#231618',
+  },
+  {
+    id: 'tpl-02',
+    label: 'Royal Heritage',
+    badge: '🪔 Kudmayi',
+    href: '/template-02',
+    image: '/images/templates/arjun-sia-heritage-card.webp',
+    bg: '#1E170F',
+  },
+  {
+    id: 'tpl-01',
+    label: 'Royal Navy',
+    badge: '✨ Gold Foil',
+    href: '/template-01',
+    image: '/images/templates/royal-navy-wedding-card.webp',
+    bg: '#0A1120',
+  },
+];
+
+function getCircularOffset(index: number, active: number, total: number): number {
+  let diff = index - active;
+  if (diff > total / 2) diff -= total;
+  if (diff < -total / 2) diff += total;
+  return diff;
+}
+
 export const HeroSection: React.FC = () => {
   const { formatPrice } = usePlatformSettings();
+  const [activeCard, setActiveCard] = useState(0);
+  const pauseUntilRef = useRef<number>(0);
+  const touchStartXRef = useRef<number | null>(null);
+
+  const deckLen = MOBILE_SHOWCASE_DECK.length;
+
+  // Silky continuous auto-shuffle on mobile/tablet every 2.8 seconds
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (Date.now() < pauseUntilRef.current) return;
+      setActiveCard((prev) => (prev + 1) % deckLen);
+    }, 2800);
+    return () => clearInterval(id);
+  }, [deckLen]);
+
+  const jumpToCard = (idx: number) => {
+    pauseUntilRef.current = Date.now() + 4500;
+    setActiveCard(((idx % deckLen) + deckLen) % deckLen);
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      touchStartXRef.current = e.touches[0].clientX;
+    }
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null || !e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (Math.abs(dx) > 32) {
+      jumpToCard(dx < 0 ? activeCard + 1 : activeCard - 1);
+    }
+  };
 
   return (
     <section
@@ -72,80 +181,145 @@ export const HeroSection: React.FC = () => {
             Create sophisticated, animated invitation websites with music &amp; instant WhatsApp sharing.
           </p>
 
-          {/* MOBILE & TABLET SHOWCASE (< lg): Fanned 3-Card Live Invitation Preview Fan */}
-          <div className="lg:hidden relative w-full max-w-[340px] sm:max-w-[440px] h-[196px] sm:h-[236px] flex items-center justify-center mb-5 sm:mb-6 select-none">
-            {/* Soft warm champagne spotlight glow behind the fanned invitation suite */}
+          {/* MOBILE & TABLET SHOWCASE (< lg): Smooth Shuffling 3D Fanned Invitation Deck */}
+          <div className="lg:hidden w-full max-w-[348px] sm:max-w-[440px] mb-4 sm:mb-6 select-none">
             <div
-              className="absolute inset-x-6 top-4 bottom-2 rounded-full blur-2xl pointer-events-none"
-              style={{
-                background:
-                  'radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(167,123,53,0.08) 60%, transparent 100%)',
-              }}
-            />
-
-            {/* Left Angled Card — Royal Navy Wedding */}
-            <Link
-              href="/template-01"
-              aria-label="Preview Royal Navy Wedding Invitation"
-              className="group absolute left-3 sm:left-8 top-4 w-[104px] h-[142px] sm:w-[126px] sm:h-[172px] rounded-2xl overflow-hidden border border-[#D7B875]/75 bg-[#0A1120] shadow-[0_12px_26px_rgba(38,26,15,0.24)] -rotate-[9deg] origin-bottom-right transition-transform duration-300 hover:-rotate-[5deg] hover:scale-[1.03]"
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="relative w-full h-[196px] sm:h-[238px] flex items-center justify-center touch-pan-y"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/templates/royal-navy-wedding-card.webp"
-                alt="Royal Navy Wedding Invitation"
-                className="block w-full h-full object-cover object-center"
+              {/* Soft warm champagne spotlight glow behind the fanned invitation suite */}
+              <div
+                className="absolute inset-x-6 top-4 bottom-2 rounded-full blur-2xl pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(212,175,55,0.28) 0%, rgba(167,123,53,0.08) 60%, transparent 100%)',
+                }}
               />
-              <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent" />
-              <span className="absolute bottom-2 inset-x-1.5 text-[8.5px] font-semibold tracking-wider uppercase text-[#F4E6D0] text-center truncate">
-                Royal Navy
-              </span>
-            </Link>
 
-            {/* Right Angled Card — Mughal Archway Wedding */}
-            <Link
-              href="/template-07"
-              aria-label="Preview Mughal Archway Wedding Invitation"
-              className="group absolute right-3 sm:right-8 top-4 w-[104px] h-[142px] sm:w-[126px] sm:h-[172px] rounded-2xl overflow-hidden border border-[#D7B875]/75 bg-[#1B120C] shadow-[0_12px_26px_rgba(38,26,15,0.24)] rotate-[9deg] origin-bottom-left transition-transform duration-300 hover:rotate-[5deg] hover:scale-[1.03]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/templates/mughal-archway-card.webp"
-                alt="Mughal Archway Wedding Invitation"
-                className="block w-full h-full object-cover object-center"
-              />
-              <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/70 to-transparent" />
-              <span className="absolute bottom-2 inset-x-1.5 text-[8.5px] font-semibold tracking-wider uppercase text-[#F4E6D0] text-center truncate">
-                Mughal Arch
-              </span>
-            </Link>
+              {MOBILE_SHOWCASE_DECK.map((card, idx) => {
+                const offset = getCircularOffset(idx, activeCard, deckLen);
+                const isCenter = offset === 0;
+                const isLeft = offset === -1;
+                const isRight = offset === 1;
+                const isVisible = Math.abs(offset) <= 1;
+                const isStaging = Math.abs(offset) === 2;
 
-            {/* Center Elevated Hero Card — Editorial Video Wedding */}
-            <Link
-              href="/template-09"
-              aria-label="Preview Editorial Video Wedding Invitation"
-              className="group relative z-10 w-[134px] h-[182px] sm:w-[162px] sm:h-[220px] rounded-2xl overflow-hidden border-2 border-[#D4AF37] bg-[#181615] shadow-[0_18px_38px_rgba(38,26,15,0.34)] transition-transform duration-300 hover:scale-[1.03]"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/images/templates/editorial-video-card-v3.webp"
-                alt="Editorial Video Wedding Invitation"
-                className="block w-full h-full object-cover object-center"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25" />
+                let transform = 'translate3d(0, 14px, 0) scale(0.62) rotate(0deg)';
+                let opacity = 0;
+                let zIndex = 1;
 
-              {/* Top mini badge */}
-              <span className="absolute top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm border border-[#E5C982]/50 text-[8px] font-bold tracking-wider uppercase text-[#F8E7BE]">
-                🎬 Music &amp; Video
-              </span>
+                if (isCenter) {
+                  transform = 'translate3d(0, 0, 0) scale(1) rotate(0deg)';
+                  opacity = 1;
+                  zIndex = 30;
+                } else if (isLeft) {
+                  transform = 'translate3d(-78%, 10px, 0) scale(0.80) rotate(-9deg)';
+                  opacity = 0.96;
+                  zIndex = 20;
+                } else if (isRight) {
+                  transform = 'translate3d(78%, 10px, 0) scale(0.80) rotate(9deg)';
+                  opacity = 0.96;
+                  zIndex = 20;
+                } else if (offset === -2) {
+                  transform = 'translate3d(-112%, 18px, 0) scale(0.64) rotate(-15deg)';
+                  opacity = 0;
+                  zIndex = 10;
+                } else if (offset === 2) {
+                  transform = 'translate3d(112%, 18px, 0) scale(0.64) rotate(15deg)';
+                  opacity = 0;
+                  zIndex = 10;
+                }
 
-              {/* Bottom live preview pill */}
-              <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full bg-[#FFFDF8] text-[#1F1916] text-[9.5px] font-bold shadow-md">
-                <span className="w-3.5 h-3.5 rounded-full bg-[#E5A842] flex items-center justify-center">
-                  <Play className="w-2 h-2 fill-[#1F1916] text-[#1F1916] ml-0.5" />
-                </span>
-                <span>Live Demo</span>
-              </span>
-            </Link>
+                const cardStyle: React.CSSProperties = {
+                  transform,
+                  opacity,
+                  zIndex,
+                  backgroundColor: card.bg,
+                  pointerEvents: isVisible ? 'auto' : 'none',
+                  transition:
+                    'transform 720ms cubic-bezier(0.22, 1, 0.36, 1), opacity 540ms ease, box-shadow 540ms ease',
+                  willChange: isVisible || isStaging ? 'transform, opacity' : 'auto',
+                };
+
+                const cardInner = (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={card.image}
+                      alt={`${card.label} Wedding Invitation`}
+                      loading={idx <= 2 || idx === deckLen - 1 ? 'eager' : 'lazy'}
+                      className="block w-full h-full object-cover object-center"
+                    />
+                    <div
+                      className={`absolute inset-0 transition-opacity duration-500 ${
+                        isCenter
+                          ? 'bg-gradient-to-t from-black/75 via-transparent to-black/25'
+                          : 'bg-gradient-to-t from-black/70 via-transparent to-transparent'
+                      }`}
+                    />
+
+                    {/* Center-only top badge & Live Demo pill */}
+                    <span
+                      className={`absolute top-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-sm border border-[#E5C982]/50 text-[8px] font-bold tracking-wider uppercase text-[#F8E7BE] transition-opacity duration-300 ${
+                        isCenter ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    >
+                      {card.badge}
+                    </span>
+
+                    <span
+                      className={`absolute bottom-2.5 left-1/2 -translate-x-1/2 inline-flex items-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-full bg-[#FFFDF8] text-[#1F1916] text-[9.5px] font-bold shadow-md transition-all duration-300 ${
+                        isCenter ? 'opacity-100 scale-100' : 'opacity-0 scale-90'
+                      }`}
+                    >
+                      <span className="w-3.5 h-3.5 rounded-full bg-[#E5A842] flex items-center justify-center">
+                        <Play className="w-2 h-2 fill-[#1F1916] text-[#1F1916] ml-0.5" />
+                      </span>
+                      <span>Live Demo</span>
+                    </span>
+
+                    {/* Side-wing subtle title label */}
+                    <span
+                      className={`absolute bottom-2 inset-x-1.5 text-[9px] font-semibold tracking-wider uppercase text-[#F4E6D0] text-center truncate transition-opacity duration-300 ${
+                        isCenter ? 'opacity-0' : 'opacity-100'
+                      }`}
+                    >
+                      {card.label}
+                    </span>
+                  </>
+                );
+
+                const frameClass = `absolute top-1.5 w-[134px] h-[182px] sm:w-[162px] sm:h-[220px] rounded-2xl overflow-hidden ${
+                  isCenter
+                    ? 'border-2 border-[#D4AF37] shadow-[0_18px_38px_rgba(38,26,15,0.34)]'
+                    : 'border border-[#D7B875]/75 shadow-[0_12px_26px_rgba(38,26,15,0.22)] cursor-pointer'
+                }`;
+
+                return (
+                  <Link
+                    key={card.id}
+                    href={card.href}
+                    onClick={(e) => {
+                      if (!isCenter) {
+                        e.preventDefault();
+                        jumpToCard(idx);
+                      }
+                    }}
+                    aria-label={
+                      isCenter
+                        ? `Preview ${card.label} Invitation`
+                        : `Focus ${card.label} Invitation`
+                    }
+                    tabIndex={isVisible ? 0 : -1}
+                    className={frameClass}
+                    style={cardStyle}
+                  >
+                    {cardInner}
+                  </Link>
+                );
+              })}
+            </div>
           </div>
 
           {/* CTA Buttons: Clean full-width pair on Mobile; inline on Desktop */}
