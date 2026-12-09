@@ -198,7 +198,8 @@ export default function CustomizePage() {
         (templateId === 'template-06' && t.liveDemoUrl === '/template-06') ||
         (templateId === 'template-07' && t.liveDemoUrl === '/template-07') ||
         (templateId === 'template-08' && t.liveDemoUrl === '/template-08') ||
-        (templateId === 'template-09' && t.liveDemoUrl === '/template-09')
+        (templateId === 'template-09' && t.liveDemoUrl === '/template-09') ||
+        (templateId === 'template-10' && t.liveDemoUrl === '/template-10')
     ) || templatesData[0];
 
   // Dynamic admin-managed template metadata and price
@@ -218,6 +219,16 @@ export default function CustomizePage() {
   // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
+    if (
+      route === '/template-10' ||
+      templateId === 'template-10' ||
+      templateId === 'tpl-wedding-storybook-10' ||
+      templateId === 'lotus-temple-animated-wedding' ||
+      baseTemplate.id === 'tpl-wedding-storybook-10' ||
+      baseTemplate.liveDemoUrl === '/template-10'
+    ) {
+      return 'template-10';
+    }
     if (
       route === '/template-09' ||
       templateId === 'template-09' ||
@@ -844,6 +855,8 @@ export default function CustomizePage() {
     if (templateKey === 'template-06') return '/images/templates/lakeside-palace-card.webp';
     if (templateKey === 'template-07') return '/images/templates/mughal-archway-card.webp';
     if (templateKey === 'template-08') return '/images/templates/jaipur-royal-story-card.webp';
+    if (templateKey === 'template-09') return '/images/templates/editorial-video-card-v3.webp';
+    if (templateKey === 'template-10') return '/storybook-lotus-assets/02-couple.jpg';
     if (templateKey === 'template-03') return '/template-03/couple.jpg';
     if (templateKey === 'date-planner') return '/images/date-planner/sunset-date.jpg';
     return '/images/birthday/profile.jpg';
@@ -1776,6 +1789,52 @@ export default function CustomizePage() {
       return `/date-planner?${params.toString()}`;
     }
 
+    if (templateKey === 'template-10') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      if (sourceFields.cardLanguage) params.set('cardLanguage', sourceFields.cardLanguage);
+      params.set('names', sourceFields.names || 'Rahul & Soniya');
+      if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.groomParents !== undefined) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.brideParents !== undefined) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.date) params.set('date', sourceFields.date);
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      if (sourceFields.venue) params.set('venue', sourceFields.venue);
+      if (sourceFields.city) params.set('city', sourceFields.city);
+      if (sourceFields.closingHeading !== undefined) params.set('closingHeading', sourceFields.closingHeading);
+      if (sourceFields.closingNote !== undefined) params.set('closingNote', sourceFields.closingNote);
+      if (safeUrl(sourceFields.sceneImg1)) params.set('sceneImg1', safeUrl(sourceFields.sceneImg1));
+      if (safeUrl(sourceFields.sceneImg2)) params.set('sceneImg2', safeUrl(sourceFields.sceneImg2));
+      if (safeUrl(sourceFields.sceneImg9)) params.set('sceneImg9', safeUrl(sourceFields.sceneImg9));
+      if (Array.isArray(sourceFields.events)) {
+        try {
+          params.set(
+            'eventsJson',
+            JSON.stringify(
+              sourceFields.events.map((ev: any) => ({
+                name: ev?.name || '',
+                icon: ev?.icon || '',
+                date: ev?.date || '',
+                time: ev?.time || '',
+                venue: ev?.venue || '',
+                ...(safeUrl(ev?.photo) ? { photo: safeUrl(ev?.photo) } : {}),
+              }))
+            )
+          );
+        } catch {}
+        sourceFields.events.forEach((ev: any, idx: number) => {
+          const evP = safeUrl(sourceFields[`evPhoto${idx + 1}`] || ev?.photo);
+          if (evP) params.set(`evPhoto${idx + 1}`, evP);
+        });
+      }
+      params.set('audioSource', sourceFields.audioSource || '/audio/din-shagna-da.mp3');
+      if (sourceFields.songTitle) params.set('songTitle', sourceFields.songTitle);
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-10?${params.toString()}`;
+    }
+
     if (templateKey === 'template-09') {
       if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
       if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
@@ -2072,7 +2131,7 @@ export default function CustomizePage() {
     if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/template-07', '/template-08', '/valentine', '/birthday', '/date-planner'];
+    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/template-07', '/template-08', '/template-09', '/template-10', '/valentine', '/birthday', '/date-planner'];
     const defaultTargetPath =
       liveDemoRoute && !BUILTIN_ROUTES.includes(liveDemoRoute)
         ? liveDemoRoute

@@ -43,6 +43,7 @@ export interface TemplatePhotoConfig {
   hasHeroPhoto: boolean;
   hasCouplePortraits?: boolean;
   hasVideoSlots?: boolean;
+  hasSceneImages?: boolean;
   heroLabel: string;
   heroHint: string;
   supportsFraming: boolean;
@@ -174,6 +175,22 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         memoryCount: 0,
         galleryCount: 0,
         totalSlots: 3,
+      };
+    case 'template-10':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: false,
+        hasSceneImages: true,
+        heroLabel: 'All 9 Story Scene Images',
+        heroHint: 'Replace Ganesh opening, Couple lotus, every Ceremony scene, and Closing scene live.',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 0,
+        totalSlots: 9,
       };
     case 'birthday':
       return {
@@ -1181,7 +1198,7 @@ export function StudioDetailsSteps({
             </div>
           )}
 
-          {templateKey !== 'template-07' && templateKey !== 'template-09' && (
+          {templateKey !== 'template-07' && templateKey !== 'template-09' && templateKey !== 'template-10' && (
                   <div
                     onFocusCapture={
                       templateKey === 'template-06'
@@ -1310,7 +1327,13 @@ export function StudioDetailsSteps({
       {hasPhotoStep && (
         <AccordionStep
           stepNumber={stepNum.photos}
-          title={photoConfig.hasVideoSlots ? 'Your videos & clips' : 'Your photos'}
+          title={
+            photoConfig.hasVideoSlots
+              ? 'Your videos & clips'
+              : photoConfig.hasSceneImages
+                ? 'Scene images (All 9)'
+                : 'Your photos'
+          }
           subtitle={
             photoConfig.eventPhotoMode === 'template-02'
               ? 'Optional ceremony arch frames'
@@ -1319,7 +1342,9 @@ export function StudioDetailsSteps({
           badge={
             photoConfig.hasVideoSlots
               ? `${photoConfig.totalSlots} Videos`
-              : `${photoConfig.totalSlots} ${photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'}`
+              : photoConfig.hasSceneImages
+                ? `${evList.length + 3} Scenes`
+                : `${photoConfig.totalSlots} ${photoConfig.totalSlots === 1 ? 'Photo' : 'Photos'}`
           }
           isOpen={openStep === 'photos'}
           onToggle={() =>
@@ -1327,11 +1352,13 @@ export function StudioDetailsSteps({
               'photos',
               photoConfig.hasVideoSlots
                 ? 'hero'
-                : photoConfig.hasHeroPhoto || photoConfig.hasCouplePortraits
-                  ? 'photo'
-                  : templateKey === 'valentine'
-                    ? 'story'
-                    : 'event'
+                : photoConfig.hasSceneImages
+                  ? 'sceneImg1'
+                  : photoConfig.hasHeroPhoto || photoConfig.hasCouplePortraits
+                    ? 'photo'
+                    : templateKey === 'valentine'
+                      ? 'story'
+                      : 'event'
             )
           }
         >
@@ -1348,6 +1375,290 @@ export function StudioDetailsSteps({
                 <span>{photoUploadError}</span>
               </div>
             )}
+
+            {/* Replaceable All 9+ Scene Background Images (template-10) */}
+            {photoConfig.hasSceneImages && templateKey === 'template-10' && (() => {
+              const eventFallbacks = [
+                '/storybook-lotus-assets/03-haldi.jpg',
+                '/storybook-lotus-assets/04-mehndi.jpg',
+                '/storybook-lotus-assets/05-sangeet.jpg',
+                '/storybook-lotus-assets/06-baraat.jpg',
+                '/storybook-lotus-assets/07-wedding.jpg',
+                '/storybook-lotus-assets/08-reception.jpg',
+              ];
+              const staticSlots = [
+                {
+                  kind: 'static' as const,
+                  key: 'sceneImg1' as const,
+                  num: 1,
+                  title: 'Opening Temple Doors (Ganesh)',
+                  hint: 'Revealed when the 3D wooden temple doors open',
+                  defaultSrc: '/storybook-lotus-assets/01-ganesh.jpg',
+                  focus: 'sceneImg1',
+                },
+                {
+                  kind: 'static' as const,
+                  key: 'sceneImg2' as const,
+                  num: 2,
+                  title: 'Couple on Glowing Lotus',
+                  hint: 'Background behind Bride & Groom names and parents',
+                  defaultSrc: '/storybook-lotus-assets/02-couple.jpg',
+                  focus: 'sceneImg2',
+                },
+              ];
+              const closingSlot = {
+                kind: 'static' as const,
+                key: 'sceneImg9' as const,
+                num: evList.length + 3,
+                title: 'Final Closing Scene (Blessings)',
+                hint: 'Grand finale behind couple names & blessing',
+                defaultSrc: '/storybook-lotus-assets/09-final.jpg',
+                focus: 'sceneImg9',
+              };
+
+              const renderStaticSceneCard = (slot: typeof staticSlots[number] | typeof closingSlot) => {
+                const rawVal = String((fields as any)[slot.key] || '').trim();
+                const isCustom = Boolean(rawVal && rawVal !== slot.defaultSrc);
+                const effectiveSrc = rawVal || slot.defaultSrc;
+                const isUploading = Boolean(genericUploadProgress[slot.key]);
+
+                return (
+                  <div
+                    key={slot.key}
+                    id={`studio-slot-${slot.key}`}
+                    onClick={() => focusPreviewSection(slot.focus)}
+                    className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 cursor-pointer ${hlClass(`studio-slot-${slot.key}`)}`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="text-xs font-bold text-[#49341F] flex items-center gap-1.5">
+                          <Camera className="w-3.5 h-3.5 text-[#A77B35] shrink-0" />
+                          <span className="truncate">Scene {slot.num}: {slot.title}</span>
+                        </span>
+                        <p className="text-[10.5px] text-[#7A634E] mt-0.5">{slot.hint}</p>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            focusPreviewSection(slot.focus);
+                          }}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>View</span>
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleFieldChange(slot.key, slot.defaultSrc);
+                            }}
+                            className="text-[10.5px] font-semibold text-red-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                          >
+                            <RotateCcw className="w-3 h-3" />
+                            <span>Default</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#120b08] shrink-0">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={effectiveSrc}
+                          alt={slot.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <label
+                          onClick={(e) => e.stopPropagation()}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#8F6E3B] hover:bg-[#7A5722] text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-xs"
+                        >
+                          {isUploading ? (
+                            <>
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              <span>Uploading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Upload className="w-3.5 h-3.5" />
+                              <span>{isCustom ? 'Replace Scene Photo' : 'Upload Scene Photo'}</span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleGenericImageUpload(slot.key, f);
+                              e.target.value = '';
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+
+                        <input
+                          type="url"
+                          value={isCustom && !rawVal.startsWith('data:') && !rawVal.startsWith('blob:') ? rawVal : ''}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) => {
+                            handleFieldChange(slot.key, e.target.value || slot.defaultSrc);
+                            focusPreviewSection(slot.focus);
+                          }}
+                          placeholder="Or paste image URL (9:16 portrait recommended)..."
+                          className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              };
+
+              return (
+                <div className="space-y-3">
+                  <div className="p-2.5 rounded-xl bg-[#F5EEDB]/60 border border-[#DFCDB0] text-[11px] text-[#5C4523] leading-relaxed">
+                    Every single scene background in this animated story is <strong>100% replaceable</strong>. Upload your own vertical 9:16 couple or venue photos, or keep any default royal artwork.
+                  </div>
+
+                  {staticSlots.map((slot) => renderStaticSceneCard(slot))}
+
+                  {evList.map((ev: any, idx: number) => {
+                    const defaultSrc = eventFallbacks[idx % eventFallbacks.length];
+                    const rawVal = String(ev?.photo || (fields as any)[`evPhoto${idx + 1}`] || '').trim();
+                    const isCustom = Boolean(rawVal && rawVal !== defaultSrc);
+                    const effectiveSrc = rawVal || defaultSrc;
+                    const busy = Boolean(genericUploadProgress[`event_${idx}`]);
+
+                    return (
+                      <div
+                        key={`scene-ev-${idx}`}
+                        id={`studio-slot-event-${idx}`}
+                        onClick={() =>
+                          focusPreviewSection('event', {
+                            eventIndex: idx,
+                            eventName: ev.name || '',
+                          })
+                        }
+                        className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5 cursor-pointer ${hlClass(`studio-slot-event-${idx}`)}`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="text-xs font-bold text-[#49341F] flex items-center gap-1.5">
+                              <Camera className="w-3.5 h-3.5 text-[#A77B35] shrink-0" />
+                              <span className="truncate">
+                                Scene {idx + 3}: {ev.name || `Ceremony ${idx + 1}`}
+                              </span>
+                            </span>
+                            <p className="text-[10.5px] text-[#7A634E] mt-0.5 truncate">
+                              {[ev.date, ev.time, ev.venue].filter(Boolean).join(' · ') || 'Ceremony scene backdrop'}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                focusPreviewSection('event', {
+                                  eventIndex: idx,
+                                  eventName: ev.name || '',
+                                });
+                              }}
+                              className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F5EEDB] hover:bg-[#EDE1C2] text-[#8F6E3B] border border-[#DFCDB0] cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>View</span>
+                            </button>
+                            {isCustom && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEventChange(idx, 'photo', defaultSrc);
+                                  handleFieldChange(`evPhoto${idx + 1}` as any, defaultSrc);
+                                }}
+                                className="text-[10.5px] font-semibold text-red-700 hover:underline flex items-center gap-0.5 cursor-pointer"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Default</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <div className="w-14 h-24 rounded-lg overflow-hidden border border-[#DFCEAF] bg-[#120b08] shrink-0">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={effectiveSrc}
+                              alt={ev.name || `Ceremony ${idx + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+
+                          <div className="flex-1 min-w-0 space-y-2">
+                            <label
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#8F6E3B] hover:bg-[#7A5722] text-white text-[11px] font-semibold cursor-pointer transition-colors shadow-xs"
+                            >
+                              {busy ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  <span>Uploading...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>{isCustom ? 'Replace Ceremony Photo' : 'Upload Ceremony Photo'}</span>
+                                </>
+                              )}
+                              <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                disabled={busy}
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (f) {
+                                    handleGenericImageUpload(`evPhoto${idx + 1}`, f, idx, 'event');
+                                  }
+                                  e.target.value = '';
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+
+                            <input
+                              type="url"
+                              value={isCustom && !rawVal.startsWith('data:') && !rawVal.startsWith('blob:') ? rawVal : ''}
+                              onClick={(e) => e.stopPropagation()}
+                              onChange={(e) => {
+                                const val = e.target.value || defaultSrc;
+                                handleEventChange(idx, 'photo', val);
+                                handleFieldChange(`evPhoto${idx + 1}` as any, val);
+                                focusPreviewSection('event', {
+                                  eventIndex: idx,
+                                  eventName: ev.name || '',
+                                });
+                              }}
+                              placeholder="Or paste image URL..."
+                              className="w-full px-2.5 py-1.5 text-[11px] rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {renderStaticSceneCard(closingSlot)}
+                </div>
+              );
+            })()}
 
             {/* Replaceable Background Videos / Photos (template-09) */}
             {photoConfig.hasVideoSlots && (
@@ -2543,7 +2854,78 @@ export function StudioDetailsSteps({
             </div>
           )}
 
-          {templateKey !== 'template-07' && templateKey !== 'template-09' && (
+          {templateKey === 'template-10' && (
+            <div className="space-y-3">
+              <div onFocusCapture={() => focusPreviewSection('ganesh')}>
+                <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                  Scene 1 — Sacred Invocation / Sanskrit Blessing
+                </label>
+                <input
+                  type="text"
+                  value={fields.eyebrow ?? '॥ श्री गणेशाय नमः ॥'}
+                  onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                  placeholder="॥ श्री गणेशाय नमः ॥"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                />
+                <div className="flex flex-wrap gap-1.5 mt-1.5">
+                  {[
+                    { label: '॥ श्री गणेशाय नमः ॥', val: '॥ श्री गणेशाय नमः ॥' },
+                    { label: 'ॐ श्री गणेशाय नमः', val: 'ॐ श्री गणेशाय नमः' },
+                    { label: 'शुभ विवाह', val: 'शुभ विवाह' },
+                    { label: 'With Divine Blessings', val: 'With Divine Blessings' },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        focusPreviewSection('ganesh');
+                        handleFieldChange('eyebrow', chip.val);
+                      }}
+                      className={`px-2.5 py-0.5 rounded-full text-[10.5px] border cursor-pointer transition-colors ${
+                        (fields.eyebrow ?? '') === chip.val
+                          ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
+                          : 'bg-white border-[#E4D8BA] text-[#5C4523] hover:border-[#A77B35]/60'
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+                onFocusCapture={() => focusPreviewSection('closing')}
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Final Scene Heading (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.closingHeading ?? ''}
+                    onChange={(e) => handleFieldChange('closingHeading', e.target.value)}
+                    placeholder={`${firstVal || 'Rahul'} & ${secondVal || 'Soniya'}`}
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Final Scene Blessing Line
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.closingNote ?? 'With love & blessings'}
+                    onChange={(e) => handleFieldChange('closingNote', e.target.value)}
+                    placeholder="With love & blessings"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {templateKey !== 'template-07' && templateKey !== 'template-09' && templateKey !== 'template-10' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
                 {templateKey === 'valentine'
@@ -2640,10 +3022,10 @@ export function StudioDetailsSteps({
       {/* ========================================================== */}
       <AccordionStep
         stepNumber={stepNum.music}
-        title={templateKey === 'template-07' || templateKey === 'template-09' ? 'Music' : 'Music & replies'}
+        title={templateKey === 'template-07' || templateKey === 'template-09' || templateKey === 'template-10' ? 'Music' : 'Music & replies'}
         subtitle={
           fields.songTitle ||
-          (templateKey === 'template-07' || templateKey === 'template-09'
+          (templateKey === 'template-07' || templateKey === 'template-09' || templateKey === 'template-10'
             ? 'Soundtrack selection'
             : 'Soundtrack & RSVP confirmation')
         }
@@ -2651,7 +3033,7 @@ export function StudioDetailsSteps({
         onToggle={() => toggle('music')}
       >
         <div id="studio-slot-music" className={`space-y-4 ${hlClass('studio-slot-music')}`}>
-          {isWedding && templateKey !== 'template-07' && templateKey !== 'template-09' && (
+          {isWedding && templateKey !== 'template-07' && templateKey !== 'template-09' && templateKey !== 'template-10' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
                 RSVP Contact / WhatsApp Number

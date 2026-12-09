@@ -160,6 +160,14 @@ export default async function PublicInvitationPage({ params }: Props) {
   } else if (templateId === "tpl-birthday-botanical-04" || template?.liveDemoUrl === "/birthday") {
     targetUrl = `/birthday?${searchParams.toString()}`;
   } else if (
+    templateId === "tpl-wedding-storybook-10" ||
+    template?.slug === "lotus-temple-animated-wedding" ||
+    template?.rendererId === "wedding-storybook-lotus" ||
+    template?.liveDemoUrl === "/template-10" ||
+    template?.liveDemoUrl === "/template-10.html"
+  ) {
+    targetUrl = `/template-10?${searchParams.toString()}`;
+  } else if (
     templateId === "tpl-wedding-editorial-09" ||
     template?.slug === "black-gold-editorial-video" ||
     template?.rendererId === "wedding-editorial-video" ||

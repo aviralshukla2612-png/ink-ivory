@@ -16,6 +16,14 @@ interface ShowcaseCard {
 
 const MOBILE_SHOWCASE_DECK: ShowcaseCard[] = [
   {
+    id: 'tpl-10',
+    label: 'Lotus Story',
+    badge: '🪷 9-Scene Story',
+    href: '/template-10',
+    image: '/images/templates/lotus-temple-story-card.webp',
+    bg: '#120B08',
+  },
+  {
     id: 'tpl-09',
     label: 'Editorial Video',
     badge: '🎬 Music & Video',

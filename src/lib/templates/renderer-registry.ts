@@ -129,6 +129,18 @@ export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
     previewThumbnail: "/images/templates/editorial-video-card-v3.webp",
     isAvailable: true,
   },
+  "wedding-storybook-lotus": {
+    id: "wedding-storybook-lotus",
+    name: "Royal Lotus Animated Wedding Story",
+    category: "Wedding",
+    tier: "ROYAL",
+    description: "9-scene animated Indian wedding story movie with opening temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi/Mehndi/Sangeet/Baraat/Wedding/Reception plates, replaceable scene images, and Din Shagna Da soundtrack.",
+    targetRoute: "/template-10",
+    supportedSections: ["gate", "ganesh", "couple", "events", "closing", "music"],
+    defaultPriceINR: 299,
+    previewThumbnail: "/images/templates/lotus-temple-story-card.webp",
+    isAvailable: true,
+  },
   "birthday-interactive": {
     id: "birthday-interactive",
     name: "Interactive Birthday Surprise",

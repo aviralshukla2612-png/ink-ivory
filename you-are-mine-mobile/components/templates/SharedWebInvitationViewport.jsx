@@ -30,6 +30,14 @@ function injectSharedOfflineFonts(html) {
 }
 
 function getTemplateMeta(rawId) {
+  if (rawId.includes('template-10') || rawId.includes('storybook-10') || rawId.includes('lotus-temple-animated')) {
+    return {
+      key: '10',
+      defaultTitle: 'Royal Lotus Animated Story',
+      defaultNames: 'Rahul & Soniya',
+      defaultPaletteBg: '#120b08',
+    };
+  }
   if (rawId.includes('template-09') || rawId.includes('editorial-09') || rawId.includes('black-gold-editorial')) {
     return {
       key: '09',

@@ -309,6 +309,44 @@ export const TemplateThemes = {
       pillRadius: 999,
     },
   },
+
+  // Template 10: Rahul & Soniya — Royal Lotus Animated Wedding Story
+  'tpl-wedding-storybook-10': {
+    id: 'tpl-wedding-storybook-10',
+    name: 'Royal Lotus Animated Story',
+    colors: {
+      desk: '#120B08',
+      bg: '#120B08',
+      paper: '#FFFAF0',
+      ink: '#2A2118',
+      plum: '#C1121F',
+      sage: '#1F6B44',
+      peach: '#F1DBA4',
+      pink: '#F48FB1',
+      mint: '#F8EBBF',
+      line: '#C9A24A',
+      gold: '#C9A24A',
+      goldBorder: '#C9A24A',
+      doorGreen: '#4F2C19',
+      doorDark: '#2B160B',
+      cardBg: '#FFFAF0',
+      cardShadow: 'rgba(18, 11, 8, 0.45)',
+    },
+    fonts: {
+      script: 'GreatVibes-Regular',
+      heading: 'CormorantGaramond-Bold',
+      subheading: 'CormorantGaramond-Regular',
+      serifHeading: 'CormorantGaramond-Bold',
+      serifBody: 'CormorantGaramond-Regular',
+      serifItalic: 'CormorantGaramond-Regular',
+      caps: 'CormorantGaramond-Bold',
+    },
+    borders: {
+      archOuterRadius: 200,
+      cardRadius: 24,
+      pillRadius: 999,
+    },
+  },
 };
 
 /**
@@ -317,6 +355,9 @@ export const TemplateThemes = {
 export function getTemplateTheme(templateId) {
   const id = String(templateId || '').toLowerCase();
 
+  if (id.includes('template-10') || id.includes('storybook-10') || id.includes('lotus-temple-animated')) {
+    return TemplateThemes['tpl-wedding-storybook-10'];
+  }
   if (id.includes('template-09') || id.includes('editorial-09') || id.includes('black-gold-editorial')) {
     return TemplateThemes['tpl-wedding-editorial-09'];
   }

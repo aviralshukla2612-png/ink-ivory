@@ -88,6 +88,9 @@ export interface EditableFields {
   heroVideoUrl?: string;
   programVideoUrl?: string;
   closingVideoUrl?: string;
+  sceneImg1?: string;
+  sceneImg2?: string;
+  sceneImg9?: string;
   detailsHeading?: string;
   detail1Title?: string;
   detail1Body?: string;
