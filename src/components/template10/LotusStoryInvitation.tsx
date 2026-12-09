@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Music, Volume2, VolumeX } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Volume2, VolumeX } from 'lucide-react';
 
 export interface LotusEventItem {
   name: string;
@@ -243,6 +243,7 @@ export default function LotusStoryInvitation({
   }, [custom.sceneImg1, custom.sceneImg2, custom.sceneImg9, custom.events]);
 
   const totalSlides = slides.length;
+  const [doorsOpened, setDoorsOpened] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
   const [slideRunId, setSlideRunId] = useState(1);
@@ -261,11 +262,13 @@ export default function LotusStoryInvitation({
   const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const didLongHoldRef = useRef(false);
 
+  const doorsOpenedRef = useRef(doorsOpened);
+  doorsOpenedRef.current = doorsOpened;
   const activeIdxRef = useRef(activeIdx);
   activeIdxRef.current = activeIdx;
   const slidesRef = useRef(slides);
   slidesRef.current = slides;
-  const isPausedNow = isHolding || isStudioPinned;
+  const isPausedNow = !doorsOpened || isHolding || isStudioPinned;
   const isPausedRef = useRef(isPausedNow);
   isPausedRef.current = isPausedNow;
 
@@ -341,34 +344,53 @@ export default function LotusStoryInvitation({
     [clearTimers, onSceneChange, scheduleNext]
   );
 
-  // Boot WhatsApp-status auto-slide timer on mount
+  const handleOpenDoors = useCallback(() => {
+    if (doorsOpenedRef.current) return;
+    onUnlockAudio();
+    setDoorsOpened(true);
+    setSlideRunId((r) => r + 1);
+    const durMs = (slidesRef.current[0]?.durationSec || 8) * 1000;
+    scheduleNext(durMs);
+  }, [onUnlockAudio, scheduleNext]);
+
+  // Cleanup timers on unmount (auto-slide starts only AFTER user clicks "Tap to Open")
   useEffect(() => {
-    scheduleNext((slidesRef.current[0]?.durationSec || 8) * 1000);
     return () => {
       clearTimers();
       if (prevClearTimerRef.current) clearTimeout(prevClearTimerRef.current);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [clearTimers]);
 
-  // Studio focus jump (pins slide cleanly while editing text/image)
+  // Studio focus jump (opens doors automatically and pins slide cleanly while editing text/image)
   useEffect(() => {
     if (!focusCommand) return;
+    if (!doorsOpenedRef.current) setDoorsOpened(true);
     goToSlide(focusCommand.sceneIndex, Boolean(focusCommand.pauseForEdit));
   }, [focusCommand, goToSlide]);
 
   // LiveDemoModal top Prev/Next arrows
   useEffect(() => {
     if (!navCommand) return;
+    if (!doorsOpenedRef.current) {
+      handleOpenDoors();
+      return;
+    }
     goToSlide(activeIdxRef.current + (navCommand.dir === 'next' ? 1 : -1), false);
-  }, [navCommand, goToSlide]);
+  }, [navCommand, goToSlide, handleOpenDoors]);
 
   // Keyboard Left / Right slide navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (!doorsOpenedRef.current) {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          handleOpenDoors();
+        }
+        return;
+      }
       if (e.key === 'ArrowRight') {
         e.preventDefault();
         goToSlide(activeIdxRef.current + 1, false);
@@ -379,14 +401,16 @@ export default function LotusStoryInvitation({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToSlide]);
+  }, [goToSlide, handleOpenDoors]);
 
   // WhatsApp Status Gesture Engine:
+  // - Before doors open: wait cleanly for "Tap to Open" button click
   // - Press & Hold (>200ms): pauses status progress bar & animations until released
   // - Quick Tap Left 32%: Previous slide
   // - Quick Tap Right 68%: Next slide
   // - Swipe Left / Right: Next / Previous slide
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!doorsOpenedRef.current) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     pointerStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
     didLongHoldRef.current = false;
@@ -410,13 +434,14 @@ export default function LotusStoryInvitation({
     }
     if (didLongHoldRef.current) {
       setIsHolding(false);
-      if (!isStudioPinned) {
+      if (!isStudioPinned && doorsOpenedRef.current) {
         scheduleNext(remainingMsRef.current > 350 ? remainingMsRef.current : 3000);
       }
     }
   }, [isStudioPinned, scheduleNext]);
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!doorsOpenedRef.current) return;
     const start = pointerStartRef.current;
     pointerStartRef.current = null;
     const wasHold = didLongHoldRef.current;
@@ -500,11 +525,30 @@ export default function LotusStoryInvitation({
             <div className="lt-sun" />
             {!(isStudio && isStudioPinned) && (
               <>
-                <div className="lt-door lt-door-l" />
-                <div className="lt-door lt-door-r" />
+                <div className={`lt-door lt-door-l ${doorsOpened ? 'lt-door-opening' : ''}`} />
+                <div className={`lt-door lt-door-r ${doorsOpened ? 'lt-door-opening' : ''}`} />
               </>
             )}
-            <h1 className="lt-skt">{custom.eyebrow || '॥ श्री गणेशाय नमः ॥'}</h1>
+            {!doorsOpened ? (
+              <div
+                className="lt-door-cta-wrap"
+                onPointerDown={(e) => e.stopPropagation()}
+                onPointerUp={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  type="button"
+                  onClick={handleOpenDoors}
+                  className="lt-tap-open-btn"
+                  aria-label="Tap to open wedding invitation doors"
+                >
+                  <span className="lt-tap-open-kicker">✦ INVITATION ✦</span>
+                  <span className="lt-tap-open-main">Tap to Open</span>
+                </button>
+              </div>
+            ) : (
+              <h1 className="lt-skt">{custom.eyebrow || '॥ श्री गणेशाय नमः ॥'}</h1>
+            )}
           </>
         )}
 
@@ -540,14 +584,14 @@ export default function LotusStoryInvitation({
             key={dIdx}
             className="lt-bk"
             style={{
-              left: `${dot.left}%`,
-              top: `${dot.top}%`,
-              width: `${dot.size}cqw`,
-              height: `${dot.size}cqw`,
-              background: slide.bokehColor,
+              left: `${dot.left.toFixed(2)}%`,
+              top: `${dot.top.toFixed(2)}%`,
+              width: `${dot.size.toFixed(2)}cqw`,
+              height: `${dot.size.toFixed(2)}cqw`,
+              backgroundColor: slide.bokehColor,
               boxShadow: `0 0 2cqw ${slide.bokehColor}`,
-              animationDelay: `${dot.delay}s`,
-              animationDuration: `${dot.dur}s`,
+              animationDelay: `${dot.delay.toFixed(2)}s`,
+              animationDuration: `${dot.dur.toFixed(2)}s`,
             }}
           />
         ))}
@@ -581,7 +625,7 @@ export default function LotusStoryInvitation({
       {/* Clean Centered WhatsApp-Status Style Card (NO Sidebar, NO Bottom Video Bar) */}
       <div
         ref={stageRef}
-        className={`lt-stage ${isPausedNow ? 'lt-pause' : ''}`}
+        className={`lt-stage ${doorsOpened && isPausedNow ? 'lt-pause' : ''}`}
         onPointerDown={handlePointerDown}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerCancel}
@@ -589,71 +633,29 @@ export default function LotusStoryInvitation({
         role="region"
         aria-label="WhatsApp Status Style Wedding Invitation"
       >
-        {/* Top Slim WhatsApp Status Segmented Bars */}
-        <div
-          className="lt-status-bars"
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {slides.map((sl, idx) => {
-            const isPast = idx < activeIdx;
-            const isCurrent = idx === activeIdx;
-            return (
-              <button
-                key={sl.key}
-                type="button"
-                aria-label={`Go to ${sl.label}`}
-                onClick={() => {
-                  onUnlockAudio();
-                  goToSlide(idx, false);
-                }}
-                className={`lt-status-seg ${isPast ? 'done' : isCurrent ? (isStudioPinned ? 'done' : 'cur') : ''}`}
-              >
-                <b
-                  key={isCurrent ? `run-${slideRunId}` : `idle-${idx}`}
-                  style={
-                    isCurrent && !isStudioPinned
-                      ? { animationDuration: `${sl.durationSec}s` }
-                      : undefined
-                  }
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Minimal Floating Sound Pill Top-Right */}
-        <div
-          className="lt-sound-wrap"
-          onPointerDown={(e) => e.stopPropagation()}
-          onPointerUp={(e) => e.stopPropagation()}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {!isStudio && (!isAudioPlaying || isMuted) && (
+        {/* Minimal Floating Sound Button (shown cleanly once doors open) */}
+        {doorsOpened && (
+          <div
+            className="lt-sound-wrap"
+            onPointerDown={(e) => e.stopPropagation()}
+            onPointerUp={(e) => e.stopPropagation()}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={onToggleAudio}
-              className="lt-music-hint"
+              aria-label={isMuted || !isAudioPlaying ? 'Play Music' : 'Mute Music'}
+              className={`lt-sound-btn ${!isMuted && isAudioPlaying ? 'on' : ''}`}
+              title={custom.songTitle || 'Background Music'}
             >
-              <Music className="w-3.5 h-3.5" />
-              <span>Tap for Music</span>
+              {isMuted || !isAudioPlaying ? (
+                <VolumeX className="w-4 h-4" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleAudio}
-            aria-label={isMuted || !isAudioPlaying ? 'Play Music' : 'Mute Music'}
-            className={`lt-sound-btn ${!isMuted && isAudioPlaying ? 'on' : ''}`}
-            title={custom.songTitle || 'Background Music'}
-          >
-            {isMuted || !isAudioPlaying ? (
-              <VolumeX className="w-4 h-4" />
-            ) : (
-              <Volume2 className="w-4 h-4" />
-            )}
-          </button>
-        </div>
+          </div>
+        )}
 
         {/* Falling Petals Layer */}
         <div className="lt-petals" ref={petalsHostRef} />
@@ -674,8 +676,8 @@ export default function LotusStoryInvitation({
           );
         })}
 
-        {/* Subtle Side Chevron Hints on Laptop Hover (clean, unobtrusive) */}
-        {isLaptopLayout && (
+        {/* Subtle Side Chevron Hints on Laptop Hover (shown once doors open) */}
+        {isLaptopLayout && doorsOpened && (
           <>
             <button
               type="button"
@@ -867,14 +869,6 @@ export default function LotusStoryInvitation({
             transform: translate3d(var(--dx), 130cqh, 0) rotate(540deg);
           }
         }
-        @keyframes lt-bar {
-          from {
-            width: 0;
-          }
-          to {
-            width: 100%;
-          }
-        }
         @keyframes lt-openL {
           0% {
             transform: rotateY(0deg);
@@ -912,51 +906,11 @@ export default function LotusStoryInvitation({
           }
         }
 
-        /* WhatsApp Status Top Segmented Bars */
-        .lt-status-bars {
-          position: absolute;
-          z-index: 99;
-          top: max(2cqw, env(safe-area-inset-top, 0px));
-          left: 2.5cqw;
-          right: 2.5cqw;
-          display: flex;
-          gap: 1.1cqw;
-          padding: 4px 0;
-        }
-
-        .lt-status-seg {
-          flex: 1;
-          height: 3px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.34);
-          overflow: hidden;
-          border: none;
-          padding: 0;
-          cursor: pointer;
-          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-        }
-
-        .lt-status-seg b {
-          display: block;
-          height: 100%;
-          width: 0;
-          background: #ffffff;
-          border-radius: 999px;
-        }
-
-        .lt-status-seg.done b {
-          width: 100%;
-        }
-
-        .lt-status-seg.cur b {
-          animation: lt-bar linear forwards;
-        }
-
         /* Minimal Floating Sound Button */
         .lt-sound-wrap {
           position: absolute;
-          top: max(6cqw, calc(env(safe-area-inset-top, 0px) + 18px));
-          right: 3cqw;
+          top: max(3.2cqw, env(safe-area-inset-top, 0px));
+          right: 3.2cqw;
           z-index: 95;
           display: flex;
           align-items: center;
@@ -1150,7 +1104,11 @@ export default function LotusStoryInvitation({
           background-image: url('/storybook-lotus-assets/00-door-left.webp');
           background-position: right center;
           transform-origin: left center;
-          animation: lt-openL 3.2s 0.75s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
+          transform: rotateY(0deg);
+        }
+
+        .lt-door-l.lt-door-opening {
+          animation: lt-openL 3.2s 0.08s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
         }
 
         .lt-door-r {
@@ -1158,7 +1116,91 @@ export default function LotusStoryInvitation({
           background-image: url('/storybook-lotus-assets/00-door-right.webp');
           background-position: left center;
           transform-origin: right center;
-          animation: lt-openR 3.2s 0.75s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
+          transform: rotateY(0deg);
+        }
+
+        .lt-door-r.lt-door-opening {
+          animation: lt-openR 3.2s 0.08s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
+        }
+
+        /* Royal "Tap to Open" CTA centered on the closed temple doors */
+        .lt-door-cta-wrap {
+          inset: 0;
+          z-index: 25;
+          display: flex;
+          align-items: flex-end;
+          justify-content: center;
+          padding-bottom: 13cqw;
+          pointer-events: none;
+        }
+
+        .lt-tap-open-btn {
+          pointer-events: auto;
+          display: inline-flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 1cqw;
+          padding: 3.4cqw 9cqw;
+          border-radius: 999px;
+          border: 0.65cqw solid #e7c675;
+          background: radial-gradient(ellipse at 50% 25%, #fffaf0 0%, #f1dba4 62%, #d9b45f 100%);
+          color: #3d1d0c;
+          box-shadow:
+            inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.9),
+            0 1.6cqw 4.5cqw rgba(0, 0, 0, 0.6),
+            0 0 4cqw rgba(247, 211, 114, 0.55);
+          cursor: pointer;
+          transition: transform 0.2s ease, box-shadow 0.2s ease;
+          animation: lt-cta-pulse 2.4s ease-in-out infinite;
+        }
+
+        .lt-tap-open-btn:hover {
+          transform: scale(1.04);
+          box-shadow:
+            inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.95),
+            0 2cqw 5.5cqw rgba(0, 0, 0, 0.65),
+            0 0 5.5cqw rgba(255, 224, 130, 0.8);
+        }
+
+        .lt-tap-open-btn:active {
+          transform: scale(0.96);
+        }
+
+        .lt-tap-open-kicker {
+          font-family: system-ui, -apple-system, sans-serif;
+          font-size: 2.6cqw;
+          font-weight: 700;
+          letter-spacing: 0.22em;
+          color: #8c4a12;
+          line-height: 1;
+        }
+
+        .lt-tap-open-main {
+          font-family: 'Playfair Display', Georgia, serif;
+          font-size: 5.8cqw;
+          font-weight: 700;
+          letter-spacing: 0.04em;
+          color: #3b1709;
+          line-height: 1.1;
+        }
+
+        @keyframes lt-cta-pulse {
+          0%,
+          100% {
+            transform: scale(1);
+            box-shadow:
+              inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.9),
+              0 1.6cqw 4.5cqw rgba(0, 0, 0, 0.6),
+              0 0 3.2cqw rgba(247, 211, 114, 0.45);
+          }
+          50% {
+            transform: scale(1.03);
+            box-shadow:
+              inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.95),
+              0 2cqw 5.5cqw rgba(0, 0, 0, 0.65),
+              0 0 5.5cqw rgba(255, 224, 130, 0.78);
+          }
         }
 
         .lt-skt {
@@ -1174,7 +1216,7 @@ export default function LotusStoryInvitation({
             0 0 0.6cqw #fff;
           z-index: 9;
           padding: 0 4cqw;
-          animation: lt-pop 1.4s 1.2s both;
+          animation: lt-pop 1.4s 0.7s both;
         }
 
         /* Couple names scene */

@@ -117,7 +117,7 @@ function buildInitialState(searchParams: URLSearchParams): LotusCustomState {
   const qJoiner = searchParams.get('nameJoiner');
   const qNames = searchParams.get('names');
 
-  const parsedCouple = parseCoupleNames(qNames || sessionCustom.names || 'Rahul & Soniya', {
+  const parsedCouple = parseCoupleNames(qNames || sessionCustom.names || 'Rahul Weds Soniya', {
     firstName: qFirst !== null ? qFirst : sessionCustom.firstName,
     secondName: qSecond !== null ? qSecond : sessionCustom.secondName,
     nameJoiner: qJoiner !== null ? qJoiner : sessionCustom.nameJoiner,
