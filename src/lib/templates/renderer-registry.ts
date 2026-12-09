@@ -131,10 +131,10 @@ export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
   },
   "wedding-storybook-lotus": {
     id: "wedding-storybook-lotus",
-    name: "Royal Lotus Animated Wedding Story",
+    name: "Royal Lotus Wedding Invitation",
     category: "Wedding",
     tier: "ROYAL",
-    description: "9-scene animated Indian wedding story movie with opening temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi/Mehndi/Sangeet/Baraat/Wedding/Reception plates, replaceable scene images, and Din Shagna Da soundtrack.",
+    description: "Interactive 9-slide WhatsApp Status–style Indian wedding invitation with 3D carved temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi/Mehndi/Sangeet/Baraat/Wedding/Reception plates, replaceable scene images, and Din Shagna Da soundtrack.",
     targetRoute: "/template-10",
     supportedSections: ["gate", "ganesh", "couple", "events", "closing", "music"],
     defaultPriceINR: 299,

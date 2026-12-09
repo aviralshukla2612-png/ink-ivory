@@ -1,16 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Music,
-  Pause,
-  Play,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight, Music, Volume2, VolumeX } from 'lucide-react';
 
 export interface LotusEventItem {
   name: string;
@@ -66,7 +57,12 @@ interface LotusStoryInvitationProps {
   isAudioPlaying: boolean;
   onUnlockAudio: () => void;
   onToggleAudio: () => void;
-  onSceneChange?: (sceneIdx: number, totalScenes: number, sceneKind: 'ganesh' | 'couple' | 'event' | 'closing', eventIdx?: number) => void;
+  onSceneChange?: (
+    sceneIdx: number,
+    totalScenes: number,
+    sceneKind: 'ganesh' | 'couple' | 'event' | 'closing',
+    eventIdx?: number
+  ) => void;
 }
 
 export const DEFAULT_LOTUS_SCENE_IMAGES = {
@@ -147,7 +143,7 @@ function formatDateTimeLine(date?: string, time?: string): string {
   return d || t;
 }
 
-interface StorySceneDescriptor {
+interface StatusSlideDescriptor {
   key: string;
   kind: 'ganesh' | 'couple' | 'event' | 'closing';
   label: string;
@@ -167,7 +163,6 @@ interface StorySceneDescriptor {
 export default function LotusStoryInvitation({
   custom,
   isStudio,
-  autoAdvance,
   viewMode,
   focusCommand,
   navCommand,
@@ -177,13 +172,13 @@ export default function LotusStoryInvitation({
   onToggleAudio,
   onSceneChange,
 }: LotusStoryInvitationProps) {
-  const scenes = useMemo<StorySceneDescriptor[]>(() => {
-    const list: StorySceneDescriptor[] = [
+  const slides = useMemo<StatusSlideDescriptor[]>(() => {
+    const list: StatusSlideDescriptor[] = [
       {
         key: 'ganesh',
         kind: 'ganesh',
         label: 'Ganesh',
-        durationSec: 10,
+        durationSec: 8,
         image: custom.sceneImg1 || DEFAULT_LOTUS_SCENE_IMAGES.ganesh,
         origin: '50% 45%',
         bokehColor: '#fff3b0',
@@ -196,7 +191,7 @@ export default function LotusStoryInvitation({
         key: 'couple',
         kind: 'couple',
         label: 'Couple',
-        durationSec: 11,
+        durationSec: 8.5,
         image: custom.sceneImg2 || DEFAULT_LOTUS_SCENE_IMAGES.couple,
         origin: '50% 65%',
         bokehColor: '#ffe9a8',
@@ -216,7 +211,7 @@ export default function LotusStoryInvitation({
         key: `event-${idx}`,
         kind: 'event',
         label: ev.name || `Event ${idx + 1}`,
-        durationSec: 8,
+        durationSec: 6.5,
         image: ev.photo || fallbackImg,
         origin: preset.origin,
         bokehColor: preset.bokeh,
@@ -234,7 +229,7 @@ export default function LotusStoryInvitation({
       key: 'closing',
       kind: 'closing',
       label: 'Blessings',
-      durationSec: 8,
+      durationSec: 7,
       image: custom.sceneImg9 || DEFAULT_LOTUS_SCENE_IMAGES.final,
       origin: '50% 65%',
       bokehColor: '#ffffff',
@@ -247,25 +242,32 @@ export default function LotusStoryInvitation({
     return list;
   }, [custom.sceneImg1, custom.sceneImg2, custom.sceneImg9, custom.events]);
 
-  const totalScenes = scenes.length;
+  const totalSlides = slides.length;
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
-  const [sceneRunId, setSceneRunId] = useState(1);
-  const [isPaused, setIsPaused] = useState(false);
+  const [slideRunId, setSlideRunId] = useState(1);
+  const [isHolding, setIsHolding] = useState(false);
+  const [isStudioPinned, setIsStudioPinned] = useState(false);
   const [isNarrow, setIsNarrow] = useState(false);
 
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const petalsHostRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedAtRef = useRef<number>(Date.now());
-  const remainingMsRef = useRef<number>((scenes[0]?.durationSec || 10) * 1000);
-  const petalsHostRef = useRef<HTMLDivElement | null>(null);
-  const touchStartXRef = useRef<number | null>(null);
+  const remainingMsRef = useRef<number>((slides[0]?.durationSec || 8) * 1000);
+
+  const pointerStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const didLongHoldRef = useRef(false);
+
   const activeIdxRef = useRef(activeIdx);
   activeIdxRef.current = activeIdx;
-  const isPausedRef = useRef(isPaused);
-  isPausedRef.current = isPaused;
-  const scenesRef = useRef(scenes);
-  scenesRef.current = scenes;
+  const slidesRef = useRef(slides);
+  slidesRef.current = slides;
+  const isPausedNow = isHolding || isStudioPinned;
+  const isPausedRef = useRef(isPausedNow);
+  isPausedRef.current = isPausedNow;
 
   useEffect(() => {
     if (viewMode !== 'auto') return;
@@ -277,130 +279,188 @@ export default function LotusStoryInvitation({
 
   const isLaptopLayout = viewMode === 'laptop' || (viewMode === 'auto' && !isNarrow);
 
-  // Clamp active index if events are removed in Studio
   useEffect(() => {
-    if (activeIdx >= totalScenes) {
-      setActiveIdx(Math.max(0, totalScenes - 1));
+    if (activeIdx >= totalSlides) {
+      setActiveIdx(Math.max(0, totalSlides - 1));
     }
-  }, [activeIdx, totalScenes]);
+  }, [activeIdx, totalSlides]);
 
-  const scheduleNext = useCallback((ms: number) => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    remainingMsRef.current = ms;
-    startedAtRef.current = Date.now();
-    timerRef.current = setTimeout(() => {
-      const next = (activeIdxRef.current + 1) % scenesRef.current.length;
-      goToScene(next, false);
-    }, ms);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const clearTimers = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
   }, []);
 
-  const goToScene = useCallback(
-    (targetIdx: number, pauseAfter = false) => {
-      const count = scenesRef.current.length;
+  const scheduleNext = useCallback(
+    (ms: number) => {
+      clearTimers();
+      remainingMsRef.current = ms;
+      startedAtRef.current = Date.now();
+      timerRef.current = setTimeout(() => {
+        const next = (activeIdxRef.current + 1) % slidesRef.current.length;
+        goToSlide(next, false);
+      }, ms);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [clearTimers]
+  );
+
+  const goToSlide = useCallback(
+    (targetIdx: number, pinForStudio = false) => {
+      const count = slidesRef.current.length;
       if (count <= 0) return;
       const clamped = ((targetIdx % count) + count) % count;
       const current = activeIdxRef.current;
 
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clearTimers();
       if (prevClearTimerRef.current) clearTimeout(prevClearTimerRef.current);
 
       if (current !== clamped) {
         setPrevIdx(current);
-        prevClearTimerRef.current = setTimeout(() => {
-          setPrevIdx(null);
-        }, 1050);
+        prevClearTimerRef.current = setTimeout(() => setPrevIdx(null), 650);
       }
 
       setActiveIdx(clamped);
-      setSceneRunId((r) => r + 1);
+      setSlideRunId((r) => r + 1);
+      setIsStudioPinned(pinForStudio);
 
-      const durMs = (scenesRef.current[clamped]?.durationSec || 8) * 1000;
+      const durMs = (slidesRef.current[clamped]?.durationSec || 6.5) * 1000;
       remainingMsRef.current = durMs;
       startedAtRef.current = Date.now();
 
-      if (pauseAfter) {
-        setIsPaused(true);
-      } else if (!isPausedRef.current) {
+      if (!pinForStudio) {
         scheduleNext(durMs);
       }
 
-      const targetScene = scenesRef.current[clamped];
-      if (targetScene && onSceneChange) {
-        onSceneChange(clamped, count, targetScene.kind, targetScene.eventIndex);
+      const targetSlide = slidesRef.current[clamped];
+      if (targetSlide && onSceneChange) {
+        onSceneChange(clamped, count, targetSlide.kind, targetSlide.eventIndex);
       }
     },
-    [onSceneChange, scheduleNext]
+    [clearTimers, onSceneChange, scheduleNext]
   );
 
-  // Initial timer boot
+  // Boot WhatsApp-status auto-slide timer on mount
   useEffect(() => {
-    if (!isPaused) {
-      scheduleNext((scenesRef.current[activeIdxRef.current]?.durationSec || 10) * 1000);
-    }
+    scheduleNext((slidesRef.current[0]?.durationSec || 8) * 1000);
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      clearTimers();
       if (prevClearTimerRef.current) clearTimeout(prevClearTimerRef.current);
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const togglePause = useCallback(() => {
-    onUnlockAudio();
-    setIsPaused((wasPaused) => {
-      const nextPaused = !wasPaused;
-      if (nextPaused) {
-        if (timerRef.current) clearTimeout(timerRef.current);
-        const elapsed = Date.now() - startedAtRef.current;
-        remainingMsRef.current = Math.max(800, remainingMsRef.current - elapsed);
-      } else {
-        scheduleNext(remainingMsRef.current > 400 ? remainingMsRef.current : 5000);
-      }
-      return nextPaused;
-    });
-  }, [onUnlockAudio, scheduleNext]);
-
-  // Respond to Studio focus jumps
+  // Studio focus jump (pins slide cleanly while editing text/image)
   useEffect(() => {
     if (!focusCommand) return;
-    goToScene(focusCommand.sceneIndex, Boolean(focusCommand.pauseForEdit));
-  }, [focusCommand, goToScene]);
+    goToSlide(focusCommand.sceneIndex, Boolean(focusCommand.pauseForEdit));
+  }, [focusCommand, goToSlide]);
 
-  // Respond to LiveDemoModal prev/next arrows
+  // LiveDemoModal top Prev/Next arrows
   useEffect(() => {
     if (!navCommand) return;
-    goToScene(activeIdxRef.current + (navCommand.dir === 'next' ? 1 : -1), false);
-  }, [navCommand, goToScene]);
+    goToSlide(activeIdxRef.current + (navCommand.dir === 'next' ? 1 : -1), false);
+  }, [navCommand, goToSlide]);
 
-  // Keyboard navigation (Left / Right / Space)
+  // Keyboard Left / Right slide navigation
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'ArrowRight') {
         e.preventDefault();
-        goToScene(activeIdxRef.current + 1, false);
+        goToSlide(activeIdxRef.current + 1, false);
       } else if (e.key === 'ArrowLeft') {
         e.preventDefault();
-        goToScene(activeIdxRef.current - 1, false);
-      } else if (e.key === ' ') {
-        e.preventDefault();
-        togglePause();
+        goToSlide(activeIdxRef.current - 1, false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [goToScene, togglePause]);
+  }, [goToSlide]);
 
-  // Falling petals emitter (faithful to original app.js)
+  // WhatsApp Status Gesture Engine:
+  // - Press & Hold (>200ms): pauses status progress bar & animations until released
+  // - Quick Tap Left 32%: Previous slide
+  // - Quick Tap Right 68%: Next slide
+  // - Swipe Left / Right: Next / Previous slide
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    pointerStartRef.current = { x: e.clientX, y: e.clientY, time: Date.now() };
+    didLongHoldRef.current = false;
+
+    if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = setTimeout(() => {
+      didLongHoldRef.current = true;
+      setIsHolding(true);
+      if (!isStudioPinned) {
+        clearTimers();
+        const elapsed = Date.now() - startedAtRef.current;
+        remainingMsRef.current = Math.max(500, remainingMsRef.current - elapsed);
+      }
+    }, 200);
+  };
+
+  const endHoldAndResume = useCallback(() => {
+    if (holdTimerRef.current) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (didLongHoldRef.current) {
+      setIsHolding(false);
+      if (!isStudioPinned) {
+        scheduleNext(remainingMsRef.current > 350 ? remainingMsRef.current : 3000);
+      }
+    }
+  }, [isStudioPinned, scheduleNext]);
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    const start = pointerStartRef.current;
+    pointerStartRef.current = null;
+    const wasHold = didLongHoldRef.current;
+    endHoldAndResume();
+
+    if (!start || wasHold) return;
+
+    onUnlockAudio();
+
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    // Horizontal swipe like WhatsApp Status
+    if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy)) {
+      goToSlide(activeIdxRef.current + (dx < 0 ? 1 : -1), false);
+      return;
+    }
+
+    // Quick tap: Left 32% = Previous, Right 68% = Next
+    if (Math.abs(dx) < 18 && Math.abs(dy) < 18 && stageRef.current) {
+      const rect = stageRef.current.getBoundingClientRect();
+      const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+      if (relX < 0.32) {
+        goToSlide(activeIdxRef.current - 1, false);
+      } else {
+        goToSlide(activeIdxRef.current + 1, false);
+      }
+    }
+  };
+
+  const handlePointerCancel = () => {
+    pointerStartRef.current = null;
+    endHoldAndResume();
+  };
+
+  // Gentle falling petals matching the active slide
   useEffect(() => {
     const interval = setInterval(() => {
       if (isPausedRef.current) return;
       const host = petalsHostRef.current;
-      const currentScene = scenesRef.current[activeIdxRef.current];
-      if (!host || !currentScene) return;
+      const currentSlide = slidesRef.current[activeIdxRef.current];
+      if (!host || !currentSlide) return;
 
-      const palette = currentScene.petals;
+      const palette = currentSlide.petals;
       const petal = document.createElement('s');
       const left = Math.random() * 100;
       const dx = -20 + Math.random() * 40;
@@ -409,28 +469,12 @@ export default function LotusStoryInvitation({
       petal.style.cssText = `left:${left}%;background:${bg};--dx:${dx}cqw;animation-duration:${dur}s`;
       host.appendChild(petal);
       setTimeout(() => petal.remove(), 9500);
-    }, 280);
+    }, 300);
 
     return () => clearInterval(interval);
   }, []);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (e.touches.length === 1) {
-      touchStartXRef.current = e.touches[0].clientX;
-    }
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartXRef.current === null || !e.changedTouches[0]) return;
-    const dx = e.changedTouches[0].clientX - touchStartXRef.current;
-    touchStartXRef.current = null;
-    if (Math.abs(dx) > 42) {
-      onUnlockAudio();
-      goToScene(activeIdxRef.current + (dx < 0 ? 1 : -1), false);
-    }
-  };
-
-  const activeScene = scenes[activeIdx] || scenes[0];
+  const activeSlide = slides[activeIdx] || slides[0];
   const joinerText = (custom.nameJoiner || 'Weds').trim() || 'Weds';
   const coupleDisplay =
     custom.closingHeading?.trim() ||
@@ -438,23 +482,23 @@ export default function LotusStoryInvitation({
     custom.names ||
     'Rahul & Soniya';
 
-  const renderSceneContent = (scene: StorySceneDescriptor, idx: number) => {
-    const bokehDots = makeBokehDots(idx + 1, scene.bokehCount, scene.y0, scene.y1);
+  const renderSlideContent = (slide: StatusSlideDescriptor, idx: number) => {
+    const bokehDots = makeBokehDots(idx + 1, slide.bokehCount, slide.y0, slide.y1);
 
     return (
       <>
         <div
           className="lt-bg"
           style={{
-            backgroundImage: `url("${scene.image}")`,
-            transformOrigin: scene.origin,
+            backgroundImage: `url("${slide.image}")`,
+            transformOrigin: slide.origin,
           }}
         />
 
-        {scene.kind === 'ganesh' && (
+        {slide.kind === 'ganesh' && (
           <>
             <div className="lt-sun" />
-            {!(isStudio && isPaused) && (
+            {!(isStudio && isStudioPinned) && (
               <>
                 <div className="lt-door lt-door-l" />
                 <div className="lt-door lt-door-r" />
@@ -464,7 +508,7 @@ export default function LotusStoryInvitation({
           </>
         )}
 
-        {scene.kind === 'couple' && (
+        {slide.kind === 'couple' && (
           <div className="lt-names">
             <h2>{custom.firstName || 'Rahul'}</h2>
             {custom.groomParents ? <p>{custom.groomParents}</p> : null}
@@ -474,17 +518,17 @@ export default function LotusStoryInvitation({
           </div>
         )}
 
-        {scene.kind === 'event' && scene.event && (
+        {slide.kind === 'event' && slide.event && (
           <div className="lt-plate">
-            <h3 style={{ color: scene.plateColor || '#c7324a' }}>{scene.event.name}</h3>
-            {formatDateTimeLine(scene.event.date, scene.event.time) ? (
-              <p>{formatDateTimeLine(scene.event.date, scene.event.time)}</p>
+            <h3 style={{ color: slide.plateColor || '#c7324a' }}>{slide.event.name}</h3>
+            {formatDateTimeLine(slide.event.date, slide.event.time) ? (
+              <p>{formatDateTimeLine(slide.event.date, slide.event.time)}</p>
             ) : null}
-            {scene.event.venue ? <p>{scene.event.venue}</p> : null}
+            {slide.event.venue ? <p>{slide.event.venue}</p> : null}
           </div>
         )}
 
-        {scene.kind === 'closing' && (
+        {slide.kind === 'closing' && (
           <div className="lt-end">
             <span>{coupleDisplay}</span>
             <small>{custom.closingNote || 'With love & blessings'}</small>
@@ -500,8 +544,8 @@ export default function LotusStoryInvitation({
               top: `${dot.top}%`,
               width: `${dot.size}cqw`,
               height: `${dot.size}cqw`,
-              background: scene.bokehColor,
-              boxShadow: `0 0 2cqw ${scene.bokehColor}`,
+              background: slide.bokehColor,
+              boxShadow: `0 0 2cqw ${slide.bokehColor}`,
               animationDelay: `${dot.delay}s`,
               animationDuration: `${dot.dur}s`,
             }}
@@ -514,11 +558,9 @@ export default function LotusStoryInvitation({
   return (
     <div
       className={`lt-root ${isLaptopLayout ? 'lt-laptop' : 'lt-phone'}`}
-      style={{
-        fontFamily: "'Playfair Display', Georgia, serif",
-      }}
+      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
     >
-      {/* Google Fonts matching the exact original template */}
+      {/* Google Fonts matching the exact invitation typography */}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link
         rel="stylesheet"
@@ -526,45 +568,53 @@ export default function LotusStoryInvitation({
       />
 
       {/* Ambient full-bleed blurred backdrop on Laptop / Widescreen */}
-      {isLaptopLayout && activeScene && (
+      {isLaptopLayout && activeSlide && (
         <div className="lt-ambient-wrap" aria-hidden="true">
           <div
             className="lt-ambient-img"
-            style={{ backgroundImage: `url("${activeScene.image}")` }}
+            style={{ backgroundImage: `url("${activeSlide.image}")` }}
           />
           <div className="lt-ambient-scrim" />
         </div>
       )}
 
-      {/* Main 9:16 Stage (fills 100% on Phone, centered framed cinema stage on Laptop) */}
+      {/* Clean Centered WhatsApp-Status Style Card (NO Sidebar, NO Bottom Video Bar) */}
       <div
-        className={`lt-stage ${isPaused ? 'lt-pause' : ''}`}
-        onClick={togglePause}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
+        ref={stageRef}
+        className={`lt-stage ${isPausedNow ? 'lt-pause' : ''}`}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onPointerLeave={handlePointerCancel}
         role="region"
-        aria-label="Animated Wedding Invitation Story"
+        aria-label="WhatsApp Status Style Wedding Invitation"
       >
-        {/* Top Story Progress Bars (Clickable per scene!) */}
-        <div className="lt-pg" onClick={(e) => e.stopPropagation()}>
-          {scenes.map((sc, idx) => {
-            const stateClass = idx < activeIdx ? 'done' : idx === activeIdx ? 'cur' : '';
+        {/* Top Slim WhatsApp Status Segmented Bars */}
+        <div
+          className="lt-status-bars"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {slides.map((sl, idx) => {
+            const isPast = idx < activeIdx;
+            const isCurrent = idx === activeIdx;
             return (
               <button
-                key={sc.key}
+                key={sl.key}
                 type="button"
-                aria-label={`Jump to ${sc.label}`}
+                aria-label={`Go to ${sl.label}`}
                 onClick={() => {
                   onUnlockAudio();
-                  goToScene(idx, false);
+                  goToSlide(idx, false);
                 }}
-                className={`lt-pg-bar ${stateClass}`}
+                className={`lt-status-seg ${isPast ? 'done' : isCurrent ? (isStudioPinned ? 'done' : 'cur') : ''}`}
               >
                 <b
-                  key={idx === activeIdx ? `run-${sceneRunId}` : `idle-${idx}`}
+                  key={isCurrent ? `run-${slideRunId}` : `idle-${idx}`}
                   style={
-                    idx === activeIdx
-                      ? { animationDuration: `${sc.durationSec}s` }
+                    isCurrent && !isStudioPinned
+                      ? { animationDuration: `${sl.durationSec}s` }
                       : undefined
                   }
                 />
@@ -573,99 +623,28 @@ export default function LotusStoryInvitation({
           })}
         </div>
 
-        {/* Falling Petals Layer */}
-        <div className="lt-petals" ref={petalsHostRef} />
-
-        {/* Rendered Scenes (active + outgoing crossfade scene) */}
-        {scenes.map((sc, idx) => {
-          const isCurrent = idx === activeIdx;
-          const isOutgoing = idx === prevIdx && idx !== activeIdx;
-          if (!isCurrent && !isOutgoing) return null;
-          return (
-            <div
-              key={isCurrent ? `${sc.key}-${sceneRunId}` : `${sc.key}-prev`}
-              className={`lt-scene ${isCurrent ? 'on' : 'out'}`}
-              style={{ zIndex: isCurrent ? 12 : 8 }}
-            >
-              {renderSceneContent(sc, idx)}
-            </div>
-          );
-        })}
-
-        {/* Floating Tap-for-Music Prompt (only shown while muted / audio blocked in guest/demo mode) */}
-        {!isStudio && (!isAudioPlaying || isMuted) && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleAudio();
-            }}
-            className="lt-music-hint"
-          >
-            <Music className="w-3.5 h-3.5" />
-            <span>Tap for Music</span>
-          </button>
-        )}
-
-        {/* Bottom Subtle Glass Control Pill */}
-        <div className="lt-controls" onClick={(e) => e.stopPropagation()}>
-          <div className="lt-controls-left">
+        {/* Minimal Floating Sound Pill Top-Right */}
+        <div
+          className="lt-sound-wrap"
+          onPointerDown={(e) => e.stopPropagation()}
+          onPointerUp={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {!isStudio && (!isAudioPlaying || isMuted) && (
             <button
               type="button"
-              onClick={() => {
-                onUnlockAudio();
-                goToScene(activeIdx - 1, false);
-              }}
-              aria-label="Previous Scene"
-              className="lt-ctrl-btn"
+              onClick={onToggleAudio}
+              className="lt-music-hint"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <Music className="w-3.5 h-3.5" />
+              <span>Tap for Music</span>
             </button>
-
-            <button
-              type="button"
-              onClick={togglePause}
-              aria-label={isPaused ? 'Play Story' : 'Pause Story'}
-              className="lt-ctrl-btn"
-            >
-              {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onUnlockAudio();
-                goToScene(activeIdx + 1, false);
-              }}
-              aria-label="Next Scene"
-              className="lt-ctrl-btn"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                onUnlockAudio();
-                goToScene(0, false);
-              }}
-              aria-label="Replay From Temple Doors"
-              className="lt-ctrl-btn"
-              title="Replay"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          <span className="lt-scene-pill">
-            {activeIdx + 1} / {totalScenes} · {activeScene?.label}
-          </span>
-
+          )}
           <button
             type="button"
             onClick={onToggleAudio}
-            aria-label={isMuted || !isAudioPlaying ? 'Unmute Music' : 'Mute Music'}
-            className={`lt-ctrl-btn ${!isMuted && isAudioPlaying ? 'lt-ctrl-sound-on' : ''}`}
+            aria-label={isMuted || !isAudioPlaying ? 'Play Music' : 'Mute Music'}
+            className={`lt-sound-btn ${!isMuted && isAudioPlaying ? 'on' : ''}`}
             title={custom.songTitle || 'Background Music'}
           >
             {isMuted || !isAudioPlaying ? (
@@ -675,40 +654,60 @@ export default function LotusStoryInvitation({
             )}
           </button>
         </div>
-      </div>
 
-      {/* Laptop Chapter Rail (Right Side Quick Scene Switcher for Widescreen Showcase) */}
-      {isLaptopLayout && (
-        <aside
-          className="lt-laptop-rail"
-          onClick={(e) => e.stopPropagation()}
-          aria-label="Story Chapters"
-        >
-          <div className="lt-rail-header">
-            <span className="lt-rail-eyebrow">STORY CHAPTERS</span>
-            <h2 className="lt-rail-title">{coupleDisplay}</h2>
-          </div>
-          <div className="lt-rail-list">
-            {scenes.map((sc, idx) => {
-              const active = idx === activeIdx;
-              return (
-                <button
-                  key={sc.key}
-                  type="button"
-                  onClick={() => {
-                    onUnlockAudio();
-                    goToScene(idx, false);
-                  }}
-                  className={`lt-rail-item ${active ? 'active' : ''}`}
-                >
-                  <span className="lt-rail-num">{String(idx + 1).padStart(2, '0')}</span>
-                  <span className="lt-rail-name">{sc.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-      )}
+        {/* Falling Petals Layer */}
+        <div className="lt-petals" ref={petalsHostRef} />
+
+        {/* Active + Outgoing Crossfade Slides */}
+        {slides.map((sl, idx) => {
+          const isCurrent = idx === activeIdx;
+          const isOutgoing = idx === prevIdx && idx !== activeIdx;
+          if (!isCurrent && !isOutgoing) return null;
+          return (
+            <div
+              key={isCurrent ? `${sl.key}-${slideRunId}` : `${sl.key}-prev`}
+              className={`lt-scene ${isCurrent ? 'on' : 'out'}`}
+              style={{ zIndex: isCurrent ? 12 : 8 }}
+            >
+              {renderSlideContent(sl, idx)}
+            </div>
+          );
+        })}
+
+        {/* Subtle Side Chevron Hints on Laptop Hover (clean, unobtrusive) */}
+        {isLaptopLayout && (
+          <>
+            <button
+              type="button"
+              aria-label="Previous slide"
+              className="lt-side-arrow lt-side-prev"
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUnlockAudio();
+                goToSlide(activeIdx - 1, false);
+              }}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              aria-label="Next slide"
+              className="lt-side-arrow lt-side-next"
+              onPointerDown={(e) => e.stopPropagation()}
+              onPointerUp={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                onUnlockAudio();
+                goToSlide(activeIdx + 1, false);
+              }}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        )}
+      </div>
 
       <style jsx global>{`
         .lt-root {
@@ -723,6 +722,7 @@ export default function LotusStoryInvitation({
           justify-content: center;
           user-select: none;
           -webkit-user-select: none;
+          touch-action: pan-y;
         }
 
         .lt-ambient-wrap {
@@ -740,7 +740,7 @@ export default function LotusStoryInvitation({
           background-position: center;
           filter: blur(28px) saturate(1.15) brightness(0.45);
           transform: scale(1.12);
-          transition: background-image 0.9s ease;
+          transition: background-image 0.7s ease;
         }
 
         .lt-ambient-scrim {
@@ -766,7 +766,7 @@ export default function LotusStoryInvitation({
 
         .lt-laptop .lt-stage {
           position: relative;
-          height: min(92dvh, 900px);
+          height: min(94dvh, 920px);
           aspect-ratio: 9 / 16;
           max-width: calc(100vw - 32px);
           overflow: hidden;
@@ -794,7 +794,7 @@ export default function LotusStoryInvitation({
         }
 
         .lt-scene.on {
-          animation: lt-fade 0.95s both;
+          animation: lt-fade 0.55s both;
         }
 
         .lt-scene.out {
@@ -809,7 +809,7 @@ export default function LotusStoryInvitation({
           inset: 0;
           background-size: cover;
           background-position: center;
-          animation: lt-kb 12s ease-out both;
+          animation: lt-kb 10s ease-out both;
         }
 
         @keyframes lt-kb {
@@ -817,7 +817,7 @@ export default function LotusStoryInvitation({
             transform: scale(1);
           }
           to {
-            transform: scale(1.1);
+            transform: scale(1.08);
           }
         }
         @keyframes lt-fade {
@@ -831,7 +831,7 @@ export default function LotusStoryInvitation({
         @keyframes lt-drop {
           from {
             opacity: 0;
-            transform: translateY(-12cqw);
+            transform: translateY(-10cqw);
           }
           to {
             opacity: 1;
@@ -841,7 +841,7 @@ export default function LotusStoryInvitation({
         @keyframes lt-pop {
           from {
             opacity: 0;
-            transform: scale(0.8);
+            transform: scale(0.84);
           }
           to {
             opacity: 1;
@@ -912,48 +912,132 @@ export default function LotusStoryInvitation({
           }
         }
 
-        /* Progress bars */
-        .lt-pg {
+        /* WhatsApp Status Top Segmented Bars */
+        .lt-status-bars {
           position: absolute;
           z-index: 99;
-          top: max(1.6cqw, env(safe-area-inset-top, 0px));
-          left: 2cqw;
-          right: 2cqw;
+          top: max(2cqw, env(safe-area-inset-top, 0px));
+          left: 2.5cqw;
+          right: 2.5cqw;
           display: flex;
-          gap: 1cqw;
+          gap: 1.1cqw;
           padding: 4px 0;
         }
 
-        .lt-pg-bar {
+        .lt-status-seg {
           flex: 1;
-          height: 0.9cqw;
-          min-height: 3px;
-          border-radius: 1cqw;
+          height: 3px;
+          border-radius: 999px;
           background: rgba(255, 255, 255, 0.34);
           overflow: hidden;
           border: none;
           padding: 0;
           cursor: pointer;
-          transition: transform 0.2s;
+          box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
         }
 
-        .lt-pg-bar:hover {
-          transform: scaleY(1.4);
-        }
-
-        .lt-pg-bar b {
+        .lt-status-seg b {
           display: block;
           height: 100%;
           width: 0;
-          background: #fff;
+          background: #ffffff;
+          border-radius: 999px;
         }
 
-        .lt-pg-bar.done b {
+        .lt-status-seg.done b {
           width: 100%;
         }
 
-        .lt-pg-bar.cur b {
+        .lt-status-seg.cur b {
           animation: lt-bar linear forwards;
+        }
+
+        /* Minimal Floating Sound Button */
+        .lt-sound-wrap {
+          position: absolute;
+          top: max(6cqw, calc(env(safe-area-inset-top, 0px) + 18px));
+          right: 3cqw;
+          z-index: 95;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+
+        .lt-music-hint {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 11px;
+          border-radius: 999px;
+          border: 1px solid rgba(241, 219, 164, 0.7);
+          background: rgba(24, 14, 10, 0.72);
+          backdrop-filter: blur(8px);
+          color: #fff3c4;
+          font-size: 11px;
+          font-family: system-ui, -apple-system, sans-serif;
+          font-weight: 600;
+          cursor: pointer;
+          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .lt-sound-btn {
+          width: 32px;
+          height: 32px;
+          border-radius: 999px;
+          border: 1px solid rgba(241, 219, 164, 0.55);
+          background: rgba(20, 12, 8, 0.58);
+          backdrop-filter: blur(8px);
+          color: #fff6dc;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+          transition: background 0.2s, transform 0.15s;
+        }
+
+        .lt-sound-btn.on {
+          background: rgba(193, 138, 42, 0.86);
+          border-color: #fff2c4;
+          color: #1a0f08;
+        }
+
+        /* Subtle Hover Chevrons on Laptop Only */
+        .lt-side-arrow {
+          position: absolute;
+          top: 50%;
+          transform: translateY(-50%);
+          z-index: 92;
+          width: 34px;
+          height: 34px;
+          border-radius: 999px;
+          border: 1px solid rgba(241, 219, 164, 0.4);
+          background: rgba(18, 11, 8, 0.42);
+          backdrop-filter: blur(6px);
+          color: #fff6dc;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          opacity: 0;
+          transition: opacity 0.22s ease, background 0.2s ease;
+        }
+
+        .lt-stage:hover .lt-side-arrow {
+          opacity: 0.9;
+        }
+
+        .lt-side-arrow:hover {
+          background: rgba(32, 18, 12, 0.82);
+          opacity: 1 !important;
+        }
+
+        .lt-side-prev {
+          left: 10px;
+        }
+
+        .lt-side-next {
+          right: 10px;
         }
 
         /* Falling petals */
@@ -985,7 +1069,7 @@ export default function LotusStoryInvitation({
         /* Gold scalloped ceremony date plate */
         .lt-plate {
           left: 8%;
-          top: 5%;
+          top: 7%;
           width: 84%;
           text-align: center;
           padding: 3.4cqw 4cqw 3.6cqw;
@@ -997,7 +1081,7 @@ export default function LotusStoryInvitation({
             inset 0 0 0 0.6cqw #f8ebbf,
             inset 0 0 0 1cqw #c9a24a,
             0 1.4cqw 3.5cqw rgba(0, 0, 0, 0.4);
-          animation: lt-drop 1s 0.5s both;
+          animation: lt-drop 0.85s 0.2s both;
           z-index: 20;
         }
 
@@ -1057,6 +1141,7 @@ export default function LotusStoryInvitation({
           box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
           backface-visibility: hidden;
           will-change: transform, opacity;
+          pointer-events: none;
           z-index: 6;
         }
 
@@ -1065,7 +1150,7 @@ export default function LotusStoryInvitation({
           background-image: url('/storybook-lotus-assets/00-door-left.webp');
           background-position: right center;
           transform-origin: left center;
-          animation: lt-openL 3.5s 0.85s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
+          animation: lt-openL 3.2s 0.75s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
         }
 
         .lt-door-r {
@@ -1073,7 +1158,7 @@ export default function LotusStoryInvitation({
           background-image: url('/storybook-lotus-assets/00-door-right.webp');
           background-position: left center;
           transform-origin: right center;
-          animation: lt-openR 3.5s 0.85s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
+          animation: lt-openR 3.2s 0.75s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
         }
 
         .lt-skt {
@@ -1089,14 +1174,14 @@ export default function LotusStoryInvitation({
             0 0 0.6cqw #fff;
           z-index: 9;
           padding: 0 4cqw;
-          animation: lt-pop 1.5s 1.4s both;
+          animation: lt-pop 1.4s 1.2s both;
         }
 
         /* Couple names scene */
         .lt-names {
           left: 0;
           right: 0;
-          top: 4.5%;
+          top: 6.5%;
           text-align: center;
           color: #fff;
           z-index: 20;
@@ -1111,11 +1196,11 @@ export default function LotusStoryInvitation({
           text-shadow:
             0 0 1.8cqw #fff,
             0 0 0.5cqw #fff;
-          animation: lt-pop 1s 0.4s both;
+          animation: lt-pop 0.85s 0.2s both;
         }
 
         .lt-names h2.lt-b {
-          animation-delay: 3.2s;
+          animation-delay: 1.4s;
         }
 
         .lt-names p {
@@ -1123,24 +1208,24 @@ export default function LotusStoryInvitation({
           font-weight: 600;
           text-shadow: 0 0.2cqw 0.8cqw #000;
           margin: 1cqw 0;
-          animation: lt-fade 1s 1.4s both;
+          animation: lt-fade 0.8s 0.65s both;
         }
 
         .lt-names p.lt-w {
           font-size: 3.2cqw;
           margin: 2cqw 0 0;
-          animation-delay: 2.6s;
+          animation-delay: 1.05s;
         }
 
         .lt-names p.lt-d {
-          animation-delay: 4.4s;
+          animation-delay: 1.85s;
         }
 
         /* Final scene */
         .lt-end {
           left: 0;
           right: 0;
-          top: 6%;
+          top: 8%;
           text-align: center;
           color: #fff;
           font-size: 10cqw;
@@ -1151,7 +1236,7 @@ export default function LotusStoryInvitation({
             0 0 3cqw #7a5fc0,
             0 0.3cqw 1cqw #4a3a80;
           z-index: 20;
-          animation: lt-pop 2s 0.6s both;
+          animation: lt-pop 1.1s 0.25s both;
         }
 
         .lt-end small {
@@ -1160,198 +1245,7 @@ export default function LotusStoryInvitation({
           margin-top: 2cqw;
           letter-spacing: 0.4cqw;
           font-weight: 600;
-          animation: lt-fade 2s 2s both;
-        }
-
-        /* Tap for music subtle pill */
-        .lt-music-hint {
-          position: absolute;
-          top: 5.5cqw;
-          right: 3cqw;
-          z-index: 95;
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 6px 12px;
-          border-radius: 999px;
-          border: 1px solid rgba(241, 219, 164, 0.7);
-          background: rgba(24, 14, 10, 0.72);
-          backdrop-filter: blur(8px);
-          color: #fff3c4;
-          font-size: 11px;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-weight: 600;
-          cursor: pointer;
-          box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-          transition: transform 0.2s, background 0.2s;
-        }
-
-        .lt-music-hint:hover {
-          transform: scale(1.04);
-          background: rgba(38, 22, 14, 0.88);
-        }
-
-        /* Bottom interactive controls */
-        .lt-controls {
-          position: absolute;
-          left: 3cqw;
-          right: 3cqw;
-          bottom: max(2.6cqw, env(safe-area-inset-bottom, 0px));
-          z-index: 95;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 6px;
-          pointer-events: auto;
-        }
-
-        .lt-controls-left {
-          display: flex;
-          align-items: center;
-          gap: 5px;
-        }
-
-        .lt-ctrl-btn {
-          width: 32px;
-          height: 32px;
-          border-radius: 999px;
-          border: 1px solid rgba(241, 219, 164, 0.45);
-          background: rgba(20, 12, 8, 0.56);
-          backdrop-filter: blur(8px);
-          color: #fff6dc;
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: background 0.2s, transform 0.15s, border-color 0.2s;
-        }
-
-        .lt-ctrl-btn:hover {
-          background: rgba(34, 20, 13, 0.82);
-          border-color: rgba(241, 219, 164, 0.85);
-        }
-
-        .lt-ctrl-btn:active {
-          transform: scale(0.94);
-        }
-
-        .lt-ctrl-sound-on {
-          background: rgba(193, 138, 42, 0.82);
-          border-color: #fff2c4;
-          color: #1a0f08;
-        }
-
-        .lt-scene-pill {
-          padding: 5px 10px;
-          border-radius: 999px;
-          background: rgba(20, 12, 8, 0.52);
-          backdrop-filter: blur(8px);
-          border: 1px solid rgba(241, 219, 164, 0.3);
-          color: #f8ebbf;
-          font-size: 10.5px;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-weight: 600;
-          letter-spacing: 0.03em;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          max-width: 44%;
-        }
-
-        /* Laptop chapter sidebar */
-        .lt-laptop-rail {
-          position: relative;
-          z-index: 3;
-          margin-left: 28px;
-          width: 230px;
-          max-height: min(86dvh, 760px);
-          overflow-y: auto;
-          padding: 18px 16px;
-          border-radius: 20px;
-          background: rgba(24, 14, 10, 0.72);
-          border: 1px solid rgba(212, 175, 55, 0.35);
-          backdrop-filter: blur(14px);
-          box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-          display: none;
-          flex-direction: column;
-          gap: 12px;
-        }
-
-        @media (min-width: 960px) {
-          .lt-laptop .lt-laptop-rail {
-            display: flex;
-          }
-        }
-
-        .lt-rail-header {
-          padding-bottom: 10px;
-          border-bottom: 1px solid rgba(212, 175, 55, 0.22);
-        }
-
-        .lt-rail-eyebrow {
-          display: block;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-size: 9.5px;
-          font-weight: 700;
-          letter-spacing: 0.16em;
-          color: #e5b94c;
-        }
-
-        .lt-rail-title {
-          margin-top: 4px;
-          font-size: 17px;
-          font-weight: 700;
-          color: #fff6df;
-          line-height: 1.2;
-        }
-
-        .lt-rail-list {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-
-        .lt-rail-item {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          width: 100%;
-          padding: 8px 10px;
-          border-radius: 12px;
-          border: 1px solid transparent;
-          background: rgba(255, 248, 226, 0.04);
-          color: #e9d9b7;
-          font-family: system-ui, -apple-system, sans-serif;
-          font-size: 12px;
-          font-weight: 600;
-          text-align: left;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .lt-rail-item:hover {
-          background: rgba(212, 175, 55, 0.16);
-          border-color: rgba(212, 175, 55, 0.35);
-        }
-
-        .lt-rail-item.active {
-          background: linear-gradient(135deg, rgba(212, 175, 55, 0.28), rgba(193, 18, 31, 0.24));
-          border-color: rgba(241, 219, 164, 0.65);
-          color: #fffaf0;
-        }
-
-        .lt-rail-num {
-          font-family: ui-monospace, SFMono-Regular, monospace;
-          font-size: 10px;
-          color: #e5b94c;
-          opacity: 0.9;
-        }
-
-        .lt-rail-name {
-          flex: 1;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          white-space: nowrap;
+          animation: lt-fade 1s 0.85s both;
         }
       `}</style>
     </div>

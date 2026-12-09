@@ -707,13 +707,13 @@ function getDefaultData(): DBStore {
       {
         id: "tpl-wedding-storybook-10",
         slug: "lotus-temple-animated-wedding",
-        title: "Rahul & Soniya — Royal Lotus Animated Wedding Story",
+        title: "Rahul & Soniya — Royal Lotus Wedding Invitation",
         occasion: "Wedding",
         rendererId: "wedding-storybook-lotus",
-        description: "Cinematic 9-scene animated Indian wedding story with 3D opening temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi, Mehndi, Sangeet, Baraat, Wedding & Reception plates, all 9 scene images replaceable, and Din Shagna Da soundtrack.",
+        description: "Interactive 9-slide WhatsApp Status–style Indian wedding invitation with 3D carved temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi, Mehndi, Sangeet, Baraat, Wedding & Reception plates, all 9 scene images replaceable, and Din Shagna Da soundtrack.",
         previewImage: "/images/templates/lotus-temple-story-card.webp",
         liveDemoUrl: "/template-10",
-        badge: "🎬 STORY • 9 SCENES",
+        badge: "🪷 ROYAL • 9 SCENES",
         tier: "ROYAL",
         status: "ACTIVE",
         isActive: true,
@@ -812,6 +812,12 @@ class StoreService {
             tpl.previewImage === "/images/templates/editorial-video-card-v2.webp"
           ) {
             tpl.previewImage = "/images/templates/editorial-video-card-v3.webp";
+            repairedStaleImage = true;
+          }
+          if (tpl.id === "tpl-wedding-storybook-10" && (tpl.badge === "🎬 STORY • 9 SCENES" || tpl.description?.includes("scrollable"))) {
+            tpl.title = "Rahul & Soniya — Royal Lotus Wedding Invitation";
+            tpl.badge = "🪷 ROYAL • 9 SCENES";
+            tpl.description = "Interactive 9-slide WhatsApp Status–style Indian wedding invitation with 3D carved temple doors, Lord Ganesh blessing, couple on glowing lotus, Haldi, Mehndi, Sangeet, Baraat, Wedding & Reception plates, all 9 scene images replaceable, and Din Shagna Da soundtrack.";
             repairedStaleImage = true;
           }
         }
