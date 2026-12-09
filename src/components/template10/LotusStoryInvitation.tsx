@@ -150,6 +150,7 @@ interface StatusSlideDescriptor {
   durationSec: number;
   image: string;
   origin: string;
+  laptopBgPos: string;
   bokehColor: string;
   bokehCount: number;
   y0: number;
@@ -181,6 +182,7 @@ export default function LotusStoryInvitation({
         durationSec: 8,
         image: custom.sceneImg1 || DEFAULT_LOTUS_SCENE_IMAGES.ganesh,
         origin: '50% 45%',
+        laptopBgPos: '50% 34%',
         bokehColor: '#fff3b0',
         bokehCount: 20,
         y0: 10,
@@ -194,6 +196,7 @@ export default function LotusStoryInvitation({
         durationSec: 8.5,
         image: custom.sceneImg2 || DEFAULT_LOTUS_SCENE_IMAGES.couple,
         origin: '50% 65%',
+        laptopBgPos: '50% 78%',
         bokehColor: '#ffe9a8',
         bokehCount: 26,
         y0: 30,
@@ -214,6 +217,7 @@ export default function LotusStoryInvitation({
         durationSec: 6.5,
         image: ev.photo || fallbackImg,
         origin: preset.origin,
+        laptopBgPos: '50% 72%',
         bokehColor: preset.bokeh,
         bokehCount: preset.bokehCount,
         y0: preset.y0,
@@ -232,6 +236,7 @@ export default function LotusStoryInvitation({
       durationSec: 7,
       image: custom.sceneImg9 || DEFAULT_LOTUS_SCENE_IMAGES.final,
       origin: '50% 65%',
+      laptopBgPos: '50% 76%',
       bokehColor: '#ffffff',
       bokehCount: 30,
       y0: 0,
@@ -516,6 +521,7 @@ export default function LotusStoryInvitation({
           className="lt-bg"
           style={{
             backgroundImage: `url("${slide.image}")`,
+            backgroundPosition: isLaptopLayout ? slide.laptopBgPos : 'center',
             transformOrigin: slide.origin,
           }}
         />
@@ -717,6 +723,7 @@ export default function LotusStoryInvitation({
           inset: 0;
           width: 100%;
           height: 100%;
+          container-type: size;
           background: #120b08;
           overflow: hidden;
           display: flex;
@@ -760,7 +767,8 @@ export default function LotusStoryInvitation({
           width: 100%;
           height: 100%;
           overflow: hidden;
-          container-type: inline-size;
+          container-type: size;
+          --u: 1cqw;
           background: #000;
           cursor: pointer;
           z-index: 2;
@@ -768,20 +776,21 @@ export default function LotusStoryInvitation({
 
         .lt-laptop .lt-stage {
           position: relative;
-          height: min(94dvh, 920px);
-          aspect-ratio: 9 / 16;
-          max-width: calc(100vw - 32px);
+          box-sizing: border-box;
+          height: min(calc(100cqh - 24px), 880px);
+          width: min(calc(100cqw - 32px), calc(min(calc(100cqh - 24px), 880px) * 0.82));
           overflow: hidden;
-          container-type: inline-size;
+          container-type: size;
+          --u: min(0.88cqw, 0.58cqh);
           background: #000;
           cursor: pointer;
           z-index: 2;
-          border-radius: 26px;
-          border: 2px solid rgba(212, 175, 55, 0.55);
+          border-radius: 24px;
+          border: 2px solid rgba(212, 175, 55, 0.6);
           box-shadow:
-            0 28px 90px rgba(0, 0, 0, 0.75),
-            0 0 0 8px rgba(18, 11, 8, 0.55),
-            0 0 42px rgba(201, 162, 74, 0.22);
+            0 24px 72px rgba(0, 0, 0, 0.72),
+            0 0 0 6px rgba(18, 11, 8, 0.5),
+            0 0 40px rgba(201, 162, 74, 0.22);
         }
 
         .lt-stage.lt-pause * {
@@ -1022,21 +1031,33 @@ export default function LotusStoryInvitation({
 
         /* Gold scalloped ceremony date plate */
         .lt-plate {
-          left: 8%;
-          top: 7%;
-          width: 84%;
+          left: 50%;
+          top: 6%;
+          width: min(86%, calc(88 * var(--u)));
+          transform: translateX(-50%);
           text-align: center;
-          padding: 3.4cqw 4cqw 3.6cqw;
+          padding: calc(3.2 * var(--u)) calc(4 * var(--u)) calc(3.4 * var(--u));
           color: #2a2118;
           background: radial-gradient(ellipse at 50% 30%, #fffaf0, #f1dba4);
-          border: 0.7cqw solid #c9a24a;
-          border-radius: 7cqw / 5cqw;
+          border: calc(0.7 * var(--u)) solid #c9a24a;
+          border-radius: calc(7 * var(--u)) / calc(5 * var(--u));
           box-shadow:
-            inset 0 0 0 0.6cqw #f8ebbf,
-            inset 0 0 0 1cqw #c9a24a,
-            0 1.4cqw 3.5cqw rgba(0, 0, 0, 0.4);
-          animation: lt-drop 0.85s 0.2s both;
+            inset 0 0 0 calc(0.6 * var(--u)) #f8ebbf,
+            inset 0 0 0 calc(1 * var(--u)) #c9a24a,
+            0 calc(1.4 * var(--u)) calc(3.5 * var(--u)) rgba(0, 0, 0, 0.4);
+          animation: lt-drop-center 0.85s 0.2s both;
           z-index: 20;
+        }
+
+        @keyframes lt-drop-center {
+          from {
+            opacity: 0;
+            transform: translate(-50%, -10cqw);
+          }
+          to {
+            opacity: 1;
+            transform: translate(-50%, 0);
+          }
         }
 
         .lt-plate:before,
@@ -1044,37 +1065,37 @@ export default function LotusStoryInvitation({
           content: '';
           position: absolute;
           top: 50%;
-          width: 3cqw;
-          height: 3cqw;
-          margin-top: -1.5cqw;
+          width: calc(3 * var(--u));
+          height: calc(3 * var(--u));
+          margin-top: calc(-1.5 * var(--u));
           border-radius: 50%;
           background: radial-gradient(#fff3c4, #c9a24a);
         }
 
         .lt-plate:before {
-          left: -1.4cqw;
+          left: calc(-1.4 * var(--u));
         }
 
         .lt-plate:after {
-          right: -1.4cqw;
+          right: calc(-1.4 * var(--u));
         }
 
         .lt-plate h3 {
-          font-size: 9cqw;
+          font-size: calc(9 * var(--u));
           line-height: 1.1;
           font-weight: 700;
           margin: 0;
         }
 
         .lt-plate p {
-          font-size: 4.4cqw;
-          margin-top: 1.2cqw;
+          font-size: calc(4.4 * var(--u));
+          margin-top: calc(1.2 * var(--u));
           font-weight: 600;
           line-height: 1.25;
         }
 
         .lt-plate p + p {
-          font-size: 4.6cqw;
+          font-size: calc(4.6 * var(--u));
         }
 
         /* Matching 3D Carved Sandstone & Teak Temple Doors */
@@ -1099,12 +1120,20 @@ export default function LotusStoryInvitation({
           z-index: 6;
         }
 
+        .lt-laptop .lt-door {
+          background-size: cover;
+        }
+
         .lt-door-l {
           left: 0;
           background-image: url('/storybook-lotus-assets/00-door-left.webp');
           background-position: right center;
           transform-origin: left center;
           transform: rotateY(0deg);
+        }
+
+        .lt-laptop .lt-door-l {
+          background-position: right 22%;
         }
 
         .lt-door-l.lt-door-opening {
@@ -1119,6 +1148,10 @@ export default function LotusStoryInvitation({
           transform: rotateY(0deg);
         }
 
+        .lt-laptop .lt-door-r {
+          background-position: left 22%;
+        }
+
         .lt-door-r.lt-door-opening {
           animation: lt-openR 3.2s 0.08s cubic-bezier(0.32, 0.05, 0.22, 1) forwards;
         }
@@ -1130,7 +1163,7 @@ export default function LotusStoryInvitation({
           display: flex;
           align-items: flex-end;
           justify-content: center;
-          padding-bottom: 13cqw;
+          padding-bottom: calc(10 * var(--u));
           pointer-events: none;
         }
 
@@ -1140,16 +1173,16 @@ export default function LotusStoryInvitation({
           flex-direction: column;
           align-items: center;
           justify-content: center;
-          gap: 1cqw;
-          padding: 3.4cqw 9cqw;
+          gap: calc(1 * var(--u));
+          padding: calc(3.2 * var(--u)) calc(8.8 * var(--u));
           border-radius: 999px;
-          border: 0.65cqw solid #e7c675;
+          border: calc(0.65 * var(--u)) solid #e7c675;
           background: radial-gradient(ellipse at 50% 25%, #fffaf0 0%, #f1dba4 62%, #d9b45f 100%);
           color: #3d1d0c;
           box-shadow:
-            inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.9),
-            0 1.6cqw 4.5cqw rgba(0, 0, 0, 0.6),
-            0 0 4cqw rgba(247, 211, 114, 0.55);
+            inset 0 0 0 calc(0.45 * var(--u)) rgba(255, 250, 236, 0.9),
+            0 calc(1.6 * var(--u)) calc(4.5 * var(--u)) rgba(0, 0, 0, 0.6),
+            0 0 calc(4 * var(--u)) rgba(247, 211, 114, 0.55);
           cursor: pointer;
           transition: transform 0.2s ease, box-shadow 0.2s ease;
           animation: lt-cta-pulse 2.4s ease-in-out infinite;
@@ -1158,9 +1191,9 @@ export default function LotusStoryInvitation({
         .lt-tap-open-btn:hover {
           transform: scale(1.04);
           box-shadow:
-            inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.95),
-            0 2cqw 5.5cqw rgba(0, 0, 0, 0.65),
-            0 0 5.5cqw rgba(255, 224, 130, 0.8);
+            inset 0 0 0 calc(0.45 * var(--u)) rgba(255, 250, 236, 0.95),
+            0 calc(2 * var(--u)) calc(5.5 * var(--u)) rgba(0, 0, 0, 0.65),
+            0 0 calc(5.5 * var(--u)) rgba(255, 224, 130, 0.8);
         }
 
         .lt-tap-open-btn:active {
@@ -1169,7 +1202,7 @@ export default function LotusStoryInvitation({
 
         .lt-tap-open-kicker {
           font-family: system-ui, -apple-system, sans-serif;
-          font-size: 2.6cqw;
+          font-size: calc(2.6 * var(--u));
           font-weight: 700;
           letter-spacing: 0.22em;
           color: #8c4a12;
@@ -1178,7 +1211,7 @@ export default function LotusStoryInvitation({
 
         .lt-tap-open-main {
           font-family: 'Playfair Display', Georgia, serif;
-          font-size: 5.8cqw;
+          font-size: calc(5.8 * var(--u));
           font-weight: 700;
           letter-spacing: 0.04em;
           color: #3b1709;
@@ -1190,32 +1223,32 @@ export default function LotusStoryInvitation({
           100% {
             transform: scale(1);
             box-shadow:
-              inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.9),
-              0 1.6cqw 4.5cqw rgba(0, 0, 0, 0.6),
-              0 0 3.2cqw rgba(247, 211, 114, 0.45);
+              inset 0 0 0 calc(0.45 * var(--u)) rgba(255, 250, 236, 0.9),
+              0 calc(1.6 * var(--u)) calc(4.5 * var(--u)) rgba(0, 0, 0, 0.6),
+              0 0 calc(3.2 * var(--u)) rgba(247, 211, 114, 0.45);
           }
           50% {
             transform: scale(1.03);
             box-shadow:
-              inset 0 0 0 0.45cqw rgba(255, 250, 236, 0.95),
-              0 2cqw 5.5cqw rgba(0, 0, 0, 0.65),
-              0 0 5.5cqw rgba(255, 224, 130, 0.78);
+              inset 0 0 0 calc(0.45 * var(--u)) rgba(255, 250, 236, 0.95),
+              0 calc(2 * var(--u)) calc(5.5 * var(--u)) rgba(0, 0, 0, 0.65),
+              0 0 calc(5.5 * var(--u)) rgba(255, 224, 130, 0.78);
           }
         }
 
         .lt-skt {
           left: 0;
           right: 0;
-          bottom: 14%;
+          bottom: 11%;
           text-align: center;
           font-family: 'Tiro Devanagari Hindi', serif;
-          font-size: 8.6cqw;
+          font-size: calc(8.6 * var(--u));
           color: #c1121f;
           text-shadow:
-            0 0 2.2cqw #fff,
-            0 0 0.6cqw #fff;
+            0 0 calc(2.2 * var(--u)) #fff,
+            0 0 calc(0.6 * var(--u)) #fff;
           z-index: 9;
-          padding: 0 4cqw;
+          padding: 0 calc(4 * var(--u));
           animation: lt-pop 1.4s 0.7s both;
         }
 
@@ -1223,21 +1256,21 @@ export default function LotusStoryInvitation({
         .lt-names {
           left: 0;
           right: 0;
-          top: 6.5%;
+          top: 5.5%;
           text-align: center;
           color: #fff;
           z-index: 20;
-          padding: 0 4cqw;
+          padding: 0 calc(4 * var(--u));
         }
 
         .lt-names h2 {
-          font-size: 10.5cqw;
+          font-size: calc(10.5 * var(--u));
           line-height: 1.08;
           font-weight: 700;
           color: #c1121f;
           text-shadow:
-            0 0 1.8cqw #fff,
-            0 0 0.5cqw #fff;
+            0 0 calc(1.8 * var(--u)) #fff,
+            0 0 calc(0.5 * var(--u)) #fff;
           animation: lt-pop 0.85s 0.2s both;
         }
 
@@ -1246,16 +1279,16 @@ export default function LotusStoryInvitation({
         }
 
         .lt-names p {
-          font-size: 3.5cqw;
+          font-size: calc(3.5 * var(--u));
           font-weight: 600;
-          text-shadow: 0 0.2cqw 0.8cqw #000;
-          margin: 1cqw 0;
+          text-shadow: 0 calc(0.2 * var(--u)) calc(0.8 * var(--u)) #000;
+          margin: calc(1 * var(--u)) 0;
           animation: lt-fade 0.8s 0.65s both;
         }
 
         .lt-names p.lt-w {
-          font-size: 3.2cqw;
-          margin: 2cqw 0 0;
+          font-size: calc(3.2 * var(--u));
+          margin: calc(2 * var(--u)) 0 0;
           animation-delay: 1.05s;
         }
 
@@ -1267,25 +1300,25 @@ export default function LotusStoryInvitation({
         .lt-end {
           left: 0;
           right: 0;
-          top: 8%;
+          top: 7%;
           text-align: center;
           color: #fff;
-          font-size: 10cqw;
+          font-size: calc(10 * var(--u));
           line-height: 1.12;
           font-weight: 700;
-          padding: 0 5cqw;
+          padding: 0 calc(5 * var(--u));
           text-shadow:
-            0 0 3cqw #7a5fc0,
-            0 0.3cqw 1cqw #4a3a80;
+            0 0 calc(3 * var(--u)) #7a5fc0,
+            0 calc(0.3 * var(--u)) calc(1 * var(--u)) #4a3a80;
           z-index: 20;
           animation: lt-pop 1.1s 0.25s both;
         }
 
         .lt-end small {
           display: block;
-          font-size: 4cqw;
-          margin-top: 2cqw;
-          letter-spacing: 0.4cqw;
+          font-size: calc(4 * var(--u));
+          margin-top: calc(2 * var(--u));
+          letter-spacing: calc(0.4 * var(--u));
           font-weight: 600;
           animation: lt-fade 1s 0.85s both;
         }

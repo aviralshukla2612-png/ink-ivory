@@ -308,8 +308,13 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     programmaticScrollUntilRef.current = Date.now() + 850;
     handoverAudio(fromSlot, target);
     setDevice(target);
+    const root = scrollContainerRef.current;
     const el = target === 'phone' ? phoneSectionRef.current : laptopSectionRef.current;
-    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (root && el) {
+      root.scrollTo({ top: target === 'phone' ? 0 : el.offsetTop, behavior: 'smooth' });
+    } else {
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   };
 
   const handlePrev = () => {
@@ -434,7 +439,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             ========================================================================= */}
         <section
           ref={phoneSectionRef}
-          className="relative min-h-[calc(100dvh-64px)] w-full flex flex-col items-center justify-center p-0 sm:px-4 sm:py-5 overflow-hidden"
+          className="relative min-h-full w-full flex flex-col items-center justify-center p-0 sm:px-4 sm:py-5 overflow-hidden"
           style={{ backgroundColor: stageTheme.baseColor }}
         >
           {/* Custom Theme-Matched Non-Blur Architectural / Flat-Lay Backdrop */}
@@ -475,7 +480,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             ========================================================================= */}
         <section
           ref={laptopSectionRef}
-          className="relative h-[calc(100dvh-64px)] min-h-[calc(100dvh-64px)] w-full p-0 m-0 bg-[#091321] overflow-hidden"
+          className="relative h-full min-h-full w-full p-0 m-0 bg-[#091321] overflow-hidden"
         >
           {/* Floating Back-to-Mobile Pill */}
           <button
