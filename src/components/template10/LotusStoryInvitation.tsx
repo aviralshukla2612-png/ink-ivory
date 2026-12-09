@@ -249,9 +249,9 @@ export default function LotusStoryInvitation({
 
   const totalSlides = slides.length;
   const [doorsOpened, setDoorsOpened] = useState(false);
+  const [doorsFinished, setDoorsFinished] = useState(false);
   const [activeIdx, setActiveIdx] = useState(0);
   const [prevIdx, setPrevIdx] = useState<number | null>(null);
-  const [slideRunId, setSlideRunId] = useState(1);
   const [isHolding, setIsHolding] = useState(false);
   const [isStudioPinned, setIsStudioPinned] = useState(false);
   const [isNarrow, setIsNarrow] = useState(false);
@@ -260,6 +260,7 @@ export default function LotusStoryInvitation({
   const petalsHostRef = useRef<HTMLDivElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const doorFinishTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedAtRef = useRef<number>(Date.now());
   const remainingMsRef = useRef<number>((slides[0]?.durationSec || 8) * 1000);
@@ -325,12 +326,12 @@ export default function LotusStoryInvitation({
       if (prevClearTimerRef.current) clearTimeout(prevClearTimerRef.current);
 
       if (current !== clamped) {
+        if (current === 0) setDoorsFinished(true);
         setPrevIdx(current);
         prevClearTimerRef.current = setTimeout(() => setPrevIdx(null), 650);
       }
 
       setActiveIdx(clamped);
-      setSlideRunId((r) => r + 1);
       setIsStudioPinned(pinForStudio);
 
       const durMs = (slidesRef.current[clamped]?.durationSec || 6.5) * 1000;
@@ -353,7 +354,10 @@ export default function LotusStoryInvitation({
     if (doorsOpenedRef.current) return;
     onUnlockAudio();
     setDoorsOpened(true);
-    setSlideRunId((r) => r + 1);
+    if (doorFinishTimerRef.current) clearTimeout(doorFinishTimerRef.current);
+    doorFinishTimerRef.current = setTimeout(() => {
+      setDoorsFinished(true);
+    }, 3350);
     const durMs = (slidesRef.current[0]?.durationSec || 8) * 1000;
     scheduleNext(durMs);
   }, [onUnlockAudio, scheduleNext]);
@@ -363,6 +367,7 @@ export default function LotusStoryInvitation({
     return () => {
       clearTimers();
       if (prevClearTimerRef.current) clearTimeout(prevClearTimerRef.current);
+      if (doorFinishTimerRef.current) clearTimeout(doorFinishTimerRef.current);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
   }, [clearTimers]);
@@ -370,7 +375,10 @@ export default function LotusStoryInvitation({
   // Studio focus jump (opens doors automatically and pins slide cleanly while editing text/image)
   useEffect(() => {
     if (!focusCommand) return;
-    if (!doorsOpenedRef.current) setDoorsOpened(true);
+    if (!doorsOpenedRef.current) {
+      setDoorsOpened(true);
+      setDoorsFinished(true);
+    }
     goToSlide(focusCommand.sceneIndex, Boolean(focusCommand.pauseForEdit));
   }, [focusCommand, goToSlide]);
 
@@ -512,7 +520,7 @@ export default function LotusStoryInvitation({
     custom.names ||
     'Rahul & Soniya';
 
-  const renderSlideContent = (slide: StatusSlideDescriptor, idx: number) => {
+  const renderSlideContent = (slide: StatusSlideDescriptor, idx: number, isOutgoing: boolean) => {
     const bokehDots = makeBokehDots(idx + 1, slide.bokehCount, slide.y0, slide.y1);
 
     return (
@@ -529,7 +537,7 @@ export default function LotusStoryInvitation({
         {slide.kind === 'ganesh' && (
           <>
             <div className="lt-sun" />
-            {!(isStudio && isStudioPinned) && (
+            {!doorsFinished && !isOutgoing && !(isStudio && isStudioPinned) && (
               <>
                 <div className={`lt-door lt-door-l ${doorsOpened ? 'lt-door-opening' : ''}`} />
                 <div className={`lt-door lt-door-r ${doorsOpened ? 'lt-door-opening' : ''}`} />
@@ -666,18 +674,18 @@ export default function LotusStoryInvitation({
         {/* Falling Petals Layer */}
         <div className="lt-petals" ref={petalsHostRef} />
 
-        {/* Active + Outgoing Crossfade Slides */}
+        {/* Active + Outgoing Crossfade Slides (stable key prevents remounting doors during crossfade) */}
         {slides.map((sl, idx) => {
           const isCurrent = idx === activeIdx;
           const isOutgoing = idx === prevIdx && idx !== activeIdx;
           if (!isCurrent && !isOutgoing) return null;
           return (
             <div
-              key={isCurrent ? `${sl.key}-${slideRunId}` : `${sl.key}-prev`}
+              key={sl.key}
               className={`lt-scene ${isCurrent ? 'on' : 'out'}`}
               style={{ zIndex: isCurrent ? 12 : 8 }}
             >
-              {renderSlideContent(sl, idx)}
+              {renderSlideContent(sl, idx, isOutgoing)}
             </div>
           );
         })}
