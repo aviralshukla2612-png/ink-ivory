@@ -14,6 +14,7 @@ export interface AdminActor {
   email: string;
   name?: string;
   hasCustomPassword?: boolean;
+  totpEnabled?: boolean;
 }
 
 export interface AdminContextType {

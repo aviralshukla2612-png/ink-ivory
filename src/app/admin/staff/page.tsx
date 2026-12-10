@@ -44,6 +44,8 @@ export default function AdminStaffPage() {
   const [adminDisplayName, setAdminDisplayName] = useState('');
   const [adminLoginId, setAdminLoginId] = useState('');
   const [currentPassword, setCurrentPassword] = useState('');
+  const [credTotpCode, setCredTotpCode] = useState('');
+  const [credRequiresTotp, setCredRequiresTotp] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showCurrentPass, setShowCurrentPass] = useState(false);
@@ -56,12 +58,17 @@ export default function AdminStaffPage() {
   const [invitePassword, setInvitePassword] = useState('');
   const [showInvitePass, setShowInvitePass] = useState(false);
   const [role, setRole] = useState<'ADMIN' | 'FINANCE' | 'CONTENT_MANAGER' | 'SUPPORT'>('SUPPORT');
+  const [inviteAdminPassword, setInviteAdminPassword] = useState('');
+  const [inviteTotpCode, setInviteTotpCode] = useState('');
 
-  // Edit existing staff modal state (change ID / reset password / rename)
+  // Edit existing staff modal state (change ID / reset password / rename / promote)
   const [editingStaff, setEditingStaff] = useState<StaffUser | null>(null);
   const [editName, setEditName] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editPassword, setEditPassword] = useState('');
+  const [editPendingRole, setEditPendingRole] = useState<StaffUser['role'] | null>(null);
+  const [editAdminPassword, setEditAdminPassword] = useState('');
+  const [editTotpCode, setEditTotpCode] = useState('');
   const [showEditPass, setShowEditPass] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -78,6 +85,10 @@ export default function AdminStaffPage() {
   }, [actor]);
 
   const fetchStaff = useCallback(async () => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const res = await apiRequest<StaffUser[]>('/api/admin/staff');
@@ -91,7 +102,7 @@ export default function AdminStaffPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [canManage]);
 
   useEffect(() => {
     fetchStaff();
@@ -99,8 +110,12 @@ export default function AdminStaffPage() {
 
   const handleUpdateCredentials = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!currentPassword.trim()) {
+    if (!currentPassword) {
       showToast('error', 'Please enter your current password to confirm changes.');
+      return;
+    }
+    if ((actor?.totpEnabled || credRequiresTotp) && credTotpCode.trim().length < 6) {
+      showToast('error', 'Please enter your 6-digit authenticator code (2FA).');
       return;
     }
     if (newPassword && newPassword.length < 8) {
@@ -115,8 +130,9 @@ export default function AdminStaffPage() {
     setSavingCredentials(true);
     try {
       const payload: Record<string, string> = {
-        currentPassword: currentPassword.trim(),
+        currentPassword,
       };
+      if (credTotpCode.trim()) payload.totpCode = credTotpCode.trim();
       if (adminLoginId.trim()) payload.newEmail = adminLoginId.trim().toLowerCase();
       if (adminDisplayName.trim()) payload.name = adminDisplayName.trim();
       if (newPassword) payload.newPassword = newPassword;
@@ -127,14 +143,16 @@ export default function AdminStaffPage() {
         credentials: 'include',
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
         setCurrentPassword('');
+        setCredTotpCode('');
+        setCredRequiresTotp(false);
         setNewPassword('');
         setConfirmPassword('');
         await refreshAuth();
-        await fetchStaff();
+        if (canManage) await fetchStaff();
         showToast(
           'success',
           newPassword
@@ -142,7 +160,8 @@ export default function AdminStaffPage() {
             : `Admin account updated (${data.actor?.email})!`
         );
       } else {
-        showToast('error', data?.error?.message || data?.error || 'Failed to update credentials.');
+        if (data?.requiresTotp) setCredRequiresTotp(true);
+        showToast('error', data?.error?.message || data?.error || data?.message || 'Failed to update credentials.');
       }
     } catch {
       showToast('error', 'Network error updating admin credentials.');
@@ -154,8 +173,12 @@ export default function AdminStaffPage() {
   const handleInviteStaff = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !email.trim()) return;
-    if (invitePassword && invitePassword.length < 8) {
-      showToast('error', 'Staff password must be at least 8 characters.');
+    if (!invitePassword || invitePassword.length < 8) {
+      showToast('error', 'Initial password is required and must be at least 8 characters.');
+      return;
+    }
+    if (role === 'ADMIN' && !inviteAdminPassword) {
+      showToast('error', 'Enter your current admin password to create a Full Administrator.');
       return;
     }
 
@@ -165,8 +188,12 @@ export default function AdminStaffPage() {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         role,
+        password: invitePassword,
       };
-      if (invitePassword) payload.password = invitePassword;
+      if (role === 'ADMIN' && inviteAdminPassword) {
+        payload.currentPassword = inviteAdminPassword;
+        if (inviteTotpCode.trim()) payload.totpCode = inviteTotpCode.trim();
+      }
 
       const res = await apiRequest<StaffUser>('/api/admin/staff', {
         method: 'POST',
@@ -179,6 +206,8 @@ export default function AdminStaffPage() {
         setName('');
         setEmail('');
         setInvitePassword('');
+        setInviteAdminPassword('');
+        setInviteTotpCode('');
         fetchStaff();
       } else {
         showToast('error', res.error?.message || 'Failed to create staff member.');
@@ -190,11 +219,14 @@ export default function AdminStaffPage() {
     }
   };
 
-  const openEditStaffModal = (s: StaffUser) => {
+  const openEditStaffModal = (s: StaffUser, pendingRole: StaffUser['role'] | null = null) => {
     setEditingStaff(s);
     setEditName(s.name || '');
     setEditEmail(s.email || '');
     setEditPassword('');
+    setEditPendingRole(pendingRole);
+    setEditAdminPassword('');
+    setEditTotpCode('');
     setShowEditPass(false);
   };
 
@@ -206,12 +238,28 @@ export default function AdminStaffPage() {
       return;
     }
 
+    const isTargetAdmin = editingStaff.role === 'ADMIN';
+    const isPromoting = !isTargetAdmin && editPendingRole === 'ADMIN';
+    const isEmailChanged =
+      editEmail.trim().toLowerCase() !== (editingStaff.email || '').toLowerCase();
+    const needsStepUp = isPromoting || (isTargetAdmin && (Boolean(editPassword) || isEmailChanged));
+
+    if (needsStepUp && !editAdminPassword) {
+      showToast('error', 'Enter your current admin password to confirm administrator security changes.');
+      return;
+    }
+
     setSavingEdit(true);
     try {
       const payload: Record<string, string> = {};
       if (editName.trim()) payload.name = editName.trim();
       if (editEmail.trim()) payload.email = editEmail.trim().toLowerCase();
       if (editPassword) payload.password = editPassword;
+      if (editPendingRole) payload.role = editPendingRole;
+      if (needsStepUp && editAdminPassword) {
+        payload.currentPassword = editAdminPassword;
+        if (editTotpCode.trim()) payload.totpCode = editTotpCode.trim();
+      }
 
       const res = await apiRequest<StaffUser>(`/api/admin/staff/${encodeURIComponent(editingStaff.id)}`, {
         method: 'PATCH',
@@ -221,6 +269,9 @@ export default function AdminStaffPage() {
       if (res.success) {
         showToast('success', `Updated login credentials for ${editName || editingStaff.name}.`);
         setEditingStaff(null);
+        setEditPendingRole(null);
+        setEditAdminPassword('');
+        setEditTotpCode('');
         await refreshAuth();
         fetchStaff();
       } else {
@@ -233,9 +284,13 @@ export default function AdminStaffPage() {
     }
   };
 
-  const handleRoleChange = async (userId: string, newRole: string) => {
+  const handleRoleChange = async (staffMember: StaffUser, newRole: StaffUser['role']) => {
+    if (newRole === 'ADMIN' && staffMember.role !== 'ADMIN') {
+      openEditStaffModal(staffMember, 'ADMIN');
+      return;
+    }
     try {
-      const res = await apiRequest<StaffUser>(`/api/admin/staff/${encodeURIComponent(userId)}`, {
+      const res = await apiRequest<StaffUser>(`/api/admin/staff/${encodeURIComponent(staffMember.id)}`, {
         method: 'PATCH',
         body: JSON.stringify({ role: newRole }),
       });
@@ -528,6 +583,28 @@ export default function AdminStaffPage() {
             </div>
           </div>
 
+          {(actor?.totpEnabled || credRequiresTotp) && (
+            <div className="max-w-xs">
+              <label className="block text-xs font-semibold text-[#2C2114] mb-1.5">
+                Authenticator Code (2FA) <span className="text-rose-600">*</span>
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                required
+                value={credTotpCode}
+                onChange={(e) => setCredTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="6-digit code"
+                className="w-full px-3.5 py-2.5 text-xs rounded-xl bg-[#FCFAF6] border border-[#D4AF37] text-[#1F1916] font-mono tracking-[0.25em] placeholder-[#9E8975] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40"
+              />
+              <p className="text-[10.5px] text-[#7A634E] mt-1">
+                Required because 2FA is active on your account.
+              </p>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <span className="text-[11px] text-[#7A634E] flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-[#8F6E3B]" />
@@ -558,6 +635,7 @@ export default function AdminStaffPage() {
       {/* =================================================================== */}
       {/* STAFF DIRECTORY TABLE — HIGH-CONTRAST LIGHT IVORY DESIGN            */}
       {/* =================================================================== */}
+      {canManage && (
       <section className="bg-white border border-[#E6DCC8] rounded-2xl shadow-xs overflow-hidden">
         <div className="px-6 py-4 bg-[#FCFAF6] border-b border-[#EFE7D5] flex items-center justify-between">
           <div>
@@ -625,7 +703,7 @@ export default function AdminStaffPage() {
                         {canManage && !isSelf ? (
                           <select
                             value={s.role}
-                            onChange={(e) => handleRoleChange(s.id, e.target.value)}
+                            onChange={(e) => handleRoleChange(s, e.target.value as StaffUser['role'])}
                             className="px-2.5 py-1.5 text-xs font-medium bg-[#FCFAF6] border border-[#DFCEAF] rounded-lg text-[#2C2114] focus:outline-none focus:border-[#B38F24] cursor-pointer"
                           >
                             <option value="ADMIN">Admin</option>
@@ -679,6 +757,7 @@ export default function AdminStaffPage() {
           </table>
         </div>
       </section>
+      )}
 
       {/* Invite Staff Modal — Crisp Light Luxury Style */}
       {showInviteModal && (
@@ -757,6 +836,44 @@ export default function AdminStaffPage() {
                   <option value="ADMIN">Full Administrator</option>
                 </select>
               </div>
+
+              {role === 'ADMIN' && (
+                <div className="p-3.5 rounded-xl bg-amber-50/70 border border-[#E5C982] space-y-3">
+                  <p className="text-[11px] font-semibold text-[#6F4E17]">
+                    Step-Up Verification Required for New Administrator
+                  </p>
+                  <div>
+                    <label className="block text-[#2C2114] font-semibold mb-1">
+                      Your Current Admin Password <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={inviteAdminPassword}
+                      onChange={(e) => setInviteAdminPassword(e.target.value)}
+                      placeholder="Confirm your current password"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCEAF] rounded-lg text-[#1F1916] focus:outline-none focus:border-[#B38F24]"
+                    />
+                  </div>
+                  {actor?.totpEnabled && (
+                    <div>
+                      <label className="block text-[#2C2114] font-semibold mb-1">
+                        Your 6-Digit Authenticator Code (2FA) <span className="text-rose-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={inviteTotpCode}
+                        onChange={(e) => setInviteTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="6-digit code"
+                        className="w-full px-3 py-2 bg-white border border-[#DFCEAF] rounded-lg text-[#1F1916] font-mono tracking-[0.25em] focus:outline-none focus:border-[#B38F24]"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#F0E8D8]">
                 <button
@@ -841,6 +958,49 @@ export default function AdminStaffPage() {
                   </button>
                 </div>
               </div>
+
+              {(editPendingRole === 'ADMIN' ||
+                (editingStaff.role === 'ADMIN' &&
+                  (Boolean(editPassword) ||
+                    editEmail.trim().toLowerCase() !== (editingStaff.email || '').toLowerCase()))) && (
+                <div className="p-3.5 rounded-xl bg-amber-50/70 border border-[#E5C982] space-y-3">
+                  <p className="text-[11px] font-semibold text-[#6F4E17]">
+                    {editPendingRole === 'ADMIN'
+                      ? 'Confirm Promotion to Full Administrator'
+                      : 'Step-Up Verification Required for Administrator Credentials'}
+                  </p>
+                  <div>
+                    <label className="block text-[#2C2114] font-semibold mb-1">
+                      Your Current Admin Password <span className="text-rose-600">*</span>
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={editAdminPassword}
+                      onChange={(e) => setEditAdminPassword(e.target.value)}
+                      placeholder="Confirm your current password"
+                      className="w-full px-3 py-2 bg-white border border-[#DFCEAF] rounded-lg text-[#1F1916] focus:outline-none focus:border-[#B38F24]"
+                    />
+                  </div>
+                  {actor?.totpEnabled && (
+                    <div>
+                      <label className="block text-[#2C2114] font-semibold mb-1">
+                        Your 6-Digit Authenticator Code (2FA) <span className="text-rose-600">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        required
+                        value={editTotpCode}
+                        onChange={(e) => setEditTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="6-digit code"
+                        className="w-full px-3 py-2 bg-white border border-[#DFCEAF] rounded-lg text-[#1F1916] font-mono tracking-[0.25em] focus:outline-none focus:border-[#B38F24]"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-[#F0E8D8]">
                 <button

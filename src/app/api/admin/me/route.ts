@@ -1,33 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
-import { AdminRole, getAdminActor, normalizeAdminRole, ROLE_PERMISSIONS } from "@/lib/security/rbac";
+import { getAdminActor, normalizeAdminRole, ROLE_PERMISSIONS } from "@/lib/security/rbac";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
-  getAdminSecret,
   getAdminSession,
   hashPassword,
   revokeAdminSessionToken,
   revokeAllAdminSessionsForUser,
   verifyCsrfOrigin,
-  verifyPasswordHash,
 } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { UpdateAdminCredentialsSchema } from "@/lib/security/validators";
 import { logAdminAudit } from "@/lib/security/audit";
-
-function constantTimeMatch(aStr: string, bStr: string): boolean {
-  if (!aStr || !bStr) return false;
-  try {
-    const a = Buffer.from(aStr);
-    const b = Buffer.from(bStr);
-    return a.length === b.length && crypto.timingSafeEqual(a, b);
-  } catch {
-    return false;
-  }
-}
+import { verifyAdminStepUp } from "@/lib/security/admin-stepup";
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminMe");
@@ -109,6 +96,13 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  // Per-account rate limit prevents distributed currentPassword/TOTP guessing across rotating IPs
+  const rlAcct = await checkRateLimitAsync(request, "adminAuth", {
+    identifier: `cred_${actor.userId}`,
+    globalScope: true,
+  });
+  if (!rlAcct.success) return createRateLimitResponse(rlAcct);
+
   if (!verifyCsrfOrigin(request)) {
     return NextResponse.json(
       { success: false, error: { code: "CSRF_ERROR", message: "Cross-origin request rejected." } },
@@ -120,6 +114,7 @@ export async function PATCH(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const cleanedBody = {
       currentPassword: typeof body.currentPassword === "string" ? body.currentPassword : "",
+      totpCode: typeof body.totpCode === "string" && body.totpCode.trim() ? body.totpCode.trim() : undefined,
       newEmail: typeof body.newEmail === "string" && body.newEmail.trim() ? body.newEmail.trim() : undefined,
       name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : undefined,
       newPassword: typeof body.newPassword === "string" && body.newPassword ? body.newPassword : undefined,
@@ -139,52 +134,31 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const staffList = await store.listStaff();
-    const currentStaff =
-      staffList.find((s) => s.id === actor.userId) ||
-      (actor.userId === "usr_admin_default" && actor.role === "ADMIN"
-        ? staffList.find((s) => s.role === "ADMIN")
-        : undefined);
-
-    if (!currentStaff || currentStaff.isActive === false) {
-      return NextResponse.json(
-        { success: false, error: { code: "NOT_FOUND", message: "Active admin account record not found." } },
-        { status: 404 }
-      );
-    }
-
-    // Verify current password strictly before permitting ID or password changes
-    const curPass = parsed.data.currentPassword.trim();
-    let adminSecret = "";
-    try {
-      adminSecret = getAdminSecret();
-    } catch {}
-    const envAdminHash = process.env.ADMIN_PASSWORD_HASH?.trim() || "";
-    const envAdminPass = process.env.ADMIN_PASSWORD?.trim() || "";
-
-    let currentPasswordValid = false;
-    if (currentStaff.passwordHash) {
-      currentPasswordValid = verifyPasswordHash(curPass, currentStaff.passwordHash);
-    } else {
-      // Bootstrap account without a custom password yet — verify against configured server password/secret
-      currentPasswordValid =
-        (Boolean(envAdminHash) && verifyPasswordHash(curPass, envAdminHash)) ||
-        (Boolean(envAdminPass) && constantTimeMatch(curPass, envAdminPass)) ||
-        (Boolean(adminSecret) && constantTimeMatch(curPass, adminSecret));
-    }
-
-    if (!currentPasswordValid) {
+    // Strictly verify current password (+ live 6-digit TOTP when 2FA is enabled) before modifying credentials
+    const stepUp = await verifyAdminStepUp({
+      actor,
+      currentPassword: parsed.data.currentPassword,
+      totpCode: parsed.data.totpCode,
+    });
+    if (!stepUp.ok || !stepUp.staff) {
       return NextResponse.json(
         {
           success: false,
+          requiresTotp: Boolean(stepUp.requiresTotp),
           error: {
-            code: "INVALID_CURRENT_PASSWORD",
-            message: "Current password is incorrect. Please enter your current login password.",
+            code: stepUp.code || "STEP_UP_FAILED",
+            message: stepUp.message || "Re-authentication failed.",
           },
         },
-        { status: 401 }
+        { status: stepUp.status || 401 }
       );
     }
+    const currentStaff = stepUp.staff;
+
+    const emailChanged = Boolean(
+      parsed.data.newEmail &&
+        parsed.data.newEmail.toLowerCase() !== (currentStaff.email || "").toLowerCase()
+    );
 
     const updated = await store.updateAdminCredentials({
       currentUserId: currentStaff.id,
@@ -194,12 +168,12 @@ export async function PATCH(request: NextRequest) {
       newPasswordHash: parsed.data.newPassword ? hashPassword(parsed.data.newPassword) : undefined,
     });
 
-    // Rotate active session token & invalidate all other prior sessions on password change
+    // Rotate active session token & invalidate all prior sessions on password OR login-ID change
     const oldCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     if (oldCookie) {
       revokeAdminSessionToken(oldCookie);
     }
-    if (parsed.data.newPassword) {
+    if (parsed.data.newPassword || emailChanged) {
       revokeAllAdminSessionsForUser(updated.id);
     }
 

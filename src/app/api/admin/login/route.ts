@@ -89,11 +89,13 @@ export async function POST(request: NextRequest) {
           ? !staffMember.passwordHash && (isBootstrapEmail || staffMember.role === "ADMIN")
           : isBootstrapEmail && !primaryAdminHasCustomPassword;
 
+      const hasConfiguredEnvPassword = Boolean(envAdminHash || envAdminPass);
       const passwordMatchesBootstrap =
         allowBootstrapForThisUser &&
-        ((Boolean(envAdminHash) && verifyPasswordHash(password, envAdminHash)) ||
-          (Boolean(envAdminPass) && constantTimeMatch(password, envAdminPass)) ||
-          constantTimeMatch(password, adminSecret));
+        (hasConfiguredEnvPassword
+          ? (Boolean(envAdminHash) && verifyPasswordHash(password, envAdminHash)) ||
+            (Boolean(envAdminPass) && constantTimeMatch(password, envAdminPass))
+          : constantTimeMatch(password, adminSecret));
 
       if (staffMember && (passwordMatchesStaff || passwordMatchesBootstrap)) {
         authenticatedActor = {

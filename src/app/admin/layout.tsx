@@ -45,6 +45,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     email: matched?.email || verified.email,
     name: matched?.name || 'You Are Mine Admin',
     hasCustomPassword: Boolean(matched?.passwordHash),
+    totpEnabled: Boolean(matched?.totpEnabled),
   };
   const initialPermissions = ROLE_PERMISSIONS[resolvedRole] || [];
 

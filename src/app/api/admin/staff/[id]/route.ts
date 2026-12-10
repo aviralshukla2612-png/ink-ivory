@@ -6,6 +6,7 @@ import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 import { UpdateStaffSchema } from "@/lib/security/validators";
+import { sanitizeStaffRecord, verifyAdminStepUp } from "@/lib/security/admin-stepup";
 
 export async function PATCH(
   request: NextRequest,
@@ -41,22 +42,119 @@ export async function PATCH(
       );
     }
 
-    const { password, ...restUpdates } = parsed.data;
+    const actor = auth.actor || getAdminActor(request)!;
+    const staffList = await store.listStaff();
+    const targetStaff = staffList.find(
+      (s) => s.id === id || s.email?.toLowerCase() === id.toLowerCase()
+    );
+    if (!targetStaff) {
+      return NextResponse.json(
+        { success: false, error: { code: "NOT_FOUND", message: `Staff member "${id}" not found.` } },
+        { status: 404 }
+      );
+    }
+
+    const { password, currentPassword, totpCode, ...restUpdates } = parsed.data;
+    const isSelf = targetStaff.id === actor.userId;
+    const isTargetAdmin = targetStaff.role === "ADMIN" || targetStaff.role === "SUPER_ADMIN";
+
+    // Block self-deactivation
+    if (isSelf && restUpdates.isActive === false) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: "FORBIDDEN_SELF_DEACTIVATE",
+            message: "You cannot deactivate your own administrative account.",
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    // Block deactivating or demoting the last active ADMIN account
+    const isDeactivatingAdmin = isTargetAdmin && restUpdates.isActive === false;
+    const isDemotingAdmin = isTargetAdmin && restUpdates.role !== undefined && restUpdates.role !== "ADMIN";
+    if (isDeactivatingAdmin || isDemotingAdmin) {
+      const activeAdmins = staffList.filter(
+        (s) => (s.role === "ADMIN" || s.role === "SUPER_ADMIN") && s.isActive !== false
+      );
+      if (activeAdmins.length <= 1 && activeAdmins.some((a) => a.id === targetStaff.id)) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: "LAST_ADMIN_PROTECTED",
+              message: isDeactivatingAdmin
+                ? "Cannot deactivate the last active ADMIN account."
+                : "Cannot demote the last active ADMIN account.",
+            },
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Require step-up re-authentication (current password + 2FA if active) whenever:
+    // - modifying any ADMIN account's email/password, OR
+    // - modifying your own email/password via /api/admin/staff/[id], OR
+    // - promoting a staff member to ADMIN
+    const isEmailChanging = Boolean(
+      restUpdates.email && restUpdates.email.trim().toLowerCase() !== (targetStaff.email || "").toLowerCase()
+    );
+    const isPromotingToAdmin = !isTargetAdmin && restUpdates.role === "ADMIN";
+    const requiresStepUp =
+      isPromotingToAdmin ||
+      ((isTargetAdmin || isSelf) && (Boolean(password) || isEmailChanging));
+
+    if (requiresStepUp) {
+      const rlStepUp = await checkRateLimitAsync(request, "adminAuth", {
+        identifier: `staff_edit_${actor.userId}`,
+        globalScope: true,
+      });
+      if (!rlStepUp.success) return createRateLimitResponse(rlStepUp);
+
+      const stepUp = await verifyAdminStepUp({
+        actor,
+        currentPassword,
+        totpCode,
+      });
+      if (!stepUp.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            requiresTotp: Boolean(stepUp.requiresTotp),
+            error: {
+              code: stepUp.code || "STEP_UP_REQUIRED",
+              message:
+                stepUp.message ||
+                "Enter your current admin password to modify administrator credentials or promote an Admin.",
+            },
+          },
+          { status: stepUp.status || 401 }
+        );
+      }
+    }
+
     const dbUpdates: Record<string, any> = { ...restUpdates };
     if (password) {
       dbUpdates.passwordHash = hashPassword(password);
     }
 
-    const updated = await store.updateStaff(id, dbUpdates);
+    const updated = await store.updateStaff(targetStaff.id, dbUpdates);
 
     // Immediately invalidate all active sessions for this staff member whenever
-    // their role, active status, or password changes
-    if (dbUpdates.role !== undefined || dbUpdates.isActive === false || dbUpdates.passwordHash) {
-      revokeAllAdminSessionsForUser(id);
+    // their role, active status, login email, or password changes
+    if (
+      dbUpdates.role !== undefined ||
+      dbUpdates.isActive === false ||
+      dbUpdates.passwordHash ||
+      isEmailChanging
+    ) {
+      revokeAllAdminSessionsForUser(targetStaff.id);
     }
 
-    const { passwordHash: _ph, ...safeUpdated } = updated;
-    const actor = auth.actor || getAdminActor(request)!;
+    const safeUpdated = sanitizeStaffRecord(updated);
 
     await logAdminAudit({
       actor,

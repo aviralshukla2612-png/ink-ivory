@@ -3369,9 +3369,6 @@ class StoreService {
     );
 
     if (!user) {
-      user = this.data!.users.find((u) => u.role === "ADMIN");
-    }
-    if (!user) {
       throw new Error("Admin account record not found.");
     }
 
@@ -3460,10 +3457,19 @@ class StoreService {
     if (updates.role === ("SUPER_ADMIN" as any)) {
       updates = { ...updates, role: "ADMIN" };
     }
-    if (user.role === "ADMIN" && updates.role && updates.role !== "ADMIN") {
-      const admins = this.data!.users.filter((u) => u.role === "ADMIN");
-      if (admins.length <= 1) {
-        throw new Error("Cannot demote the last Admin account.");
+    const isTargetAdmin = user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+    const isDemotingAdmin = isTargetAdmin && updates.role !== undefined && updates.role !== "ADMIN";
+    const isDeactivatingAdmin = isTargetAdmin && updates.isActive === false;
+    if (isDemotingAdmin || isDeactivatingAdmin) {
+      const activeAdmins = this.data!.users.filter(
+        (u) => (u.role === "ADMIN" || u.role === "SUPER_ADMIN") && u.isActive !== false
+      );
+      if (activeAdmins.length <= 1 && activeAdmins.some((a) => a.id === user.id)) {
+        throw new Error(
+          isDeactivatingAdmin
+            ? "Cannot deactivate the last active Admin account."
+            : "Cannot demote the last active Admin account."
+        );
       }
     }
 

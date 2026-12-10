@@ -250,7 +250,9 @@ export const CreateStaffSchema = z.object({
   email: loginIdSchema,
   name: z.string().trim().min(2).max(100),
   role: z.enum(["ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]),
-  password: z.string().min(8).max(128).optional(),
+  password: z.string().min(8, "Initial password must be at least 8 characters.").max(128),
+  currentPassword: z.string().min(1).max(128).optional(),
+  totpCode: z.string().trim().max(12).optional(),
 });
 
 export const UpdateStaffSchema = z.object({
@@ -258,12 +260,15 @@ export const UpdateStaffSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   role: z.enum(["ADMIN", "FINANCE", "CONTENT_MANAGER", "SUPPORT"]).optional(),
   isActive: z.boolean().optional(),
-  password: z.string().min(8).max(128).optional(),
+  password: z.string().min(8, "New password must be at least 8 characters.").max(128).optional(),
+  currentPassword: z.string().min(1).max(128).optional(),
+  totpCode: z.string().trim().max(12).optional(),
 });
 
 export const UpdateAdminCredentialsSchema = z
   .object({
-    currentPassword: z.string().min(1, "Current password is required to verify your identity."),
+    currentPassword: z.string().min(1, "Current password is required to verify your identity.").max(128),
+    totpCode: z.string().trim().max(12).optional(),
     newEmail: loginIdSchema.optional(),
     name: z.string().trim().min(2, "Display name must be at least 2 characters.").max(100).optional(),
     newPassword: z

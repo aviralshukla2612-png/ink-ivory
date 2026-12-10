@@ -6,6 +6,7 @@ import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
 import { CreateStaffSchema } from "@/lib/security/validators";
+import { sanitizeStaffRecord, verifyAdminStepUp } from "@/lib/security/admin-stepup";
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   }
 
   const staff = await store.listStaff();
-  const safeStaff = staff.map(({ passwordHash: _ph, ...rest }) => rest);
+  const safeStaff = staff.map((s) => sanitizeStaffRecord(s));
 
   return NextResponse.json({
     success: true,
@@ -57,14 +58,43 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const actor = auth.actor || getAdminActor(request)!;
+
+    // Creating a new full ADMIN account requires step-up re-authentication (current password + 2FA if active)
+    if (parsed.data.role === "ADMIN") {
+      const rlStepUp = await checkRateLimitAsync(request, "adminAuth", {
+        identifier: `staff_admin_${actor.userId}`,
+        globalScope: true,
+      });
+      if (!rlStepUp.success) return createRateLimitResponse(rlStepUp);
+
+      const stepUp = await verifyAdminStepUp({
+        actor,
+        currentPassword: parsed.data.currentPassword,
+        totpCode: parsed.data.totpCode,
+      });
+      if (!stepUp.ok) {
+        return NextResponse.json(
+          {
+            success: false,
+            requiresTotp: Boolean(stepUp.requiresTotp),
+            error: {
+              code: stepUp.code || "STEP_UP_REQUIRED",
+              message: stepUp.message || "Enter your current password to create a Full Administrator account.",
+            },
+          },
+          { status: stepUp.status || 401 }
+        );
+      }
+    }
+
     const newStaff = await store.createStaff({
       email: parsed.data.email,
       name: parsed.data.name,
       role: parsed.data.role,
-      passwordHash: parsed.data.password ? hashPassword(parsed.data.password) : undefined,
+      passwordHash: hashPassword(parsed.data.password),
     });
-    const { passwordHash: _ph, ...safeStaff } = newStaff;
-    const actor = auth.actor || getAdminActor(request)!;
+    const safeStaff = sanitizeStaffRecord(newStaff);
 
     await logAdminAudit({
       actor,
