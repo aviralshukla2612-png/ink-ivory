@@ -1,6 +1,6 @@
 import React from 'react';
 import { cookies } from 'next/headers';
-import { ADMIN_COOKIE_NAME, verifyAdminSessionToken } from '@/lib/auth';
+import { ADMIN_COOKIE_NAME, ensureFreshAdminRevocations, verifyAdminSessionToken } from '@/lib/auth';
 import { normalizeAdminRole, ROLE_PERMISSIONS } from '@/lib/security/rbac';
 import { store } from '@/lib/store';
 import { AdminProvider, type AdminActor } from '@/context/AdminContext';
@@ -11,6 +11,7 @@ import { AdminLoginGate } from '@/components/admin/AdminLoginGate';
 export const dynamic = 'force-dynamic';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  await ensureFreshAdminRevocations(0);
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get(ADMIN_COOKIE_NAME)?.value;
   const verified = sessionCookie ? verifyAdminSessionToken(sessionCookie) : null;

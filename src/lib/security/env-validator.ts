@@ -53,6 +53,20 @@ export function validateEnvironment(): EnvValidationReport {
     warnings.push("TRUSTED_PROXY_TYPE is unset or 'auto' in production. Set explicitly to 'nginx', 'cloudflare', 'vercel', or 'none'.");
   }
 
+  const webhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || "").trim();
+  if (isProduction && (!webhookSecret || webhookSecret.includes("REPLACE_WITH"))) {
+    warnings.push("CRITICAL: RAZORPAY_WEBHOOK_SECRET is missing or placeholder in production.");
+  }
+
+  const cronSecret = (process.env.CRON_SECRET || "").trim();
+  if (isProduction && (!cronSecret || cronSecret.length < 16 || cronSecret.includes("REPLACE_WITH"))) {
+    warnings.push("CRON_SECRET is missing, placeholder, or shorter than 16 characters in production.");
+  }
+
+  if (isProduction && process.env.ALLOW_LEGACY_4_DIGIT_OTP !== "false") {
+    warnings.push("ALLOW_LEGACY_4_DIGIT_OTP is not set to 'false' in production. Disable legacy 4-digit mobile OTP fallback once Play Store v1.0.14+ is active.");
+  }
+
   return {
     isProduction,
     hasDatabaseUrl: !!dbUrl,

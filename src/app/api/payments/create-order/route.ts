@@ -129,6 +129,28 @@ export async function POST(request: NextRequest) {
     const quote = await calculateQuote(draft.templateId, couponCode);
     const authoritativePaise = quote.finalAmountPaise;
 
+    // Enforce minimum gateway payable floor (prevents ₹0 free-order bypass via misconfigured 100% coupons)
+    if (!Number.isFinite(authoritativePaise) || authoritativePaise < 100) {
+      logSecurityEvent({
+        event: "PAYMENT_ZERO_AMOUNT_BLOCKED",
+        level: "WARN",
+        guestToken,
+        details: {
+          draftId: draft.id,
+          templateId: draft.templateId,
+          couponCode: quote.couponCode || "NONE",
+          authoritativePaise,
+        },
+      });
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Order total is below the minimum payable gateway amount (₹1). Please adjust your coupon or contact support.",
+        },
+        { status: 400 }
+      );
+    }
+
     // Detect and log if client attempted price tampering
     if (parsed.data.amount !== undefined) {
       const clientSentPaise = Math.round(parsed.data.amount * 100);

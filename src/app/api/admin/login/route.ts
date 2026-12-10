@@ -43,11 +43,12 @@ export async function POST(request: NextRequest) {
     const password = typeof body.password === "string" ? body.password.trim() : "";
     const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
 
-    // 1.2 Per-account distributed rate limit (prevents distributed credential stuffing against a single ID)
+    // 1.2 Per-account global distributed rate limit (prevents rotating-IP credential stuffing against a single ID)
     if (email) {
       const accountHash = crypto.createHash("sha256").update(email).digest("hex").slice(0, 16);
       const rlAccount = await checkRateLimitAsync(request, "adminAuth", {
         identifier: `acct_${accountHash}`,
+        globalScope: true,
       });
       if (!rlAccount.success) return createRateLimitResponse(rlAccount);
     }
@@ -147,9 +148,10 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      // Dedicated per-account TOTP attempt throttle (blocks distributed TOTP brute-force even with valid password)
+      // Dedicated global per-account TOTP attempt throttle (blocks rotating-IP TOTP brute-force even with valid password)
       const rlTotp = await checkRateLimitAsync(request, "adminAuth", {
         identifier: `totp_${authenticatedActor.userId}`,
+        globalScope: true,
       });
       if (!rlTotp.success) return createRateLimitResponse(rlTotp);
 

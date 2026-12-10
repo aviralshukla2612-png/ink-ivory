@@ -6,6 +6,7 @@ import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
+  ensureFreshAdminRevocations,
   getAdminSecret,
   revokeAdminSessionToken,
   revokeAllAdminSessionsForUser,
@@ -123,6 +124,7 @@ export async function POST(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminAuth");
   if (!rl.success) return createRateLimitResponse(rl);
 
+  await ensureFreshAdminRevocations(0);
   const actor = getAdminActor(request);
   if (!actor) {
     return NextResponse.json(
@@ -276,6 +278,7 @@ export async function DELETE(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminAuth");
   if (!rl.success) return createRateLimitResponse(rl);
 
+  await ensureFreshAdminRevocations(0);
   const actor = getAdminActor(request);
   if (!actor) {
     return NextResponse.json(

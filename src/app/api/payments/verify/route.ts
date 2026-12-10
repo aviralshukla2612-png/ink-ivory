@@ -48,10 +48,38 @@ export async function POST(request: NextRequest) {
 
     // 3. Concurrency Lock: Prevent simultaneous verification & webhook race condition
     return await PaymentDeduplicationService.withOrderLock(orderId, async () => {
-      // 4. Fetch Order & Prevent Replay
+      // 4. Fetch Order & Prevent Replay / Cross-Provider Tampering
       const order = await store.getPaymentOrder(orderId);
       if (!order) {
         return NextResponse.json({ success: false, error: "Payment order not found" }, { status: 404 });
+      }
+
+      if (order.status === "REFUNDED" || order.status === "CANCELLED") {
+        logSecurityEvent({
+          event: "PAYMENT_VERIFY_TERMINAL_ORDER_REJECTED",
+          level: "WARN",
+          guestToken,
+          details: { orderId, orderStatus: order.status },
+        });
+        return NextResponse.json(
+          { success: false, error: `Cannot verify payment for order with status ${order.status}.` },
+          { status: 409 }
+        );
+      }
+
+      const orderProvider =
+        typeof order.notes?.provider === "string" ? order.notes.provider.trim().toLowerCase() : "";
+      if (orderProvider && orderProvider !== providerId) {
+        logSecurityEvent({
+          event: "PAYMENT_PROVIDER_MISMATCH_ATTEMPT",
+          level: "CRITICAL",
+          guestToken,
+          details: { orderId, expectedProvider: orderProvider, suppliedProvider: providerId },
+        });
+        return NextResponse.json(
+          { success: false, error: "Security violation: Payment provider does not match order." },
+          { status: 403 }
+        );
       }
 
       if (order.draftId !== draftId) {

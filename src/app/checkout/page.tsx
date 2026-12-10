@@ -315,6 +315,7 @@ export default function CheckoutPage() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             draftId: targetDraftId,
+            ...(appliedCoupon ? { couponCode: appliedCoupon } : {}),
             customerPhone,
             customerName,
             otpVerificationToken: verifiedProofToken || otpVerificationToken,
@@ -381,47 +382,65 @@ export default function CheckoutPage() {
       const completeVerificationAndRedirect = async (payId: string, sig: string) => {
         let liveUrl = '';
         let liveSlug = '';
+        let verifiedOnServer = false;
+        let verifyErrorMessage = '';
 
-        if (dId) {
-          try {
-            const verifyRes = await fetch('/api/payments/verify', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                orderId,
-                paymentId: payId,
-                signature: sig,
-                draftId: dId,
-                requestedSlug: fallbackSlug,
-                customerPhone,
-                customerName,
-                marketingAttribution: clientAttribution,
-              }),
+        if (!dId) {
+          setOtpError(
+            `Unable to verify payment because the draft reference is missing (Order: ${orderId}, Payment: ${payId}). Your cart was preserved — please check My Account or contact support.`
+          );
+          setIsProcessing(false);
+          return;
+        }
+
+        try {
+          const verifyRes = await fetch('/api/payments/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              orderId,
+              paymentId: payId,
+              signature: sig,
+              draftId: dId,
+              requestedSlug: fallbackSlug,
+              customerPhone,
+              customerName,
+              marketingAttribution: clientAttribution,
+            }),
+          });
+          const verifyData = await verifyRes.json().catch(() => ({}));
+          if (verifyRes.ok && verifyData.success && (verifyData.invitationUrl || verifyData.slug)) {
+            verifiedOnServer = true;
+            liveUrl = verifyData.invitationUrl || `/invite/${verifyData.slug}`;
+            liveSlug = verifyData.slug || '';
+            trackPurchaseBrowserOnce({
+              orderId,
+              value: totalPrice,
+              currency: 'INR',
+              contentIds: cart.map((c) => c.template.id),
+              contentName: primaryItem?.template?.title || 'Bespoke Digital Invitation',
             });
-            const verifyData = await verifyRes.json();
-            if (verifyData.success) {
-              liveUrl = verifyData.invitationUrl || (verifyData.slug ? `/invite/${verifyData.slug}` : '');
-              liveSlug = verifyData.slug || '';
-              trackPurchaseBrowserOnce({
-                orderId,
-                value: totalPrice,
-                currency: 'INR',
-                contentIds: cart.map((c) => c.template.id),
-                contentName: primaryItem?.template?.title || 'Bespoke Digital Invitation',
-              });
-            }
-          } catch (err) {
-            console.error('Verify error:', err);
+          } else {
+            verifyErrorMessage =
+              verifyData?.error ||
+              verifyData?.message ||
+              'Server payment verification did not complete.';
           }
+        } catch (err) {
+          console.error('Verify error:', err);
+          verifyErrorMessage = 'Network error while verifying payment with the server.';
         }
 
-        // If sandbox or direct fallback, construct a clean friendly slug
-        if (!liveUrl) {
-          liveSlug = fallbackSlug;
-          liveUrl = `/invite/${fallbackSlug}`;
+        // Fail closed: never fabricate a completed order, clear the cart, or redirect to success if server verification failed
+        if (!verifiedOnServer || !liveUrl) {
+          setOtpError(
+            `${verifyErrorMessage} If your payment was debited (Order: ${orderId}, Payment: ${payId}), your invitation will auto-activate via webhook in My Account within a minute — your cart has been preserved.`
+          );
+          setIsProcessing(false);
+          return;
         }
 
-        const customerEmail = `${customerPhone.replace(/\D/g, '')}@customer.inkivory.com`;
+        const customerEmail = `${customerPhone.replace(/\D/g, '')}@customer.youaremine.online`;
 
         const purchasedOrder = {
           id: orderId,

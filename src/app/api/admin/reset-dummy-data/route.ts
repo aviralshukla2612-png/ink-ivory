@@ -3,14 +3,14 @@ import { store } from "@/lib/store";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
-import { requirePermission } from "@/lib/security/rbac";
+import { requirePermissionFresh } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
-  const auth = requirePermission(request, "SETTINGS_MANAGE");
+  const auth = await requirePermissionFresh(request, "SETTINGS_MANAGE");
   if (!auth.authorized || !auth.actor) {
     return NextResponse.json(
       { success: false, error: auth.error || "Forbidden: Administrative SETTINGS_MANAGE permission required." },

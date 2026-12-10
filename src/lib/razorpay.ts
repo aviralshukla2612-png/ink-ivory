@@ -205,6 +205,89 @@ export function verifyWebhookSignature(body: string, signature: string, webhookS
 }
 
 /**
+ * Fetches live payment details from Razorpay REST API (`GET /v1/payments/{paymentId}`)
+ * to independently confirm order binding, captured/authorized status, amount, and currency.
+ * Returns `{ status: 'ok', payment }` on 200, `{ status: 'not_found' }` on 400/404,
+ * or `{ status: 'unavailable' }` on transient gateway/network failures.
+ */
+export async function fetchRazorpayPaymentDetails(paymentId: string): Promise<
+  | {
+      outcome: "ok";
+      payment: {
+        id: string;
+        order_id?: string;
+        amount: number;
+        currency: string;
+        status: string;
+        method?: string;
+      };
+    }
+  | { outcome: "rejected"; httpStatus: number; reason: string }
+  | { outcome: "unavailable"; reason: string }
+> {
+  if (!hasConfiguredRazorpayKeys()) {
+    return { outcome: "unavailable", reason: "Razorpay keys not configured" };
+  }
+
+  const activeKeyId = getRazorpayKeyId();
+  const activeKeySecret = getRazorpayKeySecret();
+  const authHeader = Buffer.from(`${activeKeyId}:${activeKeySecret}`).toString("base64");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const res = await fetch(
+      `https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Basic ${authHeader}`,
+          Accept: "application/json",
+        },
+        signal: controller.signal,
+        cache: "no-store",
+      }
+    );
+
+    if (res.ok) {
+      const data = await res.json();
+      return {
+        outcome: "ok",
+        payment: {
+          id: String(data.id || paymentId),
+          order_id: typeof data.order_id === "string" ? data.order_id : undefined,
+          amount: Number(data.amount || 0),
+          currency: String(data.currency || "INR").toUpperCase(),
+          status: String(data.status || "").toLowerCase(),
+          method: typeof data.method === "string" ? data.method : undefined,
+        },
+      };
+    }
+
+    if (res.status === 400 || res.status === 404) {
+      return {
+        outcome: "rejected",
+        httpStatus: res.status,
+        reason: `Gateway rejected payment lookup (${res.status}).`,
+      };
+    }
+
+    return {
+      outcome: "unavailable",
+      reason: `Transient Razorpay API status ${res.status}`,
+    };
+  } catch (err: any) {
+    return {
+      outcome: "unavailable",
+      reason: err?.name === "AbortError" ? "Razorpay payment lookup timed out" : String(err?.message || "Network error"),
+    };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/**
  * Initiates a live Razorpay refund via official REST API (`POST /v1/payments/{id}/refund`).
  * Returns gateway refund metadata; if Razorpay indicates the payment was already fully refunded,
  * treats it as reconciled so admin ledger sync can proceed cleanly.

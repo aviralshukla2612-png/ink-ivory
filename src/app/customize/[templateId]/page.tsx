@@ -1715,6 +1715,10 @@ export default function CustomizePage() {
   const buildPreviewUrl = (sourceFields: EditableFields) => {
     const safeUrl = (val?: string | null) =>
       val && typeof val === 'string' && !(val.startsWith('data:') && val.length > 1500) ? val : '';
+    const safeHttpUrl = (val?: string | null) => {
+      const clean = String(val || '').trim();
+      return clean && /^https?:\/\//i.test(clean) ? clean : '';
+    };
     const params = new URLSearchParams();
     params.set('mode', 'demo');
     params.set('view', 'phone');
@@ -1846,7 +1850,7 @@ export default function CustomizePage() {
       if (sourceFields.time) params.set('time', sourceFields.time);
       if (sourceFields.venue) params.set('venue', sourceFields.venue);
       if (sourceFields.city) params.set('city', sourceFields.city);
-      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
       if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
       if (sourceFields.requestLine !== undefined) params.set('requestLine', sourceFields.requestLine);
       if (sourceFields.eventsHeading !== undefined) params.set('eventsHeading', sourceFields.eventsHeading);
@@ -1896,7 +1900,7 @@ export default function CustomizePage() {
       if (sourceFields.time) params.set('time', sourceFields.time);
       params.set('venue', sourceFields.venue || 'Jai Mahal Palace');
       params.set('city', sourceFields.city || 'Jaipur');
-      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
       if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
       if (sourceFields.headline) params.set('headline', sourceFields.headline);
       if (sourceFields.brideParents !== undefined) params.set('brideParents', sourceFields.brideParents);
@@ -1932,7 +1936,7 @@ export default function CustomizePage() {
       if (sourceFields.venueLabel !== undefined) params.set('venueLabel', sourceFields.venueLabel);
       params.set('venue', sourceFields.venue || 'Al Zahiya Wedding Hall');
       params.set('city', sourceFields.city || 'Dubai');
-      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
       if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
       if (sourceFields.requestLine !== undefined) params.set('requestLine', sourceFields.requestLine);
       if (sourceFields.headline !== undefined) params.set('headline', sourceFields.headline);
@@ -1973,7 +1977,7 @@ export default function CustomizePage() {
       if (sourceFields.time) params.set('time', sourceFields.time);
       params.set('venue', sourceFields.venue || 'Taj Lake Palace, Udaipur');
       params.set('city', sourceFields.city || 'Udaipur, Rajasthan');
-      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
       if (sourceFields.eyebrow) params.set('eyebrow', sourceFields.eyebrow);
       if (sourceFields.headline) params.set('headline', sourceFields.headline);
       if (sourceFields.eldersBlessing) params.set('eldersBlessing', sourceFields.eldersBlessing);
@@ -2012,7 +2016,7 @@ export default function CustomizePage() {
       params.set('city', sourceFields.city || 'Chennai, Tamil Nadu');
       if (sourceFields.venueAddress) params.set('venueAddress', sourceFields.venueAddress);
       if (sourceFields.stayInfo) params.set('stayInfo', sourceFields.stayInfo);
-      if (sourceFields.mapUrl) params.set('mapUrl', sourceFields.mapUrl);
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
       if (sourceFields.host) {
         params.set('host', sourceFields.host);
         params.set('family', sourceFields.host);
@@ -2159,6 +2163,43 @@ export default function CustomizePage() {
     const cleanQs = p.toString();
     return cleanQs ? `${pathname}?${cleanQs}` : pathname;
   })();
+
+  const handleOpenFullscreenPreview = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    // Open tab synchronously within user gesture to avoid popup blockers
+    const previewTab = typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null;
+    if (previewTab) {
+      try {
+        previewTab.opener = null;
+      } catch {}
+    }
+
+    try {
+      const res = await fetch('/api/studio/preview-token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ previewUrl: fullInvitationUrl }),
+      });
+      const data = await res.json().catch(() => ({}));
+      const target = res.ok && data?.success && data?.signedPreviewUrl ? data.signedPreviewUrl : null;
+      if (target) {
+        if (previewTab) {
+          previewTab.location.replace(target);
+        } else {
+          window.open(target, '_blank', 'noopener,noreferrer');
+        }
+        return;
+      }
+    } catch {
+      // Fall back to clean template demo if signing fails
+    }
+
+    const fallbackDemo = fullInvitationUrl.split('?')[0] || '/';
+    if (previewTab) {
+      previewTab.location.replace(fallbackDemo);
+    }
+  };
 
   // Shared photo uploader strip for ceremonies, story milestones, memories & gallery items
   const renderItemPhotoUploader = ({
@@ -2419,17 +2460,16 @@ export default function CustomizePage() {
                   />
                 </div>
 
-                {/* External Fullscreen Link */}
-                <a
-                  href={fullInvitationUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-3 px-4 py-1.5 rounded-full border text-xs font-manrope font-semibold flex items-center gap-1.5 transition-all backdrop-blur-md hover:brightness-105"
+                {/* External Fullscreen Preview (session-bound signed preview token; not shareable as free link) */}
+                <button
+                  type="button"
+                  onClick={handleOpenFullscreenPreview}
+                  className="mt-3 px-4 py-1.5 rounded-full border text-xs font-manrope font-semibold flex items-center gap-1.5 transition-all backdrop-blur-md hover:brightness-105 cursor-pointer"
                   style={studioStageTheme.studioLinkStyle}
                 >
-                  <span>Open Fullscreen Invitation ({fields.songTitle || 'Selected Song'})</span>
+                  <span>Open Fullscreen Preview ({fields.songTitle || 'Selected Song'})</span>
                   <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                </button>
               </div>
 
               {/* Bottom status note */}

@@ -112,9 +112,20 @@ export async function syncAdminRevocationsFromRedis(): Promise<void> {
 
 function maybeBackgroundSyncRevocationsFromRedis(): void {
   const last = globalForSecrets.__yamRevocationsRedisLastSyncMs || 0;
-  if (Date.now() - last > 30_000 && (getUpstashRestConfig() || isPostgresPersistenceConfigured())) {
+  if (Date.now() - last > 5_000 && (getUpstashRestConfig() || isPostgresPersistenceConfigured())) {
     void syncAdminRevocationsFromRedis();
   }
+}
+
+/**
+ * Awaits a fresh revocation sync from PostgreSQL/Redis before high-privilege admin mutations,
+ * eliminating multi-node revocation lag when staff are deactivated, demoted, or logged out.
+ */
+export async function ensureFreshAdminRevocations(maxStalenessMs = 0): Promise<void> {
+  if (!getUpstashRestConfig() && !isPostgresPersistenceConfigured()) return;
+  const last = globalForSecrets.__yamRevocationsRedisLastSyncMs || 0;
+  if (maxStalenessMs > 0 && Date.now() - last <= maxStalenessMs) return;
+  await syncAdminRevocationsFromRedis();
 }
 
 function ensureRevocationsLoaded() {

@@ -3,6 +3,13 @@ import { notFound } from "next/navigation";
 import { Metadata } from "next";
 import { store } from "@/lib/store";
 import { InvitationShareButton } from "@/components/invitation/InvitationShareButton";
+import {
+  signTemplateRenderToken,
+  TEMPLATE_RENDER_TOKEN_PARAM,
+} from "@/lib/security/render-token";
+
+// Always render per-request so suspension state & HMAC render tokens stay fresh
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -155,14 +162,14 @@ export default async function PublicInvitationPage({ params }: Props) {
     searchParams.set("audioEndTime", String(audioEndTime));
   }
 
-  // Resolve target route
-  let targetUrl = "/template-01";
+  // Resolve canonical template route path
+  let targetPath = "/template-01";
   if (templateId === "tpl-date-planner-07" || template?.liveDemoUrl === "/date-planner") {
-    targetUrl = `/date-planner?${searchParams.toString()}`;
+    targetPath = "/date-planner";
   } else if (templateId === "tpl-valentine-interactive-05" || template?.liveDemoUrl === "/valentine") {
-    targetUrl = `/valentine?${searchParams.toString()}`;
+    targetPath = "/valentine";
   } else if (templateId === "tpl-birthday-botanical-04" || template?.liveDemoUrl === "/birthday") {
-    targetUrl = `/birthday?${searchParams.toString()}`;
+    targetPath = "/birthday";
   } else if (
     templateId === "tpl-wedding-storybook-10" ||
     template?.slug === "lotus-temple-animated-wedding" ||
@@ -170,7 +177,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-10" ||
     template?.liveDemoUrl === "/template-10.html"
   ) {
-    targetUrl = `/template-10?${searchParams.toString()}`;
+    targetPath = "/template-10";
   } else if (
     templateId === "tpl-wedding-editorial-09" ||
     template?.slug === "black-gold-editorial-video" ||
@@ -178,7 +185,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-09" ||
     template?.liveDemoUrl === "/template-09.html"
   ) {
-    targetUrl = `/template-09?${searchParams.toString()}`;
+    targetPath = "/template-09";
   } else if (
     templateId === "tpl-wedding-jaipur-08" ||
     template?.slug === "royal-jaipur-palace-story" ||
@@ -186,7 +193,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-08" ||
     template?.liveDemoUrl === "/template-08.html"
   ) {
-    targetUrl = `/template-08?${searchParams.toString()}`;
+    targetPath = "/template-08";
   } else if (
     templateId === "tpl-wedding-mughal-07" ||
     template?.slug === "royal-mughal-archway-wedding" ||
@@ -194,7 +201,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-07" ||
     template?.liveDemoUrl === "/template-07.html"
   ) {
-    targetUrl = `/template-07?${searchParams.toString()}`;
+    targetPath = "/template-07";
   } else if (
     templateId === "tpl-wedding-terrace-06" ||
     template?.slug === "royal-terrace-palace-wedding" ||
@@ -202,7 +209,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-06" ||
     template?.liveDemoUrl === "/template-06.html"
   ) {
-    targetUrl = `/template-06?${searchParams.toString()}`;
+    targetPath = "/template-06";
   } else if (
     templateId === "tpl-wedding-south-indian-05" ||
     template?.slug === "traditional-south-indian-wedding" ||
@@ -210,7 +217,7 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-05" ||
     template?.liveDemoUrl === "/template-05.html"
   ) {
-    targetUrl = `/template-05?${searchParams.toString()}`;
+    targetPath = "/template-05";
   } else if (
     templateId === "tpl-wedding-paper-palace-04" ||
     template?.slug === "paper-palace-wedding" ||
@@ -218,23 +225,33 @@ export default async function PublicInvitationPage({ params }: Props) {
     template?.liveDemoUrl === "/template-04" ||
     template?.liveDemoUrl === "/template-04.html"
   ) {
-    targetUrl = `/template-04?${searchParams.toString()}`;
+    targetPath = "/template-04";
   } else if (
     templateId === "tpl-engagement-garden-03" ||
     template?.liveDemoUrl === "/template-03" ||
     template?.liveDemoUrl === "/template-03.html"
   ) {
-    targetUrl = `/template-03?${searchParams.toString()}`;
+    targetPath = "/template-03";
   } else if (
     templateId === "tpl-anniversary-gold-02" ||
     template?.slug === "golden-botanical-anniversary" ||
     template?.liveDemoUrl === "/template-02" ||
     template?.liveDemoUrl === "/template-02.html"
   ) {
-    targetUrl = `/template-02?${searchParams.toString()}`;
-  } else {
-    targetUrl = `/template-01?${searchParams.toString()}`;
+    targetPath = "/template-02";
   }
+
+  // Attach tamper-proof server HMAC render token bound to this paid publication's exact snapshot params
+  const renderToken = await signTemplateRenderToken({
+    pathname: targetPath,
+    searchParams,
+    kind: "pub",
+    ttlMs: 30 * 60 * 1000,
+  });
+  if (renderToken) {
+    searchParams.set(TEMPLATE_RENDER_TOKEN_PARAM, renderToken);
+  }
+  const targetUrl = `${targetPath}?${searchParams.toString()}`;
 
   return (
     <div className="fixed inset-0 w-full h-dvh bg-black overflow-hidden">

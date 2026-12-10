@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { requirePermission, getAdminActor } from "@/lib/security/rbac";
+import { requirePermission, requirePermissionFresh, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
-  const auth = requirePermission(request, "SETTINGS_MANAGE");
+  const auth = await requirePermissionFresh(request, "SETTINGS_MANAGE");
   if (!auth.authorized) {
     return NextResponse.json(
       { success: false, error: { code: "UNAUTHORIZED", message: auth.error } },

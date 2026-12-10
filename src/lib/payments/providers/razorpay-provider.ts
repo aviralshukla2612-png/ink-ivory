@@ -9,6 +9,7 @@ import {
 } from '../types';
 import {
   createRazorpayOrder,
+  fetchRazorpayPaymentDetails,
   verifyRazorpaySignature,
   verifyWebhookSignature,
   getRazorpayKeyId,
@@ -95,14 +96,103 @@ export class RazorpayProvider implements PaymentProvider {
       };
     }
 
+    // Server-to-server Razorpay payment status/amount/order verification for live orders
+    const isRealLivePayment =
+      hasConfiguredRazorpayKeys() &&
+      /^pay_[a-zA-Z0-9]+$/.test(input.paymentId) &&
+      !input.paymentId.startsWith('pay_test_') &&
+      !input.paymentId.startsWith('pay_dev_') &&
+      !input.paymentId.startsWith('pay_mock_') &&
+      !input.orderId.startsWith('order_test_') &&
+      !input.orderId.startsWith('local_order_');
+
+    let confirmedAmountPaise = input.expectedAmountPaise || 0;
+    let confirmedCurrency = (input.expectedCurrency || 'INR').toUpperCase();
+
+    if (isRealLivePayment) {
+      const lookup = await fetchRazorpayPaymentDetails(input.paymentId);
+      if (lookup.outcome === 'ok') {
+        const p = lookup.payment;
+        const expectedAmount = input.expectedAmountPaise || 0;
+        const orderMatches = !p.order_id || p.order_id === input.orderId;
+        const statusAllowed = p.status === 'captured' || p.status === 'authorized';
+        const amountMatches = expectedAmount <= 0 || p.amount >= expectedAmount;
+        const currencyMatches = !input.expectedCurrency || p.currency === confirmedCurrency;
+
+        if (!orderMatches || !statusAllowed || !amountMatches || !currencyMatches) {
+          logSecurityEvent({
+            event: 'PAYMENT_GATEWAY_MISMATCH_REJECTED',
+            level: 'CRITICAL',
+            details: {
+              orderId: input.orderId,
+              paymentId: input.paymentId,
+              gatewayOrderId: p.order_id,
+              gatewayStatus: p.status,
+              gatewayAmount: p.amount,
+              expectedAmount,
+              gatewayCurrency: p.currency,
+              expectedCurrency: confirmedCurrency,
+            },
+          });
+          return {
+            success: false,
+            provider: this.id,
+            providerPaymentId: input.paymentId,
+            providerOrderId: input.orderId,
+            status: 'FAILED',
+            amountPaise: p.amount,
+            currency: p.currency,
+            signatureValid: false,
+            error: 'Payment gateway confirmation failed: payment status, order, or amount mismatch.',
+          };
+        }
+
+        confirmedAmountPaise = p.amount || confirmedAmountPaise;
+        confirmedCurrency = p.currency || confirmedCurrency;
+      } else if (lookup.outcome === 'rejected') {
+        logSecurityEvent({
+          event: 'PAYMENT_GATEWAY_NOT_FOUND_REJECTED',
+          level: 'CRITICAL',
+          details: {
+            orderId: input.orderId,
+            paymentId: input.paymentId,
+            reason: lookup.reason,
+          },
+        });
+        return {
+          success: false,
+          provider: this.id,
+          providerPaymentId: input.paymentId,
+          providerOrderId: input.orderId,
+          status: 'FAILED',
+          amountPaise: confirmedAmountPaise,
+          currency: confirmedCurrency,
+          signatureValid: false,
+          error: 'Payment record could not be confirmed with Razorpay gateway.',
+        };
+      } else {
+        // Transient Razorpay GET timeout/5xx: cryptographic HMAC-SHA256 signature already verified
+        // using RAZORPAY_KEY_SECRET; log degraded lookup and let webhook reconciliation double-check.
+        logSecurityEvent({
+          event: 'RAZORPAY_PAYMENT_FETCH_DEGRADED',
+          level: 'WARN',
+          details: {
+            orderId: input.orderId,
+            paymentId: input.paymentId,
+            reason: lookup.reason,
+          },
+        });
+      }
+    }
+
     return {
       success: true,
       provider: this.id,
       providerPaymentId: input.paymentId,
       providerOrderId: input.orderId,
       status: 'CAPTURED',
-      amountPaise: input.expectedAmountPaise || 0,
-      currency: input.expectedCurrency || 'INR',
+      amountPaise: confirmedAmountPaise,
+      currency: confirmedCurrency,
       signatureValid: true,
     };
   }

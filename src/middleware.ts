@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import {
+  hasPersonalizationParams,
+  isTemplateRenderPath,
+  stripPersonalizationParams,
+  TEMPLATE_RENDER_TOKEN_PARAM,
+  verifyAdminSessionCookieInEdge,
+  verifyTemplateRenderToken,
+} from "@/lib/security/render-token";
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Serve user-uploaded media with strict sandboxed headers (blocks script execution)
@@ -22,6 +30,65 @@ export function middleware(request: NextRequest) {
     /\.(ico|png|jpg|jpeg|svg|css|js|webp|woff2?|mp3|wav|ogg)$/i.test(pathname)
   ) {
     return NextResponse.next();
+  }
+
+  // ==========================================
+  // 0. TEMPLATE PAYWALL / SIGNED RENDER TOKEN GATE (H1)
+  // Prevents unpaid sharing of customized `/template-*` or `/embed/*` URLs.
+  // ==========================================
+  if (isTemplateRenderPath(pathname) && hasPersonalizationParams(request.nextUrl.searchParams)) {
+    const token = request.nextUrl.searchParams.get(TEMPLATE_RENDER_TOKEN_PARAM);
+    const guestCookie = request.cookies.get("ink_ivory_guest_token")?.value;
+    const adminCookie = request.cookies.get("ink_ivory_admin_session")?.value;
+
+    const tokenCheck = await verifyTemplateRenderToken({
+      token,
+      pathname,
+      searchParams: request.nextUrl.searchParams,
+      guestCookieValue: guestCookie,
+      adminCookieValue: adminCookie,
+    });
+
+    let authorizedPersonalizedRender = tokenCheck.valid;
+
+    // Allow authenticated administrators (e.g. Admin Template Builder preview tabs)
+    if (!authorizedPersonalizedRender && adminCookie) {
+      authorizedPersonalizedRender = await verifyAdminSessionCookieInEdge(adminCookie);
+    }
+
+    // Allow same-origin embedded iframes launched directly by Studio (/customize/*) or /admin/*
+    // (never allow spoofing published=true from Studio)
+    if (!authorizedPersonalizedRender && request.nextUrl.searchParams.get("published") !== "true") {
+      const fetchDest = (request.headers.get("sec-fetch-dest") || "").toLowerCase();
+      const fetchSite = (request.headers.get("sec-fetch-site") || "").toLowerCase();
+      const referer = request.headers.get("referer") || "";
+      if (fetchDest === "iframe" && fetchSite === "same-origin" && referer) {
+        try {
+          const refUrl = new URL(referer);
+          const sameOriginReferer = refUrl.origin === request.nextUrl.origin;
+          const isTrustedStudioParent =
+            refUrl.pathname.startsWith("/customize/") ||
+            refUrl.pathname === "/customize" ||
+            refUrl.pathname.startsWith("/admin/") ||
+            refUrl.pathname === "/admin";
+          const isAuthorizedEmbedParent =
+            refUrl.pathname.startsWith("/embed/") &&
+            Boolean(refUrl.searchParams.get(TEMPLATE_RENDER_TOKEN_PARAM));
+          if (sameOriginReferer && (isTrustedStudioParent || isAuthorizedEmbedParent)) {
+            authorizedPersonalizedRender = true;
+          }
+        } catch {
+          // Invalid Referer header — fail closed
+        }
+      }
+    }
+
+    if (!authorizedPersonalizedRender) {
+      const cleanDemoUrl = stripPersonalizationParams(request.nextUrl);
+      const redirectRes = NextResponse.redirect(cleanDemoUrl, 307);
+      redirectRes.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+      return redirectRes;
+    }
   }
 
   const envAllowedOrigins = [

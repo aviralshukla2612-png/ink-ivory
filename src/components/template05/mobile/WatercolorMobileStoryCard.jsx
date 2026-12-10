@@ -625,9 +625,11 @@ export default function WatercolorMobileStoryCard({
   const activeScene = SCENES[sceneIdx];
   const stageClass = isStudio ? 'studio' : '';
   const venuePlace = formatPlace(customState.mainVenue, customState.mainCity);
+  const rawMapUrl = String(customState.mapUrl || '').trim();
   const mapHref =
-    customState.mapUrl ||
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customState.venueAddress || venuePlace)}`;
+    rawMapUrl && /^https?:\/\//i.test(rawMapUrl)
+      ? rawMapUrl
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(customState.venueAddress || venuePlace)}`;
 
   return (
     <div id="wms-root">

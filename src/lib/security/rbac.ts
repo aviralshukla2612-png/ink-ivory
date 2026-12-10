@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { getAdminSession, verifyCsrfOrigin } from "@/lib/auth";
+import { ensureFreshAdminRevocations, getAdminSession, verifyCsrfOrigin } from "@/lib/auth";
+import { store } from "@/lib/store";
 
 export type AdminRole = "ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
 
@@ -165,6 +166,65 @@ export function requirePermission(
   return {
     authorized: true,
     actor,
+    status: 200,
+  };
+}
+
+/**
+ * Async hardened authorization guard for sensitive administrative mutations.
+ * Forces a fresh PostgreSQL/Redis revocation sync and verifies live staff active status & role
+ * so deactivated, deleted, or demoted staff are blocked immediately across multi-node clusters.
+ */
+export async function requirePermissionFresh(
+  request: NextRequest,
+  permission: AdminPermission
+): Promise<{ authorized: boolean; actor?: AdminActor; error?: string; status: number }> {
+  await ensureFreshAdminRevocations(0);
+
+  const baseCheck = requirePermission(request, permission);
+  if (!baseCheck.authorized || !baseCheck.actor) {
+    return baseCheck;
+  }
+
+  const staffList = await store.listStaff();
+  const matched =
+    staffList.find((s) => s.id === baseCheck.actor!.userId) ||
+    (baseCheck.actor.userId === "usr_admin_default" && baseCheck.actor.role === "ADMIN"
+      ? staffList.find((s) => s.role === "ADMIN")
+      : undefined);
+
+  if (matched && matched.isActive === false) {
+    return {
+      authorized: false,
+      error: "Unauthorized: Administrative account has been deactivated.",
+      status: 401,
+    };
+  }
+  if (!matched && baseCheck.actor.userId !== "usr_admin_default") {
+    return {
+      authorized: false,
+      error: "Unauthorized: Staff account no longer exists.",
+      status: 401,
+    };
+  }
+
+  const liveRole = normalizeAdminRole(matched?.role || baseCheck.actor.role);
+  if (!liveRole || !hasPermission(liveRole, permission)) {
+    return {
+      authorized: false,
+      actor: baseCheck.actor,
+      error: `Access Denied: Role '${liveRole || "UNKNOWN"}' lacks permission '${permission}'.`,
+      status: 403,
+    };
+  }
+
+  return {
+    authorized: true,
+    actor: {
+      ...baseCheck.actor,
+      role: liveRole,
+      email: matched?.email || baseCheck.actor.email,
+    },
     status: 200,
   };
 }

@@ -5,6 +5,7 @@ import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
+  ensureFreshAdminRevocations,
   getAdminSession,
   hashPassword,
   revokeAdminSessionToken,
@@ -88,6 +89,7 @@ export async function PATCH(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminAuth");
   if (!rl.success) return createRateLimitResponse(rl);
 
+  await ensureFreshAdminRevocations(0);
   const actor = getAdminActor(request);
   if (!actor) {
     return NextResponse.json(
