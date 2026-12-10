@@ -41,7 +41,6 @@ export async function POST(request: NextRequest) {
     const body = await request.json().catch(() => ({}));
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body.password === "string" ? body.password.trim() : "";
-    const candidateKey = typeof (body.adminKey || body.key) === "string" ? (body.adminKey || body.key).trim() : "";
     const totpCode = typeof body.totpCode === "string" ? body.totpCode.trim() : "";
 
     // 1.2 Per-account distributed rate limit (prevents distributed credential stuffing against a single ID)
@@ -119,45 +118,9 @@ export async function POST(request: NextRequest) {
           { status: 401 }
         );
       }
-    } else if (candidateKey) {
-      // B) Master Security Key Mode (Emergency recovery — can be locked down via DISABLE_ADMIN_MASTER_KEY_LOGIN="true")
-      if (process.env.DISABLE_ADMIN_MASTER_KEY_LOGIN === "true") {
-        logSecurityEvent({
-          event: "ADMIN_MASTER_KEY_LOGIN_BLOCKED",
-          level: "WARN",
-          details: { reason: "Master security key login disabled by server configuration" },
-        });
-        return NextResponse.json(
-          {
-            success: false,
-            error: "Master security key login is disabled in this environment. Please sign in with your admin email and password.",
-          },
-          { status: 403 }
-        );
-      }
-
-      if (!constantTimeMatch(candidateKey, adminSecret)) {
-        logSecurityEvent({
-          event: "ADMIN_LOGIN_FAILED",
-          level: "WARN",
-          details: { reason: "Incorrect administrative master secret" },
-        });
-        return NextResponse.json(
-          { success: false, error: "Invalid administrative master key." },
-          { status: 401 }
-        );
-      }
-
-      const staffList = await store.listStaff();
-      const primaryAdminRecord = staffList.find((s) => s.role === "ADMIN");
-      authenticatedActor = {
-        role: "ADMIN",
-        userId: primaryAdminRecord?.id || "usr_admin_default",
-        email: primaryAdminRecord?.email || "admin@youaremine.online",
-      };
     } else {
       return NextResponse.json(
-        { success: false, error: "Please provide your email & password or master security key." },
+        { success: false, error: "Please sign in with your admin email/ID and password." },
         { status: 400 }
       );
     }

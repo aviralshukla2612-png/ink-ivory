@@ -6,17 +6,14 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   Lock,
   ShieldCheck,
 } from 'lucide-react';
 
 export function AdminLoginGate() {
-  const [loginMode, setLoginMode] = useState<'password' | 'key'>('password');
   const [emailInput, setEmailInput] = useState<string>('');
   const [passwordInput, setPasswordInput] = useState<string>('');
-  const [adminKeyInput, setAdminKeyInput] = useState<string>('');
   const [totpCodeInput, setTotpCodeInput] = useState<string>('');
   const [requiresTotp, setRequiresTotp] = useState<boolean>(false);
   const [showSecret, setShowSecret] = useState<boolean>(false);
@@ -29,10 +26,10 @@ export function AdminLoginGate() {
     setAuthError(null);
 
     try {
-      const basePayload =
-        loginMode === 'key'
-          ? { adminKey: adminKeyInput.trim() }
-          : { email: emailInput.trim(), password: passwordInput.trim() };
+      const basePayload = {
+        email: emailInput.trim(),
+        password: passwordInput.trim(),
+      };
       const payload = totpCodeInput.trim()
         ? { ...basePayload, totpCode: totpCodeInput.trim() }
         : basePayload;
@@ -43,11 +40,10 @@ export function AdminLoginGate() {
         credentials: 'include',
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
 
       if (res.ok && data.success) {
         setPasswordInput('');
-        setAdminKeyInput('');
         setTotpCodeInput('');
         // Reload so the Server Component AdminLayout re-verifies the HttpOnly cookie and mounts the portal
         window.location.reload();
@@ -55,7 +51,7 @@ export function AdminLoginGate() {
         if (data.requiresTotp) {
           setRequiresTotp(true);
         }
-        setAuthError(data.error || 'Authentication rejected. Access denied.');
+        setAuthError(data.error || data.message || 'Authentication rejected. Access denied.');
       }
     } catch {
       setAuthError('Authentication server unreachable. Please verify network.');
@@ -89,111 +85,50 @@ export function AdminLoginGate() {
         <h1 className="font-serif text-2xl sm:text-3xl font-medium text-[#FAF8F5] mb-2 tracking-tight">
           Executive Admin Access
         </h1>
-        <p className="text-xs text-[#A69B8D] leading-relaxed mb-5 font-normal">
+        <p className="text-xs text-[#A69B8D] leading-relaxed mb-6 font-normal">
           Sign in with your executive credentials to manage invitation templates, customer orders, and financial operations.
         </p>
 
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[#25201A] border border-[#382E24] mb-5">
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMode('password');
-              setAuthError(null);
-            }}
-            className={`py-2 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
-              loginMode === 'password'
-                ? 'bg-[#D4AF37] text-[#1C1814] shadow-sm'
-                : 'text-[#A69B8D] hover:text-[#FAF8F5]'
-            }`}
-          >
-            ID &amp; Password
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setLoginMode('key');
-              setAuthError(null);
-            }}
-            className={`py-2 rounded-lg text-[11px] font-semibold uppercase tracking-wider transition-all cursor-pointer ${
-              loginMode === 'key'
-                ? 'bg-[#D4AF37] text-[#1C1814] shadow-sm'
-                : 'text-[#A69B8D] hover:text-[#FAF8F5]'
-            }`}
-          >
-            Master Key
-          </button>
-        </div>
-
         <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
-          {loginMode === 'password' ? (
-            <>
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                  Admin ID or Email
-                </label>
-                <input
-                  type="text"
-                  value={emailInput}
-                  onChange={(e) => setEmailInput(e.target.value)}
-                  placeholder="admin@youaremine.online or custom Admin ID"
-                  autoComplete="username"
-                  required
-                  className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                />
-              </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
+              Admin ID or Email
+            </label>
+            <input
+              type="text"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              placeholder="admin@youaremine.online or custom Admin ID"
+              autoComplete="username"
+              required
+              className="w-full px-4 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
+            />
+          </div>
 
-              <div>
-                <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                  Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showSecret ? 'text' : 'password'}
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    placeholder="••••••••••••"
-                    autoComplete="current-password"
-                    required
-                    className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowSecret((prev) => !prev)}
-                    aria-label={showSecret ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A69B8D] hover:text-[#FAF8F5] p-1 cursor-pointer"
-                  >
-                    {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div>
-              <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
-                Admin Master Security Key
-              </label>
-              <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#A69B8D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type={showSecret ? 'text' : 'password'}
-                  value={adminKeyInput}
-                  onChange={(e) => setAdminKeyInput(e.target.value)}
-                  placeholder="ADMIN_SECRET_KEY from server env"
-                  autoComplete="off"
-                  required
-                  className="w-full pl-10 pr-11 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowSecret((prev) => !prev)}
-                  aria-label={showSecret ? 'Hide key' : 'Show key'}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A69B8D] hover:text-[#FAF8F5] p-1 cursor-pointer"
-                >
-                  {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+          <div>
+            <label className="block text-[11px] uppercase tracking-wider font-semibold text-[#C4B7A6] mb-1.5">
+              Password
+            </label>
+            <div className="relative">
+              <input
+                type={showSecret ? 'text' : 'password'}
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="••••••••••••"
+                autoComplete="current-password"
+                required
+                className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#28221B] border border-[#44382B] text-sm text-[#FAF8F5] placeholder-[#776B5D] focus:outline-none focus:ring-2 focus:ring-[#D4AF37] transition-all"
+              />
+              <button
+                type="button"
+                onClick={() => setShowSecret((prev) => !prev)}
+                aria-label={showSecret ? 'Hide password' : 'Show password'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A69B8D] hover:text-[#FAF8F5] p-1 cursor-pointer"
+              >
+                {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
             </div>
-          )}
+          </div>
 
           {requiresTotp && (
             <div>

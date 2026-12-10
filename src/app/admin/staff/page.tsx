@@ -470,7 +470,7 @@ export default function AdminStaffPage() {
               <p className="text-[10.5px] text-[#7A634E] mt-1">
                 {actor?.hasCustomPassword
                   ? 'Required to verify your identity.'
-                  : 'Enter your current server password or Master Key.'}
+                  : 'Enter your current admin password.'}
               </p>
             </div>
 
@@ -531,7 +531,7 @@ export default function AdminStaffPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
             <span className="text-[11px] text-[#7A634E] flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-[#8F6E3B]" />
-              Your Master Key (`ADMIN_SECRET_KEY`) remains available as emergency recovery.
+              Protected with salted scrypt password hashing and 2FA support.
             </span>
 
             <button

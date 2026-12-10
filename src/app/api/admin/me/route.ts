@@ -172,7 +172,7 @@ export async function PATCH(request: NextRequest) {
           success: false,
           error: {
             code: "INVALID_CURRENT_PASSWORD",
-            message: "Current password is incorrect. Please enter your current login password or Master Key.",
+            message: "Current password is incorrect. Please enter your current login password.",
           },
         },
         { status: 401 }
