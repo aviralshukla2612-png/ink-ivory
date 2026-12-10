@@ -17,6 +17,7 @@ import {
 import { templatesData } from '@/data/templates';
 import { CardPreview } from '@/components/cards/CardPreview';
 import { useCart } from '@/context/CartContext';
+import { computeDiscountBadge } from '@/lib/pricing-badge';
 import { useWishlist } from '@/context/WishlistContext';
 import { Template } from '@/types';
 import { trackFunnelEvent } from '@/lib/marketing/pixel';
@@ -143,17 +144,27 @@ export default function TemplateDetailsPage() {
                     Free
                   </span>
                 ) : (
-                  <>
-                    <span className="text-2xl sm:text-3xl font-serif font-bold text-[#2C2114]">
-                      ₹{template.price}
-                    </span>
-                    <span className="text-sm text-[#99816B] line-through">
-                      ₹{template.originalPrice || 999}
-                    </span>
-                    <span className="text-xs font-semibold text-[#8F6E3B] bg-[#F7F2E8] border border-[#DFCEAF] px-2 py-0.5 rounded-full">
-                      70% OFF • Special Discount
-                    </span>
-                  </>
+                  (() => {
+                    const origPrice = template.originalPrice || template.originalPriceINR || 999;
+                    const dynamicBadge = computeDiscountBadge(template.price, origPrice, template.discountBadge);
+                    return (
+                      <>
+                        <span className="text-2xl sm:text-3xl font-serif font-bold text-[#2C2114]">
+                          ₹{template.price}
+                        </span>
+                        {origPrice > template.price && (
+                          <span className="text-sm text-[#99816B] line-through">
+                            ₹{origPrice}
+                          </span>
+                        )}
+                        {dynamicBadge && (
+                          <span className="text-xs font-semibold text-[#8F6E3B] bg-[#F7F2E8] border border-[#DFCEAF] px-2 py-0.5 rounded-full">
+                            {dynamicBadge} • Special Discount
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()
                 )}
               </div>
               <p className="text-[11px] text-[#7A634E] mt-1">

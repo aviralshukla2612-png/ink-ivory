@@ -4,6 +4,7 @@ import crypto from "crypto";
 import { APPROVED_RENDERER_REGISTRY } from "./templates/renderer-registry";
 import { templatesData } from "../data/templates";
 import { getAdminSecret } from "./auth";
+import { computeDiscountBadge } from "./pricing-badge";
 import {
   enqueueStoreSnapshotToPostgres,
   isPostgresPersistenceConfigured,
@@ -1285,7 +1286,7 @@ class StoreService {
         status: t.status || (t.isActive ? "ACTIVE" : "DRAFT"),
         priceINR,
         originalPriceINR,
-        discountBadge: t.discountBadge || "70% OFF",
+        discountBadge: computeDiscountBadge(priceINR, originalPriceINR, t.discountBadge) || "",
         draftsCount,
         publicationsCount,
       };
@@ -1304,6 +1305,8 @@ class StoreService {
     badge?: string;
     tier?: string;
     priceINR?: number;
+    originalPriceINR?: number;
+    discountBadge?: string;
     promotionalPriceINR?: number;
     rendererId?: string;
     tags?: string[];
@@ -1320,6 +1323,10 @@ class StoreService {
 
     const templateId = `tpl-${params.slug}`;
     const now = new Date().toISOString();
+    const resolvedPriceINR = params.priceINR ?? 299;
+    const resolvedOriginalPriceINR = params.originalPriceINR ?? 999;
+    const resolvedDiscountBadge =
+      computeDiscountBadge(resolvedPriceINR, resolvedOriginalPriceINR, params.discountBadge) || "";
 
     const template: TemplateRecord = {
       id: templateId,
@@ -1331,6 +1338,9 @@ class StoreService {
       liveDemoUrl: params.liveDemoUrl || `/customize/${templateId}`,
       badge: params.badge || "NEW",
       tier: params.tier || "SIGNATURE",
+      priceINR: resolvedPriceINR,
+      originalPriceINR: resolvedOriginalPriceINR,
+      discountBadge: resolvedDiscountBadge,
       isActive: false, // Created as DRAFT by default
       status: "DRAFT",
       rendererId: params.rendererId || "wedding-imperial-navy",
@@ -1373,12 +1383,18 @@ class StoreService {
     const current = this.data!.templates[index];
     const now = new Date().toISOString();
 
+    const nextPriceINR = updates.priceINR !== undefined ? updates.priceINR : current.priceINR;
+    const nextOriginalPriceINR =
+      updates.originalPriceINR !== undefined ? updates.originalPriceINR : (current.originalPriceINR || 999);
+    const rawBadge = updates.discountBadge !== undefined ? updates.discountBadge : current.discountBadge;
+    const resolvedDiscountBadge = computeDiscountBadge(nextPriceINR, nextOriginalPriceINR, rawBadge) || "";
+
     const updated: TemplateRecord = {
       ...current,
       ...updates,
-      priceINR: updates.priceINR !== undefined ? updates.priceINR : current.priceINR,
-      originalPriceINR: updates.originalPriceINR !== undefined ? updates.originalPriceINR : (current.originalPriceINR || 999),
-      discountBadge: updates.discountBadge !== undefined ? updates.discountBadge : (current.discountBadge || '70% OFF'),
+      priceINR: nextPriceINR,
+      originalPriceINR: nextOriginalPriceINR,
+      discountBadge: resolvedDiscountBadge,
       updatedAt: now,
     };
 

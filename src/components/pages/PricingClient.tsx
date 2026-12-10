@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Check, Sparkles, ShieldCheck, ArrowRight, HeartHandshake, Zap, Lock } from 'lucide-react';
+import { computeDiscountBadge } from '@/lib/pricing-badge';
 
 export default function PricingPage() {
   const inclusions = [
@@ -80,20 +81,31 @@ export default function PricingPage() {
               </p>
 
               {/* Price Display */}
-              <div className="mt-6 flex items-center justify-center gap-3">
-                <span className="text-sm sm:text-base text-[#99816B] line-through font-serif">
-                  ₹999
-                </span>
-                <span className="font-serif text-4xl sm:text-5xl font-bold text-[#2C2114]">
-                  ₹299
-                </span>
-                <span className="text-xs sm:text-sm text-[#8C7359] font-medium">
-                  / per card
-                </span>
-                <span className="bg-[#2E6B3F]/10 text-[#2E6B3F] text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
-                  70% OFF
-                </span>
-              </div>
+              {(() => {
+                const suitePrice = 299;
+                const suiteMrp = 999;
+                const suiteBadge = computeDiscountBadge(suitePrice, suiteMrp);
+                return (
+                  <div className="mt-6 flex items-center justify-center gap-3">
+                    {suiteMrp > suitePrice && (
+                      <span className="text-sm sm:text-base text-[#99816B] line-through font-serif">
+                        ₹{suiteMrp}
+                      </span>
+                    )}
+                    <span className="font-serif text-4xl sm:text-5xl font-bold text-[#2C2114]">
+                      ₹{suitePrice}
+                    </span>
+                    <span className="text-xs sm:text-sm text-[#8C7359] font-medium">
+                      / per card
+                    </span>
+                    {suiteBadge && (
+                      <span className="bg-[#2E6B3F]/10 text-[#2E6B3F] text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                        {suiteBadge}
+                      </span>
+                    )}
+                  </div>
+                );
+              })()}
               <p className="text-[11px] text-[#8C7359] mt-2">
                 One-time payment • Lifetime account access • No recurring fees
               </p>

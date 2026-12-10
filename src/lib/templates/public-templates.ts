@@ -1,6 +1,7 @@
 import { store } from "@/lib/store";
 import { templatesData } from "@/data/templates";
 import { APPROVED_RENDERER_REGISTRY } from "@/lib/templates/renderer-registry";
+import { computeDiscountBadge } from "@/lib/pricing-badge";
 import { Template } from "@/types";
 
 /**
@@ -65,12 +66,18 @@ export async function getPublicTemplates(): Promise<Template[]> {
           price: priceINR,
           originalPrice: storeTpl.originalPriceINR || base.originalPrice || 999,
           originalPriceINR: storeTpl.originalPriceINR || base.originalPrice || 999,
-          discountBadge: storeTpl.discountBadge || '70% OFF',
+          discountBadge: computeDiscountBadge(
+            priceINR,
+            storeTpl.originalPriceINR || base.originalPrice || 999,
+            storeTpl.discountBadge
+          ) || undefined,
           isFree: priceINR === 0,
         });
       } else {
+        const origPrice = base.originalPrice || 999;
         result.push({
           ...base,
+          discountBadge: computeDiscountBadge(base.price, origPrice, base.discountBadge) || undefined,
           embedUrl: `/embed/${encodeURIComponent(base.slug || base.id)}`,
           customizeUrl: `/customize/${encodeURIComponent(base.id)}`,
         });
@@ -101,7 +108,7 @@ export async function getPublicTemplates(): Promise<Template[]> {
           price: priceINR,
           originalPrice: origINR,
           originalPriceINR: origINR,
-          discountBadge: st.discountBadge || "70% OFF",
+          discountBadge: computeDiscountBadge(priceINR, origINR, st.discountBadge) || undefined,
           isFree: priceINR === 0,
           isFeatured: false,
           rating: 5.0,

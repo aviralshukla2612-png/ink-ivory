@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { usePlatformSettings } from '@/context/PlatformSettingsContext';
+import { computeDiscountBadge } from '@/lib/pricing-badge';
 
 function CartPageContent() {
   const router = useRouter();
@@ -187,14 +188,31 @@ function CartPageContent() {
 
                     {/* Price & Actions */}
                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#F2ECE0] shrink-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] sm:text-xs text-[#99816B] line-through font-medium">
-                          {formatPrice(item.template.originalPrice || 999)}
-                        </span>
-                        <span className="text-sm sm:text-lg font-serif font-bold text-[#2C2114]">
-                          {item.template.isFree ? 'Free' : formatPrice(item.template.price)}
-                        </span>
-                      </div>
+                      {(() => {
+                        const origPrice = item.template.originalPrice || item.template.originalPriceINR || 999;
+                        const dynamicBadge = computeDiscountBadge(
+                          item.template.price,
+                          origPrice,
+                          item.template.discountBadge
+                        );
+                        return (
+                          <div className="flex items-center gap-1.5">
+                            {origPrice > item.template.price && (
+                              <span className="text-[11px] sm:text-xs text-[#99816B] line-through font-medium">
+                                {formatPrice(origPrice)}
+                              </span>
+                            )}
+                            <span className="text-sm sm:text-lg font-serif font-bold text-[#2C2114]">
+                              {item.template.isFree ? 'Free' : formatPrice(item.template.price)}
+                            </span>
+                            {dynamicBadge && (
+                              <span className="text-[9.5px] bg-[#E5A842]/15 text-[#8F6E3B] border border-[#DFCEAF] px-1.5 py-0.5 rounded font-bold">
+                                {dynamicBadge}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
 
                       <div className="flex items-center gap-1.5 sm:gap-2">
                         <Link

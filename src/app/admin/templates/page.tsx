@@ -26,6 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAdmin } from '@/context/AdminContext';
+import { computeDiscountBadge, isAutoPercentBadge } from '@/lib/pricing-badge';
 import {
   getTemplates,
   createTemplate,
@@ -70,7 +71,7 @@ export default function AdminTemplatesPage() {
   const [formTier, setFormTier] = useState<'PREMIUM' | 'SIGNATURE' | 'DELUXE' | 'ROYAL'>('SIGNATURE');
   const [formPriceINR, setFormPriceINR] = useState(349);
   const [formOriginalPriceINR, setFormOriginalPriceINR] = useState(999);
-  const [formDiscountBadge, setFormDiscountBadge] = useState('70% OFF');
+  const [formDiscountBadge, setFormDiscountBadge] = useState(() => computeDiscountBadge(349, 999) || '');
   const [formRendererId, setFormRendererId] = useState('wedding-imperial-navy');
   const [formPreviewImage, setFormPreviewImage] = useState('/images/templates/royal-navy-wedding-card.jpg');
   const [formBadge, setFormBadge] = useState('NEW');
@@ -228,9 +229,10 @@ export default function AdminTemplatesPage() {
     setFormOccasion(tpl.occasion);
     setFormDescription(tpl.description);
     setFormTier((tpl.tier as any) || 'SIGNATURE');
+    const origPrice = tpl.originalPriceINR || 999;
     setFormPriceINR(tpl.priceINR);
-    setFormOriginalPriceINR(tpl.originalPriceINR || 999);
-    setFormDiscountBadge(tpl.discountBadge || '70% OFF');
+    setFormOriginalPriceINR(origPrice);
+    setFormDiscountBadge(computeDiscountBadge(tpl.priceINR, origPrice, tpl.discountBadge) || '');
     setFormRendererId(tpl.rendererId || 'wedding-imperial-navy');
     setFormPreviewImage(tpl.previewImage || '');
     setFormBadge(tpl.badge || '');
@@ -244,7 +246,7 @@ export default function AdminTemplatesPage() {
     setFormTier('SIGNATURE');
     setFormPriceINR(349);
     setFormOriginalPriceINR(999);
-    setFormDiscountBadge('70% OFF');
+    setFormDiscountBadge(computeDiscountBadge(349, 999) || '');
     setFormRendererId('wedding-imperial-navy');
     setFormPreviewImage('/images/templates/royal-navy-wedding-card.jpg');
     setFormBadge('NEW');
@@ -298,11 +300,10 @@ export default function AdminTemplatesPage() {
       {/* FEEDBACK BANNER */}
       {feedbackMessage && (
         <div
-          className={`p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-3 animate-fade-in ${
-            feedbackMessage.type === 'success'
+          className={`p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-3 animate-fade-in ${feedbackMessage.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-red-50 border-red-200 text-red-900'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {feedbackMessage.type === 'success' ? (
@@ -477,15 +478,25 @@ export default function AdminTemplatesPage() {
 
                     {/* Price */}
                     <td className="py-4 px-4 text-center">
-                      <div className="flex flex-col items-center justify-center">
-                        <div className="flex items-center gap-1.5 justify-center">
-                          <span className="text-xs line-through text-[#7A634E]/60">₹{tpl.originalPriceINR || 999}</span>
-                          <span className="font-bold text-sm text-[#8F6E3B]">₹{tpl.priceINR}</span>
-                        </div>
-                        <span className="text-[9.5px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-0.5">
-                          {tpl.discountBadge || '70% OFF'}
-                        </span>
-                      </div>
+                      {(() => {
+                        const origPrice = tpl.originalPriceINR || 999;
+                        const dynamicBadge = computeDiscountBadge(tpl.priceINR, origPrice, tpl.discountBadge);
+                        return (
+                          <div className="flex flex-col items-center justify-center">
+                            <div className="flex items-center gap-1.5 justify-center">
+                              {origPrice > tpl.priceINR && (
+                                <span className="text-xs line-through text-[#7A634E]/60">₹{origPrice}</span>
+                              )}
+                              <span className="font-bold text-sm text-[#8F6E3B]">₹{tpl.priceINR}</span>
+                            </div>
+                            {dynamicBadge && (
+                              <span className="text-[9.5px] font-bold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mt-0.5">
+                                {dynamicBadge}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </td>
 
                     {/* Orders & Drafts */}
@@ -501,13 +512,12 @@ export default function AdminTemplatesPage() {
                       <button
                         type="button"
                         onClick={() => handleToggleActive(tpl)}
-                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wider uppercase transition-all cursor-pointer ${
-                          tpl.status === 'ACTIVE'
+                        className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wider uppercase transition-all cursor-pointer ${tpl.status === 'ACTIVE'
                             ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
                             : tpl.status === 'ARCHIVED'
-                            ? 'bg-neutral-200 text-neutral-600'
-                            : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                        }`}
+                              ? 'bg-neutral-200 text-neutral-600'
+                              : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                          }`}
                         title="Click to toggle marketplace activation"
                       >
                         {tpl.status === 'ACTIVE' ? 'Active' : tpl.status === 'ARCHIVED' ? 'Archived' : 'Draft'}
@@ -696,7 +706,13 @@ export default function AdminTemplatesPage() {
                     max="10000"
                     required
                     value={formPriceINR}
-                    onChange={(e) => setFormPriceINR(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextPrice = Number(e.target.value);
+                      setFormPriceINR(nextPrice);
+                      if (isAutoPercentBadge(formDiscountBadge)) {
+                        setFormDiscountBadge(computeDiscountBadge(nextPrice, formOriginalPriceINR) || '');
+                      }
+                    }}
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] font-bold focus:outline-none focus:ring-1 focus:ring-[#8F6E3B]"
                   />
                 </div>
@@ -725,7 +741,13 @@ export default function AdminTemplatesPage() {
                     min="0"
                     max="100000"
                     value={formOriginalPriceINR}
-                    onChange={(e) => setFormOriginalPriceINR(Number(e.target.value))}
+                    onChange={(e) => {
+                      const nextOrig = Number(e.target.value);
+                      setFormOriginalPriceINR(nextOrig);
+                      if (isAutoPercentBadge(formDiscountBadge)) {
+                        setFormDiscountBadge(computeDiscountBadge(formPriceINR, nextOrig) || '');
+                      }
+                    }}
                     placeholder="999"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] line-through focus:outline-none focus:ring-1 focus:ring-[#8F6E3B]"
                   />
@@ -737,38 +759,47 @@ export default function AdminTemplatesPage() {
                 {/* Discount Badge Pill (Option 2) */}
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2C2114] mb-1">
-                    Discount Badge Tag
+                    Discount Badge Tag (Auto-Calculated)
                   </label>
                   <input
                     type="text"
                     value={formDiscountBadge}
                     onChange={(e) => setFormDiscountBadge(e.target.value)}
-                    placeholder="e.g. 70% OFF"
+                    placeholder="Auto from Price & MRP (e.g. 70% OFF)"
                     className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] font-bold focus:outline-none focus:ring-1 focus:ring-[#8F6E3B]"
                   />
                   <p className="text-[10px] text-[#7A634E] mt-0.5">
-                    Offer tag next to strike price (e.g. 70% OFF)
+                    Auto-updates when Price or MRP changes (or enter a custom promo text)
                   </p>
                 </div>
               </div>
 
               {/* Live Price Tag Preview matching Card Display */}
-              <div className="p-3 bg-[#0A0F1A] rounded-2xl border border-[#232F46] flex items-center justify-between shadow-inner">
-                <span className="text-[10px] uppercase font-bold tracking-wider text-[#94A3B8]">
-                  Live Card Price Preview:
-                </span>
-                <div className="flex items-center gap-2">
-                  <span className="font-serif text-lg font-bold text-[#FFFDF8]">
-                    ₹{formPriceINR}
-                  </span>
-                  <span className="text-xs line-through text-[#94A3B8]/80 font-medium">
-                    ₹{formOriginalPriceINR}
-                  </span>
-                  <span className="text-[10px] bg-[#E5A842]/20 text-[#E5A842] border border-[#E5A842]/40 px-2 py-0.5 rounded font-bold">
-                    {formDiscountBadge || '70% OFF'}
-                  </span>
-                </div>
-              </div>
+              {(() => {
+                const previewBadge = computeDiscountBadge(formPriceINR, formOriginalPriceINR, formDiscountBadge);
+                return (
+                  <div className="p-3 bg-[#0A0F1A] rounded-2xl border border-[#232F46] flex items-center justify-between shadow-inner">
+                    <span className="text-[10px] uppercase font-bold tracking-wider text-[#94A3B8]">
+                      Live Card Price Preview:
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="font-serif text-lg font-bold text-[#FFFDF8]">
+                        ₹{formPriceINR}
+                      </span>
+                      {formOriginalPriceINR > formPriceINR && (
+                        <span className="text-xs line-through text-[#94A3B8]/80 font-medium">
+                          ₹{formOriginalPriceINR}
+                        </span>
+                      )}
+                      {previewBadge && (
+                        <span className="text-[10px] bg-[#E5A842]/20 text-[#E5A842] border border-[#E5A842]/40 px-2 py-0.5 rounded font-bold">
+                          {previewBadge}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Approved Renderer Selector */}
               <div>

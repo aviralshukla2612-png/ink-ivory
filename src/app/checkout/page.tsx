@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { CardPreview } from '@/components/cards/CardPreview';
+import { computeDiscountBadge } from '@/lib/pricing-badge';
 import {
   generateEventId,
   getClientAttribution,
@@ -835,11 +836,27 @@ export default function CheckoutPage() {
                       <p className="text-[10px] text-[#7A634E] truncate">
                         {item.template.occasion} • Live Invitation
                       </p>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span className="text-[11px] text-[#99816B] line-through">₹{item.template.originalPrice || 999}</span>
-                        <span className="text-xs font-bold text-[#8F6E3B]">₹{item.template.price}</span>
-                        <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1 py-0.5 rounded font-semibold">70% OFF</span>
-                      </div>
+                      {(() => {
+                        const origPrice = item.template.originalPrice || item.template.originalPriceINR || 999;
+                        const dynamicBadge = computeDiscountBadge(
+                          item.template.price,
+                          origPrice,
+                          item.template.discountBadge
+                        );
+                        return (
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            {origPrice > item.template.price && (
+                              <span className="text-[11px] text-[#99816B] line-through">₹{origPrice}</span>
+                            )}
+                            <span className="text-xs font-bold text-[#8F6E3B]">₹{item.template.price}</span>
+                            {dynamicBadge && (
+                              <span className="text-[9px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-1 py-0.5 rounded font-semibold">
+                                {dynamicBadge}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })()}
                     </div>
                   </div>
                 ))}
