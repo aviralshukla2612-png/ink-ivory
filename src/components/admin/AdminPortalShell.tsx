@@ -419,27 +419,27 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
       )}
 
       <div className="flex-1 flex flex-col h-screen min-w-0 overflow-y-auto overflow-x-hidden">
-        <header className="h-16 sm:h-20 bg-[#FCFAF6] border-b border-[#E8DFC8] px-4 sm:px-8 flex items-center justify-between sticky top-0 z-20 shadow-xs shrink-0">
-          <div className="flex items-center gap-3 sm:gap-4">
+        <header className="h-16 sm:h-20 bg-[#FCFAF6] border-b border-[#E8DFC8] px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shadow-xs shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="md:hidden p-2 rounded-lg text-[#695034] hover:bg-[#EDE2CF] transition-colors"
+              className="md:hidden p-2 rounded-lg text-[#695034] hover:bg-[#EDE2CF] transition-colors shrink-0"
               aria-label="Open Navigation"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-1.5 text-xs text-[#7A634E]">
-              <span className="font-semibold text-[#8F6E3B]">Admin</span>
+            <div className="flex items-center gap-1.5 text-xs text-[#7A634E] whitespace-nowrap min-w-0">
+              <span className="font-semibold text-[#8F6E3B] shrink-0">Admin</span>
               {getBreadcrumbs().map((b, idx) => (
                 <React.Fragment key={b.href}>
-                  <span className="text-[#BAA790]">/</span>
+                  <span className="text-[#BAA790] shrink-0">/</span>
                   <span
                     className={
                       idx === getBreadcrumbs().length - 1
-                        ? 'font-bold text-[#2C2114]'
-                        : 'text-[#7A634E]'
+                        ? 'font-bold text-[#2C2114] truncate'
+                        : 'text-[#7A634E] shrink-0'
                     }
                   >
                     {b.label}
@@ -449,31 +449,31 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="relative hidden lg:block w-64">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <div className="relative hidden xl:block w-44 2xl:w-60 shrink-0">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9E8975]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Universal search..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full bg-[#F4EFE6] border border-[#DFCEAF] text-[#2C2114] placeholder-[#9E8975] focus:outline-none focus:ring-1 focus:ring-[#8F6E3B]"
+                className="w-full h-8 pl-8 pr-3 text-xs rounded-full bg-[#F4EFE6] border border-[#DFCEAF] text-[#2C2114] placeholder-[#9E8975] focus:outline-none focus:ring-1 focus:ring-[#8F6E3B]"
               />
             </div>
 
-            <div className="hidden md:flex items-center p-0.5 rounded-full bg-[#EDE2CF]/80 border border-[#DFCEAF]">
+            <div className="hidden lg:flex items-center p-0.5 rounded-full bg-[#EDE2CF]/80 border border-[#DFCEAF] shrink-0">
               {(['ALL', 'WEB', 'ANDROID'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPlatformFilter(p)}
-                  className={`px-3 py-1 text-[10px] font-bold rounded-full transition-all uppercase tracking-wider ${
+                  className={`px-2.5 py-1 text-[10px] font-bold rounded-full transition-all uppercase tracking-wider whitespace-nowrap cursor-pointer ${
                     platformFilter === p
                       ? 'bg-[#7D1935] text-white shadow-xs'
                       : 'text-[#695034] hover:text-[#2C2114]'
                   }`}
                 >
-                  {p === 'ALL' ? 'ALL PLATFORMS' : p === 'WEB' ? 'WEBSITE' : 'ANDROID APP'}
+                  {p === 'ALL' ? 'ALL' : p === 'WEB' ? 'WEBSITE' : 'ANDROID'}
                 </button>
               ))}
             </div>
@@ -481,15 +481,15 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EDE2CF]/60 hover:bg-[#EDE2CF] text-[#695034] text-[11px] font-medium transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[#EDE2CF]/60 hover:bg-[#EDE2CF] text-[#695034] text-[11px] font-medium transition-colors whitespace-nowrap shrink-0"
             >
               <span>Store</span>
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3 shrink-0" />
             </Link>
 
             <Link
               href="/admin/notifications"
-              className="relative p-1.5 rounded-full text-[#7A634E] hover:bg-[#EDE2CF] transition-colors"
+              className="relative p-1.5 rounded-full text-[#7A634E] hover:bg-[#EDE2CF] transition-colors shrink-0"
               title="Notifications"
             >
               <Bell className="w-4 h-4 text-[#7A634E]" />
@@ -501,13 +501,13 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/admin/staff#credentials"
               title="Change Admin Login ID & Password"
-              className="flex items-center gap-2 pl-1 pr-2.5 py-1 rounded-full bg-[#EDE2CF]/70 hover:bg-[#EDE2CF] border border-[#DFCEAF] hover:border-[#B38F24] transition-colors"
+              className="flex items-center gap-2 h-8 pl-1 pr-2.5 rounded-full bg-[#EDE2CF]/70 hover:bg-[#EDE2CF] border border-[#DFCEAF] hover:border-[#B38F24] transition-colors shrink-0"
             >
-              <div className="w-6 h-6 rounded-full bg-[#D4AF37] text-[#1C1814] font-serif font-bold text-xs flex items-center justify-center uppercase">
+              <div className="w-6 h-6 rounded-full bg-[#D4AF37] text-[#1C1814] font-serif font-bold text-xs flex items-center justify-center uppercase shrink-0">
                 {(actor?.email || 'A').charAt(0)}
               </div>
-              <div className="hidden xl:flex flex-col text-left">
-                <span className="text-[11px] font-bold text-[#2C2114] leading-none">
+              <div className="hidden xl:flex flex-col text-left max-w-[145px]">
+                <span className="text-[11px] font-bold text-[#2C2114] leading-none truncate">
                   {actor?.email || 'admin@youaremine.online'}
                 </span>
                 <span className="text-[9px] font-medium text-[#7A634E] leading-none mt-0.5 uppercase">
@@ -518,14 +518,14 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
 
             {sessionCountdown && (
               <div
-                title="Admin session auto-logout timer (2 hours max)"
-                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-mono font-semibold transition-colors ${
+                title="Auto-logout session timer (2 hours max)"
+                className={`hidden sm:inline-flex items-center gap-1.5 h-8 px-3 rounded-full border text-[11px] font-mono font-semibold tracking-tight whitespace-nowrap shrink-0 tabular-nums transition-colors ${
                   isExpiringSoon
                     ? 'bg-amber-100 text-amber-900 border-amber-400 animate-pulse'
-                    : 'bg-[#F4EFE6] text-[#695034] border-[#DFCEAF]'
+                    : 'bg-[#F7F1E3] text-[#5C4426] border-[#D9C39E]'
                 }`}
               >
-                <Clock className="w-3 h-3" />
+                <Clock className={`w-3.5 h-3.5 shrink-0 ${isExpiringSoon ? 'text-amber-700' : 'text-[#9A7432]'}`} />
                 <span>{sessionCountdown}</span>
               </div>
             )}
@@ -533,11 +533,11 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => logout('manual')}
-              className="flex items-center gap-1 text-xs text-[#7A634E] hover:text-red-700 transition-colors cursor-pointer px-2 py-1 rounded-lg"
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-full text-xs text-[#7A634E] hover:text-red-700 hover:bg-red-50 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title="Log Out"
             >
-              <LogOut className="w-3.5 h-3.5" />
-              <span className="text-[11px] hidden sm:inline">Logout</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span className="text-[11px] font-medium hidden sm:inline">Logout</span>
             </button>
           </div>
         </header>
