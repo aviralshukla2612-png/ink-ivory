@@ -22,7 +22,13 @@ export interface InitialMarketingProps {
   ga4MeasurementId?: string;
 }
 
-export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMarketingProps }) {
+export function MarketingPixels({
+  initialConfig,
+  nonce,
+}: {
+  initialConfig?: InitialMarketingProps;
+  nonce?: string;
+}) {
   const pathname = usePathname();
   const [config, setConfig] = useState<InitialMarketingProps>(
     initialConfig || { pixelId: '', pixelEnabled: true, ga4MeasurementId: '' }
@@ -137,6 +143,7 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
         <>
           <Script
             id="yam-meta-pixel"
+            nonce={nonce}
             strategy="afterInteractive"
             onReady={ensurePixelInitAndPageView}
             dangerouslySetInnerHTML={{
@@ -159,11 +166,13 @@ export function MarketingPixels({ initialConfig }: { initialConfig?: InitialMark
         <>
           <Script
             id="yam-ga4-src"
+            nonce={nonce}
             src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(activeGa4Id)}`}
             strategy="afterInteractive"
           />
           <Script
             id="yam-ga4-init"
+            nonce={nonce}
             strategy="afterInteractive"
             dangerouslySetInnerHTML={{
               __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config',${JSON.stringify(activeGa4Id)});`,

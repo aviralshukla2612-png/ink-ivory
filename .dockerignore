@@ -3,7 +3,16 @@ node_modules
 .git
 .gitignore
 *.md
-.env*.local
+.env
+.env.*
+!.env.production.example
+data/ink-ivory-store.json
+data/ink-ivory-store.json.bak
+data/android-platform-store.json
+data/traffic-analytics.json
+data/.otp-store.json
+data/admin-revocations.json
+pgdata
 scratch
 .DS_Store
 you-are-mine-mobile

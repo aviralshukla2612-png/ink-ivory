@@ -1081,6 +1081,16 @@
   <!-- ========================================================================= -->
   <script>
     // 0. DYNAMIC PERSONALIZATION ENGINE (URL Parameters, SessionStorage & Real-Time postMessage)
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+    function isTrustedOrigin(e) {
+      var cur = window.location.origin;
+      if (!cur || cur === 'null') return true;
+      return e && e.origin === cur;
+    }
     function applyDynamicCustomization(data) {
       if (!data) return;
       var names = data.names;
@@ -1089,8 +1099,9 @@
       var city = data.city;
 
       if (names) {
-        var formatted = names.replace(/&/g, '<span class="gate-ampersand">&amp;</span>');
-        var heroFormatted = names.replace(/&/g, '<span style="font-family: var(--font-script); color: var(--gold-champagne);">&amp;</span>');
+        var safeNames = escHtml(names);
+        var formatted = safeNames.replace(/&amp;/g, '<span class="gate-ampersand">&amp;</span>');
+        var heroFormatted = safeNames.replace(/&amp;/g, '<span style="font-family: var(--font-script); color: var(--gold-champagne);">&amp;</span>');
         
         document.querySelectorAll('.gate-names').forEach(function(el) {
           el.innerHTML = formatted;
@@ -1098,12 +1109,12 @@
         document.querySelectorAll('.hero-names, .closing-names').forEach(function(el) {
           el.innerHTML = heroFormatted;
         });
-        document.title = names + ' — Royal Wedding Celebration | You Are Mine';
+        document.title = String(names) + ' — Royal Wedding Celebration | You Are Mine';
       }
 
       if (date) {
         document.querySelectorAll('.hero-date-pill').forEach(function(el) {
-          el.innerHTML = '<span>✦ ' + date + '</span><span>•</span><span>' + (city || 'Jaipur, Rajasthan') + ' ✦</span>';
+          el.innerHTML = '<span>✦ ' + escHtml(date) + '</span><span>•</span><span>' + escHtml(city || 'Jaipur, Rajasthan') + ' ✦</span>';
         });
       }
     }
@@ -1126,6 +1137,7 @@
     } catch (e) {}
 
     window.addEventListener('message', function(e) {
+      if (!isTrustedOrigin(e)) return;
       if (e.data && e.data.type === 'INK_IVORY_CUSTOM_UPDATE') {
         applyDynamicCustomization(e.data.payload);
       }

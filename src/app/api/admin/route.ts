@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { verifyAdminAccess, verifyCsrfOrigin } from "@/lib/auth";
+import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { AdminUpdatePriceSchema } from "@/lib/security/validators";
 import { logSecurityEvent } from "@/lib/security/logger";
 import { logAdminAudit } from "@/lib/security/audit";
-import { getAdminActor } from "@/lib/security/rbac";
+import { hasPermission, requirePermission } from "@/lib/security/rbac";
 import { trafficStore } from "@/lib/analytics/traffic-store";
 
 export async function GET(request: NextRequest) {
@@ -14,11 +14,12 @@ export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
-  // 2. Authentication & Authorization Check
-  if (!verifyAdminAccess(request)) {
+  // 2. Authentication & RBAC Authorization Check
+  const auth = requirePermission(request, "DASHBOARD_VIEW");
+  if (!auth.authorized || !auth.actor) {
     return NextResponse.json(
-      { success: false, error: "Unauthorized: Valid administrative session required." },
-      { status: 401 }
+      { success: false, error: auth.error || "Unauthorized: Valid administrative session required." },
+      { status: auth.status }
     );
   }
 
@@ -29,6 +30,8 @@ export async function GET(request: NextRequest) {
       { status: 403 }
     );
   }
+
+  const canViewFinancials = hasPermission(auth.actor.role, "FINANCIALS_VIEW");
 
   try {
     const rawStats = await store.getAdminStats();
@@ -41,10 +44,14 @@ export async function GET(request: NextRequest) {
     const prices = (store as any).data?.prices || [];
     const auditLogs = (store as any).data?.auditLogs || [];
 
-    // Financial Computations from Live Store Data
-    const paidOrders = allOrders.filter((o: any) => o.status === "PAID" || o.status === "COMPLETED");
+    // Financial Computations from Live Store Data (redacted for non-finance roles)
+    const paidOrders = canViewFinancials
+      ? allOrders.filter((o: any) => o.status === "PAID" || o.status === "COMPLETED")
+      : [];
     const grossCapturedRevenue = paidOrders.reduce((sum: number, o: any) => sum + (o.amount || 0), 0) / 100;
-    const refundedPayments = payments.filter((p: any) => p.status === "REFUNDED" || p.status === "PARTIALLY_REFUNDED");
+    const refundedPayments = canViewFinancials
+      ? payments.filter((p: any) => p.status === "REFUNDED" || p.status === "PARTIALLY_REFUNDED")
+      : [];
     const refundedAmount = refundedPayments.reduce((sum: number, p: any) => sum + (p.refundedAmount || p.amount || 0), 0) / 100;
     const netRevenue = Math.max(0, grossCapturedRevenue - refundedAmount);
 
@@ -208,21 +215,23 @@ export async function GET(request: NextRequest) {
       };
     });
 
-    // Recent Orders (Live from store)
-    const recentOrders = allOrders.slice(0, 5).map((o: any) => {
-      const tpl = templates.find((t: any) => t.id === o.templateId);
-      return {
-        id: o.id,
-        orderId: o.orderId || o.id,
-        customerPhone: o.customerPhone && o.customerPhone !== '—' ? o.customerPhone : '—',
-        templateTitle: tpl?.title || o.templateId,
-        amount: Math.round((o.amount || 0) / 100),
-        currency: o.currency || "INR",
-        status: o.status === "PAID" ? "Paid" : o.status === "REFUNDED" ? "Refunded" : "Pending",
-        date: new Date(o.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
-        href: "/admin/orders",
-      };
-    });
+    // Recent Orders (Restricted to FINANCIALS_VIEW roles)
+    const recentOrders = canViewFinancials
+      ? allOrders.slice(0, 5).map((o: any) => {
+          const tpl = templates.find((t: any) => t.id === o.templateId);
+          return {
+            id: o.id,
+            orderId: o.orderId || o.id,
+            customerPhone: o.customerPhone && o.customerPhone !== '—' ? o.customerPhone : '—',
+            templateTitle: tpl?.title || o.templateId,
+            amount: Math.round((o.amount || 0) / 100),
+            currency: o.currency || "INR",
+            status: o.status === "PAID" ? "Paid" : o.status === "REFUNDED" ? "Refunded" : "Pending",
+            date: new Date(o.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }),
+            href: "/admin/orders",
+          };
+        })
+      : [];
 
     // Recent Activity Timeline (Live from audit logs)
     const recentActivity = auditLogs.slice(0, 5).map((log: any, idx: number) => ({
@@ -272,19 +281,12 @@ export async function POST(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
-  // 2. Authentication & Authorization Check
-  if (!verifyAdminAccess(request)) {
+  // 2. Authentication & Strict RBAC Permission Check (ADMIN / SETTINGS_MANAGE only)
+  const auth = requirePermission(request, "SETTINGS_MANAGE");
+  if (!auth.authorized || !auth.actor) {
     return NextResponse.json(
-      { success: false, error: "Unauthorized: Valid administrative key required." },
-      { status: 401 }
-    );
-  }
-
-  // 2.1 CSRF Origin Check
-  if (!verifyCsrfOrigin(request)) {
-    return NextResponse.json(
-      { success: false, error: "Cross-site request blocked (CSRF protection)." },
-      { status: 403 }
+      { success: false, error: auth.error || "Forbidden: SETTINGS_MANAGE permission required." },
+      { status: auth.status }
     );
   }
 
@@ -308,11 +310,7 @@ export async function POST(request: NextRequest) {
       promotionalPricePaise
     );
 
-    const actor = getAdminActor(request) || {
-      userId: "usr_admin_default",
-      role: "ADMIN",
-      email: "admin@youaremine.online",
-    };
+    const actor = auth.actor;
 
     // 4. Log Immutable Administrative Audit Event
     await logAdminAudit({

@@ -16,12 +16,13 @@ export async function GET(request: NextRequest) {
     const allInvitations = (store as any).data?.invitations || [];
     const allTemplates = (store as any).data?.templates || [];
 
-    // Augment publication with invitation slug and template details
+    // Augment publication with invitation slug and template details (strip internal guestToken/userId)
     const augmented = publications.map((pub) => {
+      const { guestToken: _redactedToken, userId: _redactedUid, ...safePub } = pub;
       const invitation = allInvitations.find((inv: any) => inv.id === pub.invitationId || inv.draftId === pub.draftId);
       const template = allTemplates.find((t: any) => t.id === pub.templateId);
       return {
-        ...pub,
+        ...safePub,
         slug: invitation?.slug || "celebration",
         viewCount: invitation?.viewCount || 0,
         isPublic: invitation?.isPublic ?? true,

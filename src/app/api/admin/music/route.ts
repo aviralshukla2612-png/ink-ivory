@@ -5,6 +5,7 @@ import { verifyCsrfOrigin } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logAdminAudit } from '@/lib/security/audit';
+import { SaveMusicTrackSchema } from '@/lib/security/validators';
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, 'adminApi');
@@ -155,8 +156,27 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const track = await androidStore.saveMusicTrack(body);
+    const body = await request.json().catch(() => ({}));
+    const parsed = SaveMusicTrackSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: { code: 'VALIDATION_FAILED', message: parsed.error.issues[0]?.message || 'Invalid track payload.' } },
+        { status: 400 }
+      );
+    }
+    const v = parsed.data;
+    const track = await androidStore.saveMusicTrack({
+      id: v.id,
+      number: v.number ?? 1,
+      title: v.title,
+      movie: v.movie ?? '',
+      artist: v.artist ?? '',
+      category: v.category ?? 'Wedding',
+      tag: v.tag ?? '',
+      source: v.source,
+      duration: v.duration,
+      isCustomUpload: v.isCustomUpload,
+    });
 
     logAdminAudit({
       actor: auth.actor!,

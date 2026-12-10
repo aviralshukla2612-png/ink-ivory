@@ -5,6 +5,7 @@ import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { verifyCsrfOrigin } from "@/lib/auth";
 import { logAdminAudit } from "@/lib/security/audit";
+import { SuspendPublicationSchema } from "@/lib/security/validators";
 
 export async function POST(
   request: NextRequest,
@@ -30,7 +31,14 @@ export async function POST(
 
   const { id } = await params;
   const body = await request.json().catch(() => ({}));
-  const reason = body.reason?.trim() || "Suspended by administrative policy review";
+  const parsed = SuspendPublicationSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { success: false, error: { code: "VALIDATION_FAILED", message: parsed.error.issues[0]?.message || "Invalid suspension reason." } },
+      { status: 400 }
+    );
+  }
+  const reason = parsed.data.reason || "Suspended by administrative policy review";
 
   try {
     const suspended = await store.suspendPublication(id, reason);

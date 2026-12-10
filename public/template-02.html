@@ -675,18 +675,25 @@ function buildArt(){
 /* =====================================================================
    INVITE TEXT
    ===================================================================== */
-function splitLetters(el,txt){el.innerHTML=[...txt].map((ch,i)=>`<span style="--i:${i}">${ch}</span>`).join('');el.setAttribute('aria-label',txt)}
+function escHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function escHtmlWithBr(s){return escHtml(s).replace(/&lt;br\s*\/?&gt;|\r?\n/gi,'<br>');}
+function safeMediaUrl(u){const s=String(u||'').trim();if(!s)return '';if(/^https?:\/\//i.test(s)||(s.startsWith('/')&&!s.startsWith('//'))||/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s))return s;return '';}
+function isTrustedOrigin(e){const cur=window.location.origin;if(!cur||cur==='null')return true;return Boolean(e&&e.origin===cur);}
+function splitLetters(el,txt){el.innerHTML=[...String(txt||'')].map((ch,i)=>`<span style="--i:${i}">${escHtml(ch)}</span>`).join('');el.setAttribute('aria-label',String(txt||''))}
 function buildInvite(){
   const j = CONFIG.joiner || '&';
+  const safeGroom = escHtml(CONFIG.groom);
+  const safeBride = escHtml(CONFIG.bride || '');
+  const safeJ = escHtml(j);
   splitLetters($('#invA'),CONFIG.groom);
   if ($('#invJoiner')) $('#invJoiner').textContent = CONFIG.bride ? j : '';
   splitLetters($('#invB'),CONFIG.bride || '');
   $('#invDate').textContent=CONFIG.dateText;$('#venueTxt').textContent=CONFIG.venue;$('#cDate').textContent=CONFIG.dateText;
-  if (CONFIG.inviteMessage && $('#invTxt')) $('#invTxt').innerHTML = CONFIG.inviteMessage;
-  const fullHtml = CONFIG.bride ? (CONFIG.groom+` <i>${j}</i> `+CONFIG.bride) : CONFIG.groom;
+  if (CONFIG.inviteMessage && $('#invTxt')) $('#invTxt').innerHTML = escHtmlWithBr(CONFIG.inviteMessage);
+  const fullHtml = CONFIG.bride ? (safeGroom+` <i>${safeJ}</i> `+safeBride) : safeGroom;
   $('#iNames').innerHTML=fullHtml;$('#thanks').textContent=CONFIG.thanks;$('#fNames').innerHTML=fullHtml;$('#fDate').textContent=CONFIG.dateText+' · '+CONFIG.venue;
   document.title=(CONFIG.bride ? CONFIG.groom+` ${j} `+CONFIG.bride : CONFIG.groom)+' — Wedding Invitation';
-  $('#iMono').innerHTML=CONFIG.bride ? ((CONFIG.groom[0]||'')+`<em>${j}</em>`+(CONFIG.bride[0]||'')) : (CONFIG.groom.slice(0,2)||'');
+  $('#iMono').innerHTML=CONFIG.bride ? (escHtml(CONFIG.groom[0]||'')+`<em>${safeJ}</em>`+escHtml(CONFIG.bride[0]||'')) : escHtml(CONFIG.groom.slice(0,2)||'');
 }
 
 /* =====================================================================
@@ -719,15 +726,15 @@ function buildMandala(){
     <circle cx="200" cy="200" r="78" fill="#fbf6e8" stroke="#c9a85a" stroke-width="3"/>
     <circle cx="200" cy="200" r="70" fill="none" stroke="#c9a85a" stroke-width="1"/>
     <!-- Month -->
-    <text x="200" y="156" font-size="10" font-weight="700" letter-spacing="4" fill="#8a1c38" font-family="'Karla', sans-serif">${CONFIG.month.toUpperCase()}</text>
+    <text x="200" y="156" font-size="10" font-weight="700" letter-spacing="4" fill="#8a1c38" font-family="'Karla', sans-serif">${escHtml(String(CONFIG.month||'').toUpperCase())}</text>
     <!-- Top divider line -->
     <line x1="172" y1="166" x2="228" y2="166" stroke="#d9a441" stroke-width="0.8" stroke-opacity="0.6"/>
     <!-- Day Number in lining numbers: 1 and 3 sit on the exact same baseline and match perfectly in height -->
-    <text x="200" y="212" font-size="52" font-weight="600" fill="#26402e" font-family="'Playfair Display', 'Cormorant Garamond', Georgia, serif" style="font-variant-numeric: lining-nums; font-feature-settings: 'lnum' 1;">${CONFIG.day}</text>
+    <text x="200" y="212" font-size="52" font-weight="600" fill="#26402e" font-family="'Playfair Display', 'Cormorant Garamond', Georgia, serif" style="font-variant-numeric: lining-nums; font-feature-settings: 'lnum' 1;">${escHtml(CONFIG.day)}</text>
     <!-- Bottom divider line -->
     <line x1="172" y1="225" x2="228" y2="225" stroke="#d9a441" stroke-width="0.8" stroke-opacity="0.6"/>
     <!-- Year -->
-    <text x="200" y="244" font-size="11" font-weight="700" letter-spacing="4" fill="#8a1c38" font-family="'Karla', sans-serif">${CONFIG.year}</text>
+    <text x="200" y="244" font-size="11" font-weight="700" letter-spacing="4" fill="#8a1c38" font-family="'Karla', sans-serif">${escHtml(CONFIG.year)}</text>
   </g>`;
   svg.innerHTML=h;
   // falling petals
@@ -886,8 +893,9 @@ function archFrame(photo,i){
     if(k%2===0)dots+=`<path d="M${x} ${y}l${k%4?-12:12} -7" stroke="#2f7a3a" stroke-width="5" stroke-linecap="round" opacity=".9"/>`;
   });
   const inner='M24 250V108A76 78 0 0 1 176 108V250z';
-  const img=photo?`<clipPath id="ac${i}"><path d="${inner}"/></clipPath><image href="${photo}" x="24" y="30" width="152" height="220" preserveAspectRatio="xMidYMid slice" clip-path="url(#ac${i})"/>`:`<path d="${inner}" fill="#f4efe3"/>`;
-  return `<svg class="photo-frame${photo ? ' has-photo' : ''}" viewBox="0 0 200 270" aria-hidden="true">${img}${dots}
+  const safePhoto=safeMediaUrl(photo);
+  const img=safePhoto?`<clipPath id="ac${i}"><path d="${inner}"/></clipPath><image href="${escHtml(safePhoto)}" x="24" y="30" width="152" height="220" preserveAspectRatio="xMidYMid slice" clip-path="url(#ac${i})"/>`:`<path d="${inner}" fill="#f4efe3"/>`;
+  return `<svg class="photo-frame${safePhoto ? ' has-photo' : ''}" viewBox="0 0 200 270" aria-hidden="true">${img}${dots}
   <g><path d="M20 262c10-30 24-34 40-24-8 4-12 10-12 24z" fill="#e5762a"/><path d="M180 262c-10-30-24-34-40-24 8 4 12 10 12 24z" fill="#e5762a"/><path d="M60 266c10-16 20-16 30-6M140 266c-10-16-20-16-30-6" stroke="#2f7a3a" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="100" cy="262" r="9" fill="#f7a52a"/><circle cx="76" cy="266" r="7" fill="#c4244d"/><circle cx="124" cy="266" r="7" fill="#c4244d"/></g></svg>`;
 }
 function buildEvents(){
@@ -895,12 +903,12 @@ function buildEvents(){
   tl.innerHTML = '';
   CONFIG.events.forEach((e,i)=>{
     const odd=i%2===1;
-    const q=encodeURIComponent(e.map||e.venue);
-    const card=`<div class="ecard">${(ICONS[e.icon]||ICONS.haldi)()}<div class="n">${i+1} / ${total}</div><h3>${e.name}</h3><div class="orn"><i></i></div>
-      <div class="dd">${e.date}</div><div class="tt">${e.time}</div><div class="vn">${e.venue}</div>
-      <div class="pills"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8z"/></svg>Directions</a>
-      <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3zM9 3v15M15 6v15"/></svg>Map</a></div></div>`;
-    const meta=`<div class="meta-in"><div class="d">${e.date.replace(/^(\w+),/,'$1,')}</div><div class="t">${e.time}</div></div>`;
+    const q=encodeURIComponent(e.map||e.venue||'');
+    const card=`<div class="ecard">${(ICONS[e.icon]||ICONS.haldi)()}<div class="n">${i+1} / ${total}</div><h3>${escHtml(e.name)}</h3><div class="orn"><i></i></div>
+      <div class="dd">${escHtml(e.date)}</div><div class="tt">${escHtml(e.time)}</div><div class="vn">${escHtml(e.venue)}</div>
+      <div class="pills"><a href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8z"/></svg>Directions</a>
+      <a href="https://www.google.com/maps/search/?api=1&query=${q}" target="_blank" rel="noopener noreferrer"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3zM9 3v15M15 6v15"/></svg>Map</a></div></div>`;
+    const meta=`<div class="meta-in"><div class="d">${escHtml(String(e.date||'').replace(/^(\w+),/,'$1,'))}</div><div class="t">${escHtml(e.time)}</div></div>`;
     const A=`<div class="col ${odd?'meta':'cardcol'}">${odd?meta+archFrame(e.photo,i):card}</div>`;
     const B=`<div class="col ${odd?'cardcol':'meta'}">${odd?card:meta+archFrame(e.photo,i)}</div>`;
     const el=document.createElement('div');el.id=`ev-${i}`;el.className='ev '+(odd?'odd':'even');
@@ -916,7 +924,7 @@ function buildFamily(){
   const f=$('#famCard');let h='';
   CONFIG.family.forEach((p,i)=>{
     if(i)h+='<div class="orn"><i></i></div>';
-    h+=`<div class="lab">${p.label}</div>${p.sub?`<div class="big"><small>${p.sub}</small></div>`:''}<div class="big">${p.text}</div>${p.city?`<div class="city">${p.city}</div>`:''}`;
+    h+=`<div class="lab">${escHtml(p.label)}</div>${p.sub?`<div class="big"><small>${escHtml(p.sub)}</small></div>`:''}<div class="big">${escHtmlWithBr(p.text)}</div>${p.city?`<div class="city">${escHtml(p.city)}</div>`:''}`;
   });
   f.innerHTML=h;
 }
@@ -1227,6 +1235,7 @@ function stopAutoScroll() {
    STUDIO IFRAME MESSAGING (Live Customization + Navigation Controls)
    ===================================================================== */
 window.addEventListener('message', (e) => {
+  if (!isTrustedOrigin(e)) return;
   if (!e.data) return;
   if (e.data.action === 'pauseAudio') {
     soundOn = false;
@@ -1331,7 +1340,7 @@ window.addEventListener('message', (e) => {
     }
     if (p.message !== undefined && $('#invTxt')) {
       CONFIG.inviteMessage = p.message;
-      $('#invTxt').innerHTML = p.message || 'Together with their families<br>invite you to celebrate their wedding';
+      $('#invTxt').innerHTML = p.message ? escHtmlWithBr(p.message) : 'Together with their families<br>invite you to celebrate their wedding';
     }
     if (p.groomParents || p.brideParents || p.host) {
       if (p.groomParents && CONFIG.family[0]) {
@@ -1438,7 +1447,8 @@ if (typeof urlParams !== 'undefined' && urlParams.get('studio') === '1' && windo
     const key = `${best.payload.section}:${best.payload.eventIndex ?? ''}`;
     if (key === lastT02SyncKey) return;
     lastT02SyncKey = key;
-    window.parent.postMessage({ type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION', payload: best.payload }, '*');
+    const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+    window.parent.postMessage({ type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION', payload: best.payload }, targetOrigin);
   };
   const onT02UserScroll = () => {
     t02Scrolled = true;

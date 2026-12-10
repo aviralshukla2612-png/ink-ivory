@@ -118,10 +118,17 @@ export default function AdminOrdersPage() {
 
     setRefundSubmitting(true);
     try {
-      await apiRequest(`/api/admin/orders/${refundModalOrder.id}/refund`, {
+      const targetRefundId =
+        refundModalOrder.paymentId && refundModalOrder.paymentId !== 'N/A'
+          ? refundModalOrder.paymentId
+          : refundModalOrder.orderId;
+      const res = await apiRequest(`/api/admin/payments/${encodeURIComponent(targetRefundId)}/refund`, {
         method: 'POST',
         body: JSON.stringify({ reason: refundReason.trim() }),
       });
+      if (!res.success) {
+        throw new Error(res.error?.message || 'Refund failed');
+      }
       showToast('success', `Refund processed for ${refundModalOrder.orderId}`);
       setRefundModalOrder(null);
       setRefundReason('');

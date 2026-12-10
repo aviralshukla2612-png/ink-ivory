@@ -12,6 +12,9 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - TRUSTED_PROXY_TYPE=${TRUSTED_PROXY_TYPE:-nginx}
+      - TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-1}
+      - STORAGE_BACKEND=${STORAGE_BACKEND:-file}
     volumes:
       - ./data:/app/data
       - ./public/uploads:/app/public/uploads

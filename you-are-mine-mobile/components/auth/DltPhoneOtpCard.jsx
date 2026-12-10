@@ -44,14 +44,14 @@ export function DltPhoneOtpCard({
   const [localVerifiedPhone, setLocalVerifiedPhone] = useState(initialVerified);
   const [focusedIndex, setFocusedIndex] = useState(-1);
 
-  const otpRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
+  const otpRefs = [useRef(null), useRef(null), useRef(null), useRef(null), useRef(null), useRef(null)];
 
   const effectiveVerifiedPhone = verifiedPhone || localVerifiedPhone;
   const cleanPhone = String(phone || '').replace(/\D/g, '').slice(-10);
   const isCurrentPhoneVerified = cleanPhone.length === 10 && effectiveVerifiedPhone === cleanPhone;
 
-  const paddedOtp = String(otpValue || '').replace(/\D/g, '').slice(0, 4);
-  const otpDigits = [0, 1, 2, 3].map((i) => paddedOtp[i] || '');
+  const paddedOtp = String(otpValue || '').replace(/\D/g, '').slice(0, 6);
+  const otpDigits = [0, 1, 2, 3, 4, 5].map((i) => paddedOtp[i] || '');
 
   useEffect(() => {
     if (resendTimer <= 0) return;
@@ -60,7 +60,7 @@ export function DltPhoneOtpCard({
   }, [resendTimer]);
 
   const setJoinedDigits = (digitsArr) => {
-    const joined = digitsArr.join('').slice(0, 4);
+    const joined = digitsArr.join('').slice(0, 6);
     if (onOtpChange) onOtpChange(joined);
   };
 
@@ -95,7 +95,7 @@ export function DltPhoneOtpCard({
 
   const handleResendOtp = () => {
     if (resendTimer > 0 || sendingOtp) return;
-    setJoinedDigits(['', '', '', '']);
+    setJoinedDigits(['', '', '', '', '', '']);
     setLocalError('');
     handleSendOtp();
   };
@@ -114,13 +114,13 @@ export function DltPhoneOtpCard({
     if (cleaned.length > 1) {
       const next = [...otpDigits];
       cleaned
-        .slice(0, 4)
+        .slice(0, 6)
         .split('')
         .forEach((ch, offset) => {
-          if (offset < 4) next[offset] = ch;
+          if (offset < 6) next[offset] = ch;
         });
       setJoinedDigits(next);
-      const targetIdx = Math.min(cleaned.length - 1, 3);
+      const targetIdx = Math.min(cleaned.length - 1, 5);
       otpRefs[targetIdx].current?.focus();
       return;
     }
@@ -129,7 +129,7 @@ export function DltPhoneOtpCard({
     next[index] = cleaned;
     setJoinedDigits(next);
 
-    if (index < 3) {
+    if (index < 5) {
       otpRefs[index + 1].current?.focus();
     }
   };
@@ -151,8 +151,8 @@ export function DltPhoneOtpCard({
       setLocalError('Please enter a valid 10-digit Indian mobile number.');
       return;
     }
-    if (cleanOtp.length < 4) {
-      setLocalError('Please enter all 4 digits of the OTP sent via SMS.');
+    if (cleanOtp.length < 6) {
+      setLocalError('Please enter all 6 digits of the OTP sent via SMS.');
       return;
     }
 
@@ -251,7 +251,7 @@ export function DltPhoneOtpCard({
               onPress={() => {
                 setOtpSent(false);
                 setResendTimer(0);
-                setJoinedDigits(['', '', '', '']);
+                setJoinedDigits(['', '', '', '', '', '']);
               }}
               activeOpacity={0.7}
             >
@@ -259,9 +259,9 @@ export function DltPhoneOtpCard({
             </TouchableOpacity>
           </View>
 
-          {/* 4-Box Individual Digit Input */}
+          {/* 6-Box Individual Digit Input */}
           <View style={styles.otpBoxesRow}>
-            {[0, 1, 2, 3].map((idx) => {
+            {[0, 1, 2, 3, 4, 5].map((idx) => {
               const filled = Boolean(otpDigits[idx]);
               const isFocused = focusedIndex === idx;
               return (
@@ -275,7 +275,7 @@ export function DltPhoneOtpCard({
                   ]}
                   value={otpDigits[idx]}
                   keyboardType="number-pad"
-                  maxLength={4}
+                  maxLength={6}
                   selectTextOnFocus={true}
                   onFocus={() => setFocusedIndex(idx)}
                   onBlur={() => setFocusedIndex(-1)}
@@ -292,10 +292,10 @@ export function DltPhoneOtpCard({
             accessibilityRole="button"
             style={[
               styles.verifyBtnFull,
-              (verifyingOtp || paddedOtp.length < 4) && styles.verifyBtnDisabled,
+              (verifyingOtp || paddedOtp.length < 6) && styles.verifyBtnDisabled,
             ]}
             onPress={handleVerifyOtp}
-            disabled={verifyingOtp || paddedOtp.length < 4}
+            disabled={verifyingOtp || paddedOtp.length < 6}
             activeOpacity={0.85}
           >
             {verifyingOtp ? (
@@ -475,18 +475,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: 8,
     marginBottom: 12,
   },
   otpBox: {
-    width: 54,
-    height: 58,
-    borderRadius: 14,
+    width: 44,
+    height: 52,
+    borderRadius: 12,
     borderWidth: 1.8,
     borderColor: '#DFCEAF',
     backgroundColor: '#FFFFFF',
     textAlign: 'center',
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '800',
     color: Colors.textPrimary,
   },

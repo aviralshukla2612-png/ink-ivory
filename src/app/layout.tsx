@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import './globals.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
@@ -12,7 +13,8 @@ import { SiteVisitTracker } from '@/components/analytics/SiteVisitTracker';
 import { getPublicMarketingConfig } from '@/lib/marketing/config';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from '@/lib/seo';
 
-export const revalidate = 3600;
+// Dynamic rendering enables per-request cryptographic CSP nonces (strict script-src without 'unsafe-inline')
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const mkt = getPublicMarketingConfig();
@@ -73,11 +75,13 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const hdrs = await headers();
+  const nonce = hdrs.get('x-nonce') || undefined;
   const mkt = getPublicMarketingConfig();
   const safeHeadPixelId =
     mkt.pixelEnabled && /^\d{5,30}$/.test(mkt.pixelId) ? mkt.pixelId : '';
@@ -90,6 +94,7 @@ export default function RootLayout({
           <>
             {/* Meta Pixel Code */}
             <script
+              nonce={nonce}
               dangerouslySetInnerHTML={{
                 __html: `!function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -142,10 +147,11 @@ if(window.__yamFbqInited!==${headPixelLiteral}&&!/^\\/(admin|embed|invite|templa
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="theme-color" content="#F8F4EC" />
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-        <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+        <script nonce={nonce} src="https://checkout.razorpay.com/v1/checkout.js" async></script>
       </head>
       <body className="min-h-dvh flex flex-col bg-[#F8F4EC] text-[#49341F] selection:bg-[#EDE2CF] selection:text-[#49341F]">
         <MarketingPixels
+          nonce={nonce}
           initialConfig={{
             pixelId: mkt.pixelId,
             pixelEnabled: mkt.pixelEnabled,

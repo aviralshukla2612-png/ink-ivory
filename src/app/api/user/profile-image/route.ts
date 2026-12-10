@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
+import { writeFile, mkdir, unlink } from "fs/promises";
 import path from "path";
 import crypto from "crypto";
 import { store } from "@/lib/store";
@@ -146,6 +146,17 @@ export async function DELETE(req: NextRequest) {
         { success: false, error: "Authentication session required." },
         { status: 401 }
       );
+    }
+
+    const existingProfile = await store.getCustomerDetails(guestToken).catch(() => null);
+    const oldAvatarUrl = existingProfile?.profileImageUrl || "";
+    if (oldAvatarUrl.startsWith("/uploads/profiles/")) {
+      const safeBase = path.basename(oldAvatarUrl);
+      const profilesDir = path.resolve(process.cwd(), "public", "uploads", "profiles");
+      const candidatePath = path.resolve(profilesDir, safeBase);
+      if (candidatePath.startsWith(profilesDir + path.sep)) {
+        await unlink(candidatePath).catch(() => {});
+      }
     }
 
     const updatedAt = new Date().toISOString();

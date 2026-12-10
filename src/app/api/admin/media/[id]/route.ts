@@ -5,6 +5,7 @@ import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
+import { UpdateMediaImageSchema } from "@/lib/security/validators";
 
 export async function DELETE(
   request: NextRequest,
@@ -63,15 +64,15 @@ export async function PUT(
 
   try {
     const { id } = await params;
-    const body = await request.json();
-    const { url, name } = body;
-
-    if (!url) {
+    const body = await request.json().catch(() => ({}));
+    const parsed = UpdateMediaImageSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: { code: "BAD_REQUEST", message: "Image URL is required." } },
+        { success: false, error: { code: "BAD_REQUEST", message: parsed.error.issues[0]?.message || "Valid image URL is required." } },
         { status: 400 }
       );
     }
+    const { url, name } = parsed.data;
 
     // If this media belongs to a template, update template's previewImage
     if (id.startsWith("med_tpl_")) {

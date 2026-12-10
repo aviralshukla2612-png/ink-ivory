@@ -5,6 +5,7 @@ import { verifyCsrfOrigin } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logAdminAudit } from '@/lib/security/audit';
+import { CreateNotificationCampaignSchema } from '@/lib/security/validators';
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, 'adminApi');
@@ -46,16 +47,24 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
+    const body = await request.json().catch(() => ({}));
+    const parsed = CreateNotificationCampaignSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: { code: 'VALIDATION_FAILED', message: parsed.error.issues[0]?.message || 'Invalid campaign payload' } },
+        { status: 400 }
+      );
+    }
+    const valid = parsed.data;
     const campaign = await androidStore.createCampaign({
-      title: body.title,
-      body: body.body,
-      platform: body.platform || 'ALL',
-      targetAudience: body.targetAudience || 'ALL_CUSTOMERS',
-      deepLink: body.deepLink || undefined,
-      status: body.status || 'SENT',
-      scheduledAt: body.scheduledAt || undefined,
-      sentAt: body.status === 'SENT' ? new Date().toISOString() : undefined,
+      title: valid.title,
+      body: valid.body,
+      platform: valid.platform,
+      targetAudience: valid.targetAudience,
+      deepLink: valid.deepLink || undefined,
+      status: valid.status,
+      scheduledAt: valid.scheduledAt || undefined,
+      sentAt: valid.status === 'SENT' ? new Date().toISOString() : undefined,
     });
 
     logAdminAudit({

@@ -8,7 +8,6 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum Role {
@@ -31,6 +30,7 @@ enum OrderStatus {
   PAID
   FAILED
   CANCELLED
+  REFUNDED
 }
 
 enum PaymentStatus {
@@ -50,13 +50,17 @@ enum PublicationStatus {
 // Identity & Authentication
 // -------------------------------------------------------------
 model User {
-  id            String         @id @default(uuid())
-  email         String?        @unique
-  name          String?
-  phone         String?
-  role          Role           @default(USER)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id                  String         @id @default(uuid())
+  email               String?        @unique
+  name                String?
+  phone               String?
+  passwordHash        String?
+  totpEnabled         Boolean        @default(false)
+  totpSecretEncrypted String?
+  isActive            Boolean        @default(true)
+  role                Role           @default(USER)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
   drafts        Draft[]
   orders        PaymentOrder[]
   publications  Publication[]
@@ -219,18 +223,23 @@ model PaymentOrder {
 }
 
 model PaymentTransaction {
-  id          String        @id @default(uuid())
-  paymentId   String        @unique // Razorpay pay_xxx
-  orderId     String
-  order       PaymentOrder  @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
-  amount      Int           // in paise
-  currency    String        @default("INR")
-  status      PaymentStatus @default(CAPTURED)
-  method      String?
-  signature   String?
-  rawResponse Json?
-  verifiedAt  DateTime      @default(now())
-  createdAt   DateTime      @default(now())
+  id                  String        @id @default(uuid())
+  paymentId           String        @unique // Razorpay pay_xxx
+  orderId             String
+  order               PaymentOrder  @relation(fields: [orderId], references: [orderId], onDelete: Restrict)
+  amount              Int           // in paise
+  currency            String        @default("INR")
+  status              PaymentStatus @default(CAPTURED)
+  method              String?
+  signature           String?
+  rawResponse         Json?
+  refundReason        String?
+  refundedBy          String?
+  refundedAt          DateTime?
+  gatewayRefundId     String?
+  gatewayRefundStatus String?
+  verifiedAt          DateTime      @default(now())
+  createdAt           DateTime      @default(now())
 
   @@index([paymentId])
   @@index([orderId])
@@ -316,4 +325,39 @@ model AuditEvent {
   @@index([entityId])
   @@index([guestToken])
   @@index([createdAt])
+}
+
+// -------------------------------------------------------------
+// ACID Snapshot Persistence, Distributed Revocations & TOTP Replay Guard
+// -------------------------------------------------------------
+model AppStoreState {
+  key       String   @id
+  payload   Json
+  version   Int      @default(1)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("yam_store_state")
+}
+
+model AdminRevocation {
+  id           String   @id
+  kind         String   // "SESSION" | "USER_BEFORE"
+  subject      String
+  timestampMs  BigInt
+  updatedAt    DateTime @default(now()) @updatedAt
+
+  @@unique([kind, subject])
+  @@index([kind])
+  @@map("yam_admin_revocations")
+}
+
+model TotpUsedStep {
+  userId    String
+  step      BigInt
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@id([userId, step])
+  @@index([expiresAt])
+  @@map("yam_totp_used_steps")
 }

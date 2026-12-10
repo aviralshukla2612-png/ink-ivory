@@ -686,6 +686,22 @@ if (!W.SHOW_PREVIEW_BAR) {
 
 const D = new Date(W.date);
 
+/* Safe HTML & URL helpers */
+function escHtml(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function safeImgUrl(u) {
+  const s = String(u || "").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s) || (s.startsWith("/") && !s.startsWith("//")) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) return s;
+  return "";
+}
+function isTrustedOrigin(e) {
+  const cur = window.location.origin;
+  if (!cur || cur === "null") return true;
+  return Boolean(e && e.origin === cur);
+}
+
 /* Populate dynamic text */
 function populateData() {
   const j = W.joiner || "&";
@@ -693,7 +709,7 @@ function populateData() {
   if ($("mono")) $("mono").textContent = initials;
   if ($("fMono")) $("fMono").textContent = initials;
   if ($("lName")) $("lName").textContent = `${W.n1} ${j} ${W.n2}`;
-  if ($("gNames")) $("gNames").innerHTML = `${W.n1} <span>${j}</span> ${W.n2}`;
+  if ($("gNames")) $("gNames").innerHTML = `${escHtml(W.n1)} <span>${escHtml(j)}</span> ${escHtml(W.n2)}`;
   if ($("fN")) $("fN").textContent = `${W.n1.toUpperCase()} ${j.toUpperCase()} ${W.n2.toUpperCase()}`;
   if ($("n1")) $("n1").textContent = W.n1;
   if ($("n2")) $("n2").textContent = W.n2;
@@ -704,7 +720,7 @@ function populateData() {
   if ($("loc")) $("loc").textContent = W.venue;
   if ($("fam")) $("fam").textContent = W.family;
   if ($("help")) $("help").textContent = W.help;
-  if ($("rNames")) $("rNames").innerHTML = `${W.n1} <span>${j}</span> ${W.n2}`;
+  if ($("rNames")) $("rNames").innerHTML = `${escHtml(W.n1)} <span>${escHtml(j)}</span> ${escHtml(W.n2)}`;
   if ($("hVenue")) $("hVenue").textContent = W.venue;
   if ($("gReveal")) $("gReveal").textContent = `Together with their families, cordially invite you to celebrate the sacred union of ${W.n1} ${j} ${W.n2}`;
 
@@ -712,18 +728,19 @@ function populateData() {
   const dStr = !isNaN(D.getTime()) ? D.toLocaleDateString("en-GB", dateOpts) : W.date;
   if ($("dateTxt")) $("dateTxt").textContent = dStr;
   if ($("cdDate")) $("cdDate").textContent = dStr;
-  if ($("gDetails")) $("gDetails").innerHTML = `${dStr}<br>${W.venue}`;
+  if ($("gDetails")) $("gDetails").innerHTML = `${escHtml(dStr)}<br>${escHtml(W.venue)}`;
 
+  const safePhoto = safeImgUrl(W.photoUrl);
   const cPhoto = $("cPhoto");
   if (cPhoto) {
-    if (W.photoUrl && cPhoto.getAttribute("src") !== W.photoUrl) cPhoto.src = W.photoUrl;
+    if (safePhoto && cPhoto.getAttribute("src") !== safePhoto) cPhoto.src = safePhoto;
     cPhoto.style.objectFit = W.photoFit || "cover";
     cPhoto.style.objectPosition = `${W.photoPosX ?? 50}% ${W.photoPosY ?? 22}%`;
     cPhoto.style.transform = `scale(${W.photoScale ?? 1})`;
   }
   const gRevBg = document.querySelector("#gate .reveal");
-  if (gRevBg && W.photoUrl) {
-    gRevBg.style.backgroundImage = `radial-gradient(ellipse at center,rgba(255,250,240,0.94),rgba(245,230,200,0.95)),url('${W.photoUrl}')`;
+  if (gRevBg && safePhoto) {
+    gRevBg.style.backgroundImage = `radial-gradient(ellipse at center,rgba(255,250,240,0.94),rgba(245,230,200,0.95)),url(${JSON.stringify(safePhoto)})`;
   }
 }
 populateData();
@@ -951,16 +968,16 @@ function buildEvents() {
     <div id="ev-${idx}" class="row rev${gateDone ? ' in' : ''}">
       <div class="card">
         <div class="bells">${bell.repeat(4)}</div>
-        <h3>${e.name}</h3>
-        <p>${e.note}</p>
-        <p style="margin-top:6px;color:#0d382c"><strong>${e.where}</strong></p>
+        <h3>${escHtml(e.name)}</h3>
+        <p>${escHtml(e.note)}</p>
+        <p style="margin-top:6px;color:#0d382c"><strong>${escHtml(e.where)}</strong></p>
         <div class="acts">
-          <a href="https://maps.google.com/?q=${encodeURIComponent(e.where)}" target="_blank" rel="noopener">Directions</a>
-          <a href="https://maps.google.com/?q=${encodeURIComponent(e.where)}" target="_blank" rel="noopener">Map</a>
+          <a href="https://maps.google.com/?q=${encodeURIComponent(e.where || '')}" target="_blank" rel="noopener noreferrer">Directions</a>
+          <a href="https://maps.google.com/?q=${encodeURIComponent(e.where || '')}" target="_blank" rel="noopener noreferrer">Map</a>
         </div>
       </div>
-      <div class="dt">${e.d}</div>
-      <div class="when">${e.when}<small>${e.time}</small></div>
+      <div class="dt">${escHtml(e.d)}</div>
+      <div class="when">${escHtml(e.when)}<small>${escHtml(e.time)}</small></div>
     </div>
   `).join("");
   if (typeof io !== 'undefined') {
@@ -1142,6 +1159,7 @@ function stopAutoScroll() {
 
 /* ===== STUDIO IFRAME MESSAGING ===== */
 window.addEventListener('message', (e) => {
+  if (!isTrustedOrigin(e)) return;
   if (!e.data) return;
   if (e.data.action === 'pauseAudio') {
     isPlaying = false;

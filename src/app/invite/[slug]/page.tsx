@@ -123,6 +123,10 @@ export default async function PublicInvitationPage({ params }: Props) {
       if (typeof v === "object") return;
       const strVal = String(v);
       if (strVal.startsWith("data:") && strVal.length > 1500) return;
+      // Strip dangerous URI schemes from URL-type snapshot fields before passing to template iframe
+      if (/url$/i.test(k) && /^\s*(?:javascript|vbscript|data:text\/html):/i.test(strVal)) {
+        return;
+      }
       searchParams.set(k, strVal);
     });
   }
@@ -239,6 +243,8 @@ export default async function PublicInvitationPage({ params }: Props) {
         src={targetUrl}
         title={template?.title || "Bespoke Invitation"}
         className="w-full h-full border-none"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        referrerPolicy="no-referrer"
         allow="autoplay; encrypted-media; clipboard-write"
       />
 

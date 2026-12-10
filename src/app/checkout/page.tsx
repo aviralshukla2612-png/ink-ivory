@@ -54,7 +54,7 @@ export default function CheckoutPage() {
   };
 
   const [customerPhone, setCustomerPhone] = useState('');
-  const [otpDigits, setOtpDigits] = useState(['', '', '', '']);
+  const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const otpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
   const otp = otpDigits.join('');
   const [otpSent, setOtpSent] = useState(false);
@@ -120,7 +120,7 @@ export default function CheckoutPage() {
 
   const handleResendOtp = () => {
     if (resendTimer > 0) return;
-    setOtpDigits(['', '', '', '']);
+    setOtpDigits(['', '', '', '', '', '']);
     setOtpError('');
     handleSendOtp();
   };
@@ -140,20 +140,20 @@ export default function CheckoutPage() {
       updated[index] = cleanDigits;
       setOtpDigits(updated);
       setOtpError('');
-      if (index < 3) {
+      if (index < 5) {
         otpInputRefs.current[index + 1]?.focus();
       }
     } else {
       // Pasted or typed multi-character input
       const updated = [...otpDigits];
-      cleanDigits.slice(0, 4 - index).split('').forEach((d, i) => {
-        if (index + i < 4) {
+      cleanDigits.slice(0, 6 - index).split('').forEach((d, i) => {
+        if (index + i < 6) {
           updated[index + i] = d;
         }
       });
       setOtpDigits(updated);
       setOtpError('');
-      const nextIdx = Math.min(index + cleanDigits.length, 3);
+      const nextIdx = Math.min(index + cleanDigits.length, 5);
       otpInputRefs.current[nextIdx]?.focus();
     }
   };
@@ -168,10 +168,10 @@ export default function CheckoutPage() {
       }
     } else if (e.key === 'ArrowLeft' && index > 0) {
       otpInputRefs.current[index - 1]?.focus();
-    } else if (e.key === 'ArrowRight' && index < 3) {
+    } else if (e.key === 'ArrowRight' && index < 5) {
       otpInputRefs.current[index + 1]?.focus();
     } else if (e.key === 'Enter') {
-      if (otpDigits.join('').length === 4) {
+      if (otpDigits.join('').length === 6) {
         handleVerifyOtpAndPay();
       }
     }
@@ -179,23 +179,23 @@ export default function CheckoutPage() {
 
   const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pasteData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 4);
+    const pasteData = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
     if (!pasteData) return;
     const updated = [...otpDigits];
     pasteData.split('').forEach((d, i) => {
-      if (i < 4) updated[i] = d;
+      if (i < 6) updated[i] = d;
     });
     setOtpDigits(updated);
     setOtpError('');
-    const targetIdx = Math.min(pasteData.length, 3);
+    const targetIdx = Math.min(pasteData.length, 5);
     otpInputRefs.current[targetIdx]?.focus();
   };
 
   const handleVerifyOtpAndPay = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const cleanOtp = otp.trim();
-    if (cleanOtp.length < 4) {
-      setOtpError('Please enter the 4-digit OTP sent to your phone.');
+    if (cleanOtp.length < 6) {
+      setOtpError('Please enter the 6-digit OTP sent to your phone.');
       return;
     }
 
@@ -594,11 +594,11 @@ export default function CheckoutPage() {
                 Instant Verification &amp; Payment
               </span>
               <h2 className="font-serif text-xl sm:text-2xl font-medium text-[#2C2114]">
-                {otpSent ? 'Enter 4-Digit OTP' : 'Pay via Mobile Number & OTP'}
+                {otpSent ? 'Enter 6-Digit OTP' : 'Pay via Mobile Number & OTP'}
               </h2>
               <p className="text-xs text-[#7A634E] mt-1">
                 {otpSent
-                  ? `Enter the 4-digit OTP sent to your phone to complete payment and publish your page.`
+                  ? `Enter the 6-digit OTP sent to your phone to complete payment and publish your page.`
                   : 'Enter your 10-digit mobile number to receive your payment OTP and unlock your live invitation.'}
               </p>
             </div>
@@ -687,7 +687,7 @@ export default function CheckoutPage() {
                     type="button"
                     onClick={() => {
                       setOtpSent(false);
-                      setOtpDigits(['', '', '', '']);
+                      setOtpDigits(['', '', '', '', '', '']);
                       setOtpError('');
                     }}
                     className="text-xs font-semibold text-[#8F6E3B] hover:text-[#5C4523] underline cursor-pointer"
@@ -696,7 +696,7 @@ export default function CheckoutPage() {
                   </button>
                 </div>
 
-                {/* 4 Separate Box OTP UI */}
+                {/* 6 Separate Box OTP UI */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
                     <label className="block text-xs font-semibold text-[#49341F]">
@@ -704,8 +704,8 @@ export default function CheckoutPage() {
                     </label>
                   </div>
 
-                  <div className="flex items-center justify-center gap-3 sm:gap-4 my-2">
-                    {[0, 1, 2, 3].map((idx) => (
+                  <div className="flex items-center justify-center gap-2 sm:gap-3 my-2">
+                    {[0, 1, 2, 3, 4, 5].map((idx) => (
                       <input
                         key={idx}
                         ref={(el) => {
@@ -719,7 +719,7 @@ export default function CheckoutPage() {
                         onChange={(e) => handleDigitChange(idx, e.target.value)}
                         onKeyDown={(e) => handleDigitKeyDown(idx, e)}
                         onPaste={handleOtpPaste}
-                        className={`w-14 h-16 sm:w-16 sm:h-20 text-center text-2xl sm:text-3xl font-bold rounded-2xl border-2 transition-all outline-none ${
+                        className={`w-11 h-14 sm:w-13 sm:h-16 text-center text-xl sm:text-2xl font-bold rounded-xl sm:rounded-2xl border-2 transition-all outline-none ${
                           otpDigits[idx]
                             ? 'border-[#8F6E3B] bg-[#FFFDF9] text-[#2C2114] shadow-xs'
                             : 'border-[#DFCEAF] bg-white text-[#2C2114] hover:border-[#C4B293] focus:border-[#8F6E3B] focus:ring-4 focus:ring-[#8F6E3B]/10'
@@ -737,7 +737,7 @@ export default function CheckoutPage() {
                 <button
                   type="button"
                   onClick={() => handleVerifyOtpAndPay()}
-                  disabled={isProcessing || otp.length < 4}
+                  disabled={isProcessing || otp.length < 6}
                   className="w-full py-4 px-6 rounded-xl bg-gradient-to-r from-[#8F6E3B] via-[#A88347] to-[#8F6E3B] hover:opacity-95 disabled:opacity-50 text-white text-sm font-semibold shadow-gold flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                   {isProcessing ? (

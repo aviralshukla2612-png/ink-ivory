@@ -160,6 +160,8 @@ body.studio .page.on .gar,body.studio .page.on .cor.l,body.studio .page.on .cor.
   const ARCH_SVG = '<svg viewBox="0 0 100 120" preserveAspectRatio="none" class="arch-svg"><path d="M3 119V42C3 31 17 29 23 21S42 13 50 2c8 11 21 7 27 19s20 10 20 21v77z" fill="#fffbe8" stroke="#c9a24b" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M6 116V43C6 33 19 31 25 23S43 16 50 6c7 10 19 8 25 17s19 10 19 20v73z" fill="none" stroke="#e3c985" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
   const $ = s => document.querySelector(s);
   const esc = s => String(s==null?'':s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  const safeMedia = u => { const s = String(u||'').trim(); return (/^https?:\/\//i.test(s) || (s.startsWith('/') && !s.startsWith('//')) || /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s)) ? s : ''; };
+  const isTrustedOrigin = e => { const cur = window.location.origin; return (!cur || cur === 'null') ? true : Boolean(e && e.origin === cur); };
 
   const state = {
     firstName:'Raghav', secondName:'Ananya', joiner:'&',
@@ -223,12 +225,14 @@ body.studio .page.on .gar,body.studio .page.on .cor.l,body.studio .page.on .cor.
   function fmtTime(t){ const s=String(t||'').trim(); return !s?'':(/onwards/i.test(s)?s:s+' onwards'); }
   function coupleHtml(bA,gA,bH,allowCustom,ctr){
     const baseH=ctr?38:28, bArchH=Math.round(baseH*0.9), gArchH=baseH;
-    const anyC = Boolean(allowCustom && (state.bridePhotoUrl || state.groomPhotoUrl));
-    const bInner=(allowCustom&&state.bridePhotoUrl)
-      ? `<div class="custom-arch" style="width:${Math.round(bArchH*0.88)}cqw;height:${bArchH}cqw;margin-bottom:1.5cqw"><img src="${esc(state.bridePhotoUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${state.bridePhotoPositionX}% ${state.bridePhotoPositionY}%;transform:scale(${state.bridePhotoScale})"></div>`
+    const safeBridePhoto = safeMedia(state.bridePhotoUrl);
+    const safeGroomPhoto = safeMedia(state.groomPhotoUrl);
+    const anyC = Boolean(allowCustom && (safeBridePhoto || safeGroomPhoto));
+    const bInner=(allowCustom&&safeBridePhoto)
+      ? `<div class="custom-arch" style="width:${Math.round(bArchH*0.88)}cqw;height:${bArchH}cqw;margin-bottom:1.5cqw"><img src="${esc(safeBridePhoto)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${Number(state.bridePhotoPositionX)||50}% ${Number(state.bridePhotoPositionY)||15}%;transform:scale(${Number(state.bridePhotoScale)||1})"></div>`
       : `<img src="${bA}" alt="" class="char" style="height:${bH}%">`;
-    const gInner=(allowCustom&&state.groomPhotoUrl)
-      ? `<div class="custom-arch" style="width:${Math.round(gArchH*0.88)}cqw;height:${gArchH}cqw;margin-bottom:1.5cqw"><img src="${esc(state.groomPhotoUrl)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${state.groomPhotoPositionX}% ${state.groomPhotoPositionY}%;transform:scale(${state.groomPhotoScale})"></div>`
+    const gInner=(allowCustom&&safeGroomPhoto)
+      ? `<div class="custom-arch" style="width:${Math.round(gArchH*0.88)}cqw;height:${gArchH}cqw;margin-bottom:1.5cqw"><img src="${esc(safeGroomPhoto)}" alt="" style="width:100%;height:100%;object-fit:cover;object-position:${Number(state.groomPhotoPositionX)||50}% ${Number(state.groomPhotoPositionY)||15}%;transform:scale(${Number(state.groomPhotoScale)||1})"></div>`
       : `<img src="${gA}" alt="" class="char" style="height:100%">`;
     const wrapSt = anyC ? ` style="gap:3.2cqw;padding-left:${ctr?'0':'4cqw'};bottom:${ctr?'5%':'5.5%'}"` : '';
     const gSt = anyC ? ' style="margin-left:0"' : '';
@@ -377,6 +381,7 @@ body.studio .page.on .gar,body.studio .page.on .cor.l,body.studio .page.on .cor.
   }
 
   window.addEventListener('message',e=>{
+    if(!isTrustedOrigin(e)) return;
     const m=e.data; if(!m) return;
     if(m.type==='INK_IVORY_CUSTOM_UPDATE' && m.data) applyData(m.data);
     else if(m.type==='INK_IVORY_FOCUS_SECTION'){

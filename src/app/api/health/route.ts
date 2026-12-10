@@ -4,6 +4,7 @@ import { getAdminSession } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { validateEnvironment } from '@/lib/security/env-validator';
+import { pingPostgres } from '@/lib/db/postgres-persistence';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,38 +36,43 @@ export async function GET(request: NextRequest) {
   const memoryUsage = process.memoryUsage();
   const envReport = validateEnvironment();
   const isAdmin = Boolean(getAdminSession(request));
+  const pgHealth = isAdmin ? await pingPostgres() : null;
 
-  const healthPayload = {
-    status: dbStatus === 'healthy' ? 'ok' : 'degraded',
-    service: 'you-are-mine-api',
-    environment: process.env.NODE_ENV || 'development',
-    configReady: envReport.warnings.length === 0,
-    ...(isAdmin
-      ? {
-          configDetails: {
-            hasDatabaseUrl: envReport.hasDatabaseUrl,
-            hasRazorpayKeys: envReport.hasRazorpayKeys,
-            isRazorpayTestMode: envReport.isRazorpayTestMode,
-            hasAdminSecret: envReport.hasAdminSecret,
-            warningCount: envReport.warnings.length,
-            warnings: envReport.warnings,
-          },
-        }
-      : {}),
-    timestamp: new Date().toISOString(),
-    uptimeSeconds: Math.floor(process.uptime()),
-    latencyMs: Date.now() - startTime,
-    components: {
-      database: {
-        status: dbStatus,
-        latencyMs: dbLatencyMs,
+  const healthPayload = isAdmin
+    ? {
+      status: dbStatus === 'healthy' ? 'ok' : 'degraded',
+      service: 'you-are-mine-api',
+      environment: process.env.NODE_ENV || 'development',
+      configReady: envReport.warnings.length === 0,
+      configDetails: {
+        hasDatabaseUrl: envReport.hasDatabaseUrl,
+        hasRazorpayKeys: envReport.hasRazorpayKeys,
+        isRazorpayTestMode: envReport.isRazorpayTestMode,
+        hasAdminSecret: envReport.hasAdminSecret,
+        warningCount: envReport.warnings.length,
+        warnings: envReport.warnings,
       },
-      memory: {
-        rssMb: Math.round(memoryUsage.rss / 1024 / 1024),
-        heapUsedMb: Math.round(memoryUsage.heapUsed / 1024 / 1024),
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      latencyMs: Date.now() - startTime,
+      components: {
+        database: {
+          status: dbStatus,
+          backend: store.getPersistenceMode(),
+          latencyMs: dbLatencyMs,
+          ...(pgHealth?.configured ? { postgres: { ok: pgHealth.ok, latencyMs: pgHealth.latencyMs } } : {}),
+        },
+        memory: {
+          rssMb: Math.round(memoryUsage.rss / 1024 / 1024),
+          heapUsedMb: Math.round(memoryUsage.heapUsed / 1024 / 1024),
+        },
       },
-    },
-  };
+    }
+    : {
+      status: dbStatus === 'healthy' ? 'ok' : 'degraded',
+      service: 'you-are-mine-api',
+      timestamp: new Date().toISOString(),
+    };
 
   const statusCode = dbStatus === 'healthy' ? 200 : 503;
   return NextResponse.json(healthPayload, { status: statusCode });

@@ -276,7 +276,8 @@ function Template10Inner() {
   // Announce readiness to LiveDemoModal / Embed audio handover
   useEffect(() => {
     try {
-      window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+      window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, targetOrigin);
     } catch {}
   }, []);
 
@@ -381,6 +382,9 @@ function Template10Inner() {
   // Listen for Studio postMessage live updates, focus jumps, and LiveDemoModal audio controls
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      if (window.location.origin && window.location.origin !== 'null' && event.origin !== window.location.origin) {
+        return;
+      }
       const data = event.data;
       if (!data || typeof data !== 'object') return;
 
@@ -594,9 +598,10 @@ function Template10Inner() {
               : kind === 'couple'
                 ? { section: 'names', slideIndex: sceneIdx }
                 : { section: 'words', slideIndex: sceneIdx };
+        const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
         window.parent.postMessage(
           { type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION', payload },
-          '*'
+          targetOrigin
         );
       } catch {}
     },

@@ -1222,6 +1222,22 @@
       return namesStr.slice(0, 2).toUpperCase();
     }
 
+    function escHtml(s) {
+      return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+        return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+      });
+    }
+    function safeExternalUrl(u, fallback) {
+      var s = String(u || "").trim();
+      if (/^https?:\/\//i.test(s)) return s;
+      return fallback;
+    }
+    function isTrustedOrigin(e) {
+      var cur = window.location.origin;
+      if (!cur || cur === "null") return true;
+      return Boolean(e && e.origin === cur);
+    }
+
     // Update all text and images from a data object
     function applyCustomization(data) {
       if (!data) return;
@@ -1243,13 +1259,13 @@
       document.getElementById("monogram").textContent = getMonogram(rawNames);
 
       if (bride) {
-        document.getElementById("heroNames").innerHTML = groom + " " + joiner + "<em>" + bride + "</em>";
-        document.getElementById("invitationNames").innerHTML = groom + "<br><i style=\"font-size:20px;font-family:'Cormorant Garamond',serif\">" + (joiner === '&' ? 'weds' : joiner) + "</i><br>" + bride;
-        document.getElementById("endNames").innerHTML = groom + " " + joiner + "<br>" + bride;
+        document.getElementById("heroNames").innerHTML = escHtml(groom) + " " + escHtml(joiner) + "<em>" + escHtml(bride) + "</em>";
+        document.getElementById("invitationNames").innerHTML = escHtml(groom) + "<br><i style=\"font-size:20px;font-family:'Cormorant Garamond',serif\">" + escHtml(joiner === '&' ? 'weds' : joiner) + "</i><br>" + escHtml(bride);
+        document.getElementById("endNames").innerHTML = escHtml(groom) + " " + escHtml(joiner) + "<br>" + escHtml(bride);
       } else {
-        document.getElementById("heroNames").innerHTML = rawNames;
-        document.getElementById("invitationNames").innerHTML = rawNames;
-        document.getElementById("endNames").innerHTML = rawNames;
+        document.getElementById("heroNames").textContent = rawNames;
+        document.getElementById("invitationNames").textContent = rawNames;
+        document.getElementById("endNames").textContent = rawNames;
       }
 
       // Blessings & Taglines
@@ -1266,7 +1282,7 @@
       // Date & Time
       var d = data.date || "25 – 26 January 2027";
       var c = data.city || "Chennai, Tamil Nadu";
-      document.getElementById("heroDateCity").innerHTML = d + "<br>" + c;
+      document.getElementById("heroDateCity").innerHTML = escHtml(d) + "<br>" + escHtml(c);
       document.getElementById("invitationDate").textContent = d;
 
       if (data.weddingDate) {
@@ -1276,19 +1292,19 @@
 
       // Venue
       var v = data.venue || "AVM Rajeswari Kalyana Mandapam";
-      document.getElementById("invitationVenue").innerHTML = v + "<br>" + c;
+      document.getElementById("invitationVenue").innerHTML = escHtml(v) + "<br>" + escHtml(c);
       document.getElementById("venueTitle").textContent = v;
       document.getElementById("venueCity").textContent = c;
       if (data.venueAddress) document.getElementById("venueAddress").textContent = data.venueAddress;
       if (data.stayInfo) document.getElementById("stayInfo").textContent = data.stayInfo;
 
       var q = encodeURIComponent(v + " " + c);
-      document.getElementById("mapLink").href = data.mapUrl || ("https://www.google.com/maps/search/?api=1&query=" + q);
+      document.getElementById("mapLink").href = safeExternalUrl(data.mapUrl, "https://www.google.com/maps/search/?api=1&query=" + q);
 
       // Parents
       var bp = data.brideParents || "Sri. K. Subramanian & Smt. Deepa Subramanian";
       var gp = data.groomParents || "Sri. R. Ramesh & Smt. Latha Ramesh";
-      document.getElementById("parentsNames").innerHTML = gp + "<br><i>and</i><br>" + bp;
+      document.getElementById("parentsNames").innerHTML = escHtml(gp) + "<br><i>and</i><br>" + escHtml(bp);
 
       // Audio
       if (data.audioStartTime !== undefined && data.audioStartTime !== null && data.audioStartTime !== "") {
@@ -1668,6 +1684,7 @@
 
     // 6. Live Studio Customization via postMessage
     window.addEventListener("message", function (e) {
+      if (!isTrustedOrigin(e)) return;
       if (!e.data) return;
       if (e.data.action === "pauseAudio") {
         if (audio && !audio.paused) audio.pause();

@@ -1,4 +1,5 @@
 import zlib from 'zlib';
+import { promisify } from 'util';
 import { NextRequest, NextResponse } from 'next/server';
 import { verifyCsrfOrigin } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
@@ -12,12 +13,14 @@ import type { LogImportHistoryEntry } from '@/lib/analytics/traffic-types';
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB upload cap (use .gz for larger logs)
 const MAX_DECOMPRESSED_BYTES = 180 * 1024 * 1024; // Guard against zip bombs
 
-function decodeUploadedBuffer(buf: Buffer, filename: string): string {
+const gunzipAsync = promisify(zlib.gunzip);
+
+async function decodeUploadedBuffer(buf: Buffer, filename: string): Promise<string> {
   const isGzip =
     filename.toLowerCase().endsWith('.gz') ||
     (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b);
   if (isGzip) {
-    const out = zlib.gunzipSync(buf, { maxOutputLength: MAX_DECOMPRESSED_BYTES });
+    const out = await gunzipAsync(buf, { maxOutputLength: MAX_DECOMPRESSED_BYTES });
     return out.toString('utf-8');
   }
   return buf.toString('utf-8');
@@ -92,7 +95,7 @@ export async function POST(request: NextRequest) {
             { status: 400 }
           );
         }
-        const rawText = decodeUploadedBuffer(Buffer.from(ab), file.name);
+        const rawText = await decodeUploadedBuffer(Buffer.from(ab), file.name);
         const entry = trafficStore.importNginxLogs({
           rawText,
           sourceName: file.name,

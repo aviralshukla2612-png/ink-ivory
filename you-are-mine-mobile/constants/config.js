@@ -17,10 +17,19 @@ function getDevApiBaseUrl() {
     return 'http://localhost:3000';
   }
 
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  const envApiUrl = typeof process.env.EXPO_PUBLIC_API_URL === 'string'
+    ? process.env.EXPO_PUBLIC_API_URL.trim()
+    : '';
+  const isProdNative = typeof __DEV__ !== 'undefined' && !__DEV__;
+
+  if (envApiUrl) {
+    // Enforce HTTPS strictly in production native builds (prevents accidental cleartext env override)
+    if (!isProdNative || /^https:\/\//i.test(envApiUrl)) {
+      return envApiUrl;
+    }
+    return 'https://youaremine.online';
   }
-  if (typeof __DEV__ !== 'undefined' && !__DEV__) {
+  if (isProdNative) {
     return 'https://youaremine.online';
   }
   // When running on physical device via Expo Go, dynamically resolve computer's LAN IP

@@ -19,6 +19,7 @@ import {
 import { useAdmin } from '@/context/AdminContext';
 import { usePlatformSettings } from '@/context/PlatformSettingsContext';
 import { apiRequest } from '@/lib/api/client';
+import { AdminTotpSecurityCard } from '@/components/admin/AdminTotpSecurityCard';
 
 interface PlatformSettings {
   id: string;
@@ -47,7 +48,7 @@ export default function AdminSettingsPage() {
 
   // Form states
   const [platformName, setPlatformName] = useState('You Are Mine');
-  const [supportEmail, setSupportEmail] = useState('concierge@youaremine.com');
+  const [supportEmail, setSupportEmail] = useState('concierge@youaremine.online');
   const [supportPhone, setSupportPhone] = useState('+91 (0) 11 4982 9200');
   const [defaultCurrency, setDefaultCurrency] = useState('INR');
   const [maintenanceMode, setMaintenanceMode] = useState(false);
@@ -215,6 +216,9 @@ export default function AdminSettingsPage() {
           <ArrowRight className="w-3.5 h-3.5" />
         </span>
       </Link>
+
+      {/* Self-service RFC 6238 Two-Factor Authentication (TOTP 2FA) Enrollment */}
+      <AdminTotpSecurityCard />
 
       {loading ? (
         <div className="py-16 bg-white border border-[#E6DCC8] rounded-2xl text-center text-[#705E55] text-xs">

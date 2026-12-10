@@ -4,12 +4,21 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip static assets, internal Next.js requests, and public media
+  // Serve user-uploaded media with strict sandboxed headers (blocks script execution)
+  if (pathname.startsWith("/uploads")) {
+    const uploadRes = NextResponse.next();
+    uploadRes.headers.set("Content-Security-Policy", "default-src 'none'; sandbox");
+    uploadRes.headers.set("X-Content-Type-Options", "nosniff");
+    uploadRes.headers.set("X-Frame-Options", "SAMEORIGIN");
+    uploadRes.headers.set("Referrer-Policy", "no-referrer");
+    return uploadRes;
+  }
+
+  // Skip static assets, internal Next.js requests, and bundled public media
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/audio") ||
-    pathname.startsWith("/uploads") ||
     /\.(ico|png|jpg|jpeg|svg|css|js|webp|woff2?|mp3|wav|ogg)$/i.test(pathname)
   ) {
     return NextResponse.next();
@@ -54,7 +63,7 @@ export function middleware(request: NextRequest) {
       }
       const preflightHeaders: Record<string, string> = {
         "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS, PATCH",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, x-guest-token, x-platform, x-otp-digits, x-cron-secret, Accept",
         "Access-Control-Max-Age": "86400",
         "Vary": "Origin",
       };
@@ -69,60 +78,146 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  const response = NextResponse.next();
+  // ==========================================
+  // 1. YOU ARE MINE — PER-REQUEST NONCE & SECURITY HEADERS
+  // ==========================================
+
+  const isApiRoute = pathname.startsWith("/api/");
+  const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isStaticHtmlTemplate = /^\/(?:template-(?:0[1-9]|10)\.html|template-01\/index\.html)$/i.test(pathname);
+  const isEmbeddableTemplate = /^\/(?:embed\/[^/]+|template-(?:0[1-9]|10)(?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
+    request.nextUrl.pathname
+  );
+
+  // Cryptographically random 128-bit per-request CSP nonce (Web Crypto API, Edge-safe)
+  const nonceBytes = new Uint8Array(16);
+  crypto.getRandomValues(nonceBytes);
+  let nonceBin = "";
+  for (let i = 0; i < nonceBytes.length; i++) {
+    nonceBin += String.fromCharCode(nonceBytes[i]);
+  }
+  const nonce = btoa(nonceBin);
+
+  // Content Security Policy:
+  // - Production Next.js pages: strict per-request nonce + 'strict-dynamic' (ZERO 'unsafe-inline'!)
+  // - Sandboxed static .html templates in public/: isolated inside sandboxed iframes
+  const scriptSrc = isStaticHtmlTemplate
+    ? "script-src 'self' 'unsafe-inline'"
+    : process.env.NODE_ENV === "production"
+      ? `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com`
+      : `script-src 'self' 'nonce-${nonce}' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com`;
+
+  const connectSrc =
+    process.env.NODE_ENV === "production"
+      ? "connect-src 'self' https://youaremine.online https://www.youaremine.online https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://lumberjack.razorpay.com https://api.cloudinary.com https://res.cloudinary.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com"
+      : "connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://lumberjack.razorpay.com https://api.cloudinary.com https://res.cloudinary.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://fonts.googleapis.com https://fonts.gstatic.com";
+
+  const cspDirectives = isStaticHtmlTemplate
+    ? [
+        // Ultra-locked-down CSP for sandboxed static .html templates in public/:
+        // blocks external fetch/XHR exfiltration, nested frames, form submissions, and <base> hijacking
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' data: https://fonts.gstatic.com",
+        "img-src 'self' data: blob: https:",
+        "media-src 'self' data: blob: https:",
+        "connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com",
+        "frame-src 'none'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'none'",
+        process.env.NODE_ENV === "production"
+          ? "frame-ancestors 'self' https://youaremine.online https://www.youaremine.online"
+          : "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:",
+        ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+      ]
+    : [
+        "default-src 'self'",
+        scriptSrc,
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' data: https://fonts.gstatic.com",
+        "img-src 'self' data: blob: https:",
+        "media-src 'self' data: blob: https:",
+        connectSrc,
+        isAdminPage
+          ? "frame-src 'self'"
+          : "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.facebook.com",
+        "object-src 'none'",
+        isAdminPage
+          ? "frame-ancestors 'none'"
+          : isEmbeddableTemplate
+            ? process.env.NODE_ENV === "production"
+              ? "frame-ancestors 'self' https://youaremine.online https://www.youaremine.online"
+              : "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
+            : "frame-ancestors 'self'",
+        "base-uri 'self'",
+        isAdminPage
+          ? "form-action 'self'"
+          : "form-action 'self' https://www.facebook.com https://api.razorpay.com https://checkout.razorpay.com",
+        ...(process.env.NODE_ENV === "production" ? ["upgrade-insecure-requests"] : []),
+      ];
+  const cspHeader = cspDirectives.join("; ");
+
+  // Forward x-nonce and CSP header to Next.js Server Components for automatic framework script nonce stamping
+  const requestHeaders = new Headers(request.headers);
+  if (!isApiRoute && !isStaticHtmlTemplate) {
+    requestHeaders.set("x-nonce", nonce);
+    requestHeaders.set("Content-Security-Policy", cspHeader);
+  }
+
+  const response = NextResponse.next({
+    request: {
+      headers: requestHeaders,
+    },
+  });
 
   // Attach strict allowlisted CORS headers to normal API responses
-  if (pathname.startsWith("/api/")) {
+  if (isApiRoute) {
     const requestOrigin = request.headers.get("origin");
     response.headers.set("Vary", "Origin");
     if (requestOrigin && isAllowedOrigin(requestOrigin)) {
       response.headers.set("Access-Control-Allow-Origin", requestOrigin);
       response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
-      response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-guest-token, x-platform, x-cron-secret, Accept");
+      response.headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization, x-guest-token, x-platform, x-otp-digits, x-cron-secret, Accept");
       response.headers.set("Access-Control-Allow-Credentials", "true");
     }
   }
 
-  // ==========================================
-  // 1. YOU ARE MINE — PRODUCTION SECURITY HEADERS
-  // ==========================================
-
-  const isEmbeddableTemplate = /^\/(?:embed\/[^/]+|template-0[1-5](?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
-    request.nextUrl.pathname
-  );
-
-  // Content Security Policy (Strict with Razorpay, Meta Pixel, Google Analytics, Google Fonts & Local Media)
-  const scriptSrc =
-    process.env.NODE_ENV === "production"
-      ? "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com"
-      : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://checkout.razorpay.com https://api.razorpay.com https://cdn.razorpay.com https://connect.facebook.net https://www.googletagmanager.com";
-
-  const cspHeader = [
-    "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https:",
-    "media-src 'self' data: blob: https:",
-    "connect-src 'self' https://api.razorpay.com https://cdn.razorpay.com https://lumberjack.razorpay.com https://www.facebook.com https://connect.facebook.net https://www.google-analytics.com https://analytics.google.com https:",
-    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.facebook.com",
-    "object-src 'none'",
-    isEmbeddableTemplate
-      ? process.env.NODE_ENV === "production"
-        ? "frame-ancestors 'self' https://youaremine.online https://www.youaremine.online"
-        : "frame-ancestors 'self' http://localhost:* http://127.0.0.1:* http://192.168.*:* http://10.*:* https:"
-      : "frame-ancestors 'self'",
-    "base-uri 'self'",
-    "form-action 'self' https://www.facebook.com https://api.razorpay.com https://checkout.razorpay.com",
-  ].join("; ");
-
-  response.headers.set("Content-Security-Policy", cspHeader);
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  if (isEmbeddableTemplate) {
-    response.headers.delete("X-Frame-Options");
+  if (isApiRoute) {
+    // Strict no-script / no-framing CSP on JSON & API endpoints
+    response.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    response.headers.set("X-Frame-Options", "DENY");
+    response.headers.set(
+      "Cross-Origin-Resource-Policy",
+      pathname.startsWith("/api/admin") ? "same-origin" : "same-site"
+    );
+    if (
+      pathname.startsWith("/api/admin") ||
+      pathname.startsWith("/api/auth") ||
+      pathname.startsWith("/api/user") ||
+      pathname.startsWith("/api/payments")
+    ) {
+      response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    }
   } else {
-    response.headers.set("X-Frame-Options", "SAMEORIGIN");
+    response.headers.set("Content-Security-Policy", cspHeader);
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+    if (isAdminPage) {
+      response.headers.set("X-Frame-Options", "DENY");
+      response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+      response.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, private");
+    } else if (isStaticHtmlTemplate) {
+      response.headers.delete("X-Frame-Options");
+      response.headers.set("Cross-Origin-Resource-Policy", "same-origin");
+    } else if (isEmbeddableTemplate) {
+      response.headers.delete("X-Frame-Options");
+    } else {
+      response.headers.set("X-Frame-Options", "SAMEORIGIN");
+    }
   }
+  response.headers.set("X-Content-Type-Options", "nosniff");
+  response.headers.set("X-Permitted-Cross-Domain-Policies", "none");
   response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   response.headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
   response.headers.set("X-DNS-Prefetch-Control", "on");

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession, getOrCreateGuestToken, setGuestTokenCookie, verifyCsrfOrigin } from "@/lib/auth";
+import { getAdminSession, getOrCreateGuestToken, verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { validateVideoMagicBytes, sanitizeFileName } from "@/lib/security/file-guard";
@@ -23,6 +23,12 @@ export async function POST(req: NextRequest) {
 
   const adminSession = getAdminSession(req);
   const guestSession = adminSession ? null : getOrCreateGuestToken(req);
+  if (!adminSession && (!guestSession || guestSession.isNew)) {
+    return NextResponse.json(
+      { success: false, error: "Active guest or admin session required to upload video." },
+      { status: 401 }
+    );
+  }
 
   try {
     const formData = await req.formData();
@@ -90,7 +96,7 @@ export async function POST(req: NextRequest) {
       details: { fileName, size: file.size, storage: saved.storage },
     });
 
-    const response = NextResponse.json({
+    return NextResponse.json({
       success: true,
       url: saved.url,
       title: safeName.replace(/\.[^/.]+$/, ""),
@@ -98,10 +104,6 @@ export async function POST(req: NextRequest) {
       mimeType: magicCheck.detectedType || "video/mp4",
       originalName: safeName,
     });
-    if (guestSession?.isNew) {
-      setGuestTokenCookie(response, guestSession.guestToken);
-    }
-    return response;
   } catch (error: any) {
     console.error("Video upload error:", error);
     return NextResponse.json(

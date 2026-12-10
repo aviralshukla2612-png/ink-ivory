@@ -49,19 +49,41 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ status: "ok", duplicate: true, message: "Duplicate webhook event acknowledged." });
     }
 
-    // 4. Concurrency Guard on Order
-    if (event.orderId && event.isHandled) {
-      await PaymentDeduplicationService.withOrderLock(event.orderId, async () => {
-        const order = await store.getPaymentOrder(event.orderId!);
+    // 4. Concurrency Guard on Order / Payment
+    const lockKey = event.orderId || event.paymentId;
+    if (lockKey && event.isHandled) {
+      await PaymentDeduplicationService.withOrderLock(lockKey, async () => {
+        const order = event.orderId ? await store.getPaymentOrder(event.orderId) : null;
 
-        if (event.status === "CAPTURED") {
+        if (event.status === "CAPTURED" && event.orderId) {
           if (order && order.status !== "PAID") {
+            // 4.0 Verify captured amount and currency strictly match the authoritative order
+            const expectedCurrency = (order.currency || "INR").toUpperCase();
+            const capturedCurrency = (event.currency || expectedCurrency).toUpperCase();
+            const capturedAmount = typeof event.amountPaise === "number" ? event.amountPaise : order.amount;
+
+            if (capturedAmount < order.amount || capturedCurrency !== expectedCurrency) {
+              logSecurityEvent({
+                event: "WEBHOOK_AMOUNT_OR_CURRENCY_MISMATCH",
+                level: "CRITICAL",
+                details: {
+                  eventId: event.eventId,
+                  orderId: event.orderId,
+                  expectedAmountPaise: order.amount,
+                  capturedAmountPaise: capturedAmount,
+                  expectedCurrency,
+                  capturedCurrency,
+                },
+              });
+              return;
+            }
+
             // 4.1 Record Captured Payment
             await store.recordPayment({
               paymentId: event.paymentId || `pay_${Date.now()}`,
-              orderId: event.orderId!,
-              amount: event.amountPaise || order.amount,
-              currency: event.currency || order.currency,
+              orderId: event.orderId,
+              amount: capturedAmount,
+              currency: capturedCurrency,
               status: "CAPTURED",
               method: event.rawEntity?.payload?.payment?.entity?.method,
               rawResponse: event.rawEntity,
@@ -70,7 +92,7 @@ export async function POST(request: NextRequest) {
             // 4.2 Shared Publication Activation Service
             try {
               const activation = await PublicationActivationService.activate({
-                orderId: event.orderId!,
+                orderId: event.orderId,
                 paymentId: event.paymentId,
                 actor: "WEBHOOK",
               });
@@ -79,7 +101,7 @@ export async function POST(request: NextRequest) {
               const customer = await store.getCustomerDetails(order.guestToken);
               const isMobileOrder = order.notes?.platform === "mobile-expo";
               await sendPurchaseCapiOnce({
-                orderId: event.orderId!,
+                orderId: event.orderId,
                 draftId: order.draftId,
                 guestToken: order.guestToken,
                 actionSource: isMobileOrder ? "system_generated" : "website",
@@ -100,16 +122,46 @@ export async function POST(request: NextRequest) {
               // Safe recovery worker will pick this up automatically
             }
           }
-        } else if (event.status === "FAILED") {
+        } else if (event.status === "FAILED" && event.orderId) {
           if (order && order.status !== "PAID") {
             await store.recordPayment({
               paymentId: event.paymentId || `pay_fail_${Date.now()}`,
-              orderId: event.orderId!,
+              orderId: event.orderId,
               amount: event.amountPaise || order.amount,
               currency: event.currency || order.currency,
               status: "FAILED",
               rawResponse: event.rawEntity,
             });
+          }
+        } else if (event.status === "REFUNDED") {
+          // Sync refunds initiated directly from Razorpay Dashboard (refund.processed / refund.created)
+          const refundLookupId = event.paymentId || event.orderId;
+          if (refundLookupId) {
+            const existingPayment = await store.getPaymentById(refundLookupId);
+            if (existingPayment && existingPayment.status !== "REFUNDED") {
+              const refundEntity = event.rawEntity?.payload?.refund?.entity;
+              const gatewayRefundId = typeof refundEntity?.id === "string" ? refundEntity.id : event.eventId;
+              const gatewayReason =
+                typeof refundEntity?.notes?.reason === "string" && refundEntity.notes.reason.trim()
+                  ? refundEntity.notes.reason.trim()
+                  : `Synced from Razorpay webhook (${event.eventType})`;
+
+              await store.refundPayment(existingPayment.paymentId, gatewayReason, "RAZORPAY_WEBHOOK", {
+                gatewayRefundId,
+                gatewayRefundStatus: refundEntity?.status || event.eventType,
+              });
+
+              logSecurityEvent({
+                event: "WEBHOOK_REFUND_SYNCED",
+                level: "INFO",
+                details: {
+                  eventId: event.eventId,
+                  paymentId: existingPayment.paymentId,
+                  orderId: existingPayment.orderId,
+                  gatewayRefundId,
+                },
+              });
+            }
           }
         }
       });

@@ -23,6 +23,32 @@ import { RoyalLoadingScreen } from '../../components/common/RoyalLoadingScreen';
 import { RoyalMultiSlidePresentation } from '../../components/preview/RoyalMultiSlidePresentation';
 import { TemplateRendererRouter } from '../../components/templates/TemplateRendererRouter';
 
+function safeJsonForScript(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
+function isTrustedStudioUrl(rawUrl) {
+  const reqUrl = String(rawUrl || '');
+  if (!reqUrl) return false;
+  if (reqUrl.startsWith('about:blank') || reqUrl.startsWith('data:')) return true;
+  try {
+    const parsedReq = new URL(reqUrl);
+    if (!__DEV__ && parsedReq.protocol !== 'https:') return false;
+    const apiHost = new URL(String(Config.API_BASE_URL || '')).hostname;
+    const reqHost = parsedReq.hostname;
+    if (apiHost && reqHost === apiHost) return true;
+    if (__DEV__ && (reqHost === 'localhost' || reqHost === '127.0.0.1' || reqHost.startsWith('192.168.'))) {
+      return true;
+    }
+  } catch {}
+  return false;
+}
+
 export default function NativeEditorScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
@@ -166,6 +192,10 @@ export default function NativeEditorScreen() {
 
   const handleWebStudioMessage = async (event) => {
     try {
+      const sourceUrl = event?.nativeEvent?.url;
+      if (sourceUrl && !isTrustedStudioUrl(sourceUrl)) {
+        return;
+      }
       const raw = event?.nativeEvent?.data;
       if (!raw) return;
       const msg = typeof raw === 'string' ? JSON.parse(raw) : raw;
@@ -205,14 +235,17 @@ export default function NativeEditorScreen() {
   const hydrateWebStudioDraft = () => {
     if (!webStudioRef.current || !editorData?.draft?.fields) return;
     try {
-      const serialized = JSON.stringify({
+      const serialized = safeJsonForScript({
         fields: editorData.draft.fields,
         design: editorData.draft.design || {},
       });
       webStudioRef.current.injectJavaScript(`
         (function() {
           try {
-            window.postMessage({ type: 'YAM_APP_HYDRATE_FIELDS', payload: ${serialized} }, '*');
+            var targetOrigin = window.location && window.location.origin ? window.location.origin : '';
+            if (targetOrigin && targetOrigin !== 'null') {
+              window.postMessage({ type: 'YAM_APP_HYDRATE_FIELDS', payload: ${serialized} }, targetOrigin);
+            }
           } catch (e) {}
         })();
         true;
@@ -271,19 +304,7 @@ export default function NativeEditorScreen() {
                 allowsInlineMediaPlayback={true}
                 mediaPlaybackRequiresUserAction={false}
                 onMessage={handleWebStudioMessage}
-                onShouldStartLoadWithRequest={(req) => {
-                  const reqUrl = String(req?.url || '');
-                  if (reqUrl.startsWith('about:blank') || reqUrl.startsWith('data:')) return true;
-                  try {
-                    const apiHost = new URL(String(Config.API_BASE_URL || '')).hostname;
-                    const reqHost = new URL(reqUrl).hostname;
-                    if (apiHost && reqHost === apiHost) return true;
-                    if (__DEV__ && (reqHost === 'localhost' || reqHost === '127.0.0.1' || reqHost.startsWith('192.168.'))) {
-                      return true;
-                    }
-                  } catch {}
-                  return false;
-                }}
+                onShouldStartLoadWithRequest={(req) => isTrustedStudioUrl(req?.url)}
                 onLoadEnd={() => {
                   setWebStudioReady(true);
                   hydrateWebStudioDraft();

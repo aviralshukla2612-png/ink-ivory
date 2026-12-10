@@ -38,9 +38,19 @@ export function validateEnvironment(): EnvValidationReport {
     warnings.push("ADMIN_SECRET_KEY is not defined. Admin access must be secured with an explicit secret.");
   }
 
+  const adminSessionSecret = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (isProduction && !adminSessionSecret) {
+    warnings.push("ADMIN_SESSION_SECRET is not defined. Set a dedicated session-signing secret distinct from ADMIN_SECRET_KEY.");
+  }
+
   const sessionSecret = process.env.SESSION_SECRET;
   if (!sessionSecret && isProduction) {
     warnings.push("SESSION_SECRET is not configured in production environment.");
+  }
+
+  const proxyType = (process.env.TRUSTED_PROXY_TYPE || "").trim().toLowerCase();
+  if (isProduction && (!proxyType || proxyType === "auto")) {
+    warnings.push("TRUSTED_PROXY_TYPE is unset or 'auto' in production. Set explicitly to 'nginx', 'cloudflare', 'vercel', or 'none'.");
   }
 
   return {

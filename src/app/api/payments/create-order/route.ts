@@ -51,8 +51,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { draftId, couponCode, otpVerificationToken } = parsed.data;
-    const providerId: PaymentProviderId = (body.provider as PaymentProviderId) || "razorpay";
+    const { draftId, couponCode, otpVerificationToken, provider: validatedProvider } = parsed.data;
+    const providerId: PaymentProviderId = validatedProvider;
 
     // 2.1 Mandatory DLT OTP Verification Proof (blocks both unverified numbers and omitted phone bypasses)
     const suppliedDigits = String(parsed.data.customerPhone || "").replace(/\D/g, "").slice(-10);
@@ -69,8 +69,8 @@ export async function POST(request: NextRequest) {
       }
       const cookieOtpToken = request.cookies.get(OTP_VERIFIED_COOKIE_NAME)?.value;
       const proofValid =
-        Boolean(verifyOtpVerificationToken(otpVerificationToken, suppliedDigits)) ||
-        Boolean(verifyOtpVerificationToken(cookieOtpToken, suppliedDigits));
+        Boolean(verifyOtpVerificationToken(otpVerificationToken, suppliedDigits, guestToken)) ||
+        Boolean(verifyOtpVerificationToken(cookieOtpToken, suppliedDigits, guestToken));
       const serverPhoneMatches = Boolean(serverHasVerifiedPhone && serverPhoneDigits === suppliedDigits);
 
       if (!proofValid && !serverPhoneMatches) {

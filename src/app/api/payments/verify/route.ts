@@ -25,9 +25,13 @@ export async function POST(request: NextRequest) {
     const normalizedBody = {
       orderId: body.orderId || body.razorpay_order_id,
       paymentId: body.paymentId || body.razorpay_payment_id || body.razorpayPaymentId,
+      provider: body.provider,
       signature: body.signature || body.razorpay_signature || body.razorpaySignature,
       draftId: body.draftId,
       requestedSlug: body.requestedSlug,
+      customerPhone: body.customerPhone,
+      customerName: body.customerName,
+      marketingAttribution: body.marketingAttribution,
     };
 
     // 2. Schema Validation
@@ -39,8 +43,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { orderId, paymentId, signature, draftId, requestedSlug } = parsed.data;
-    const providerId: PaymentProviderId = (body.provider as PaymentProviderId) || "razorpay";
+    const { orderId, paymentId, signature, draftId, requestedSlug, provider: validatedProvider } = parsed.data;
+    const providerId: PaymentProviderId = validatedProvider;
 
     // 3. Concurrency Lock: Prevent simultaneous verification & webhook race condition
     return await PaymentDeduplicationService.withOrderLock(orderId, async () => {
@@ -116,10 +120,15 @@ export async function POST(request: NextRequest) {
         signature,
       });
 
-      // 8. Shared Publication Activation Service
-      const host = request.headers.get("host") || "localhost:3000";
-      const protocol = host.includes("localhost") ? "http" : "https";
-      const baseUrl = `${protocol}://${host}`;
+      // 8. Shared Publication Activation Service (canonical server base URL — never trust raw Host header)
+      const configuredBaseUrl = (
+        process.env.NEXT_PUBLIC_APP_URL ||
+        process.env.APP_URL ||
+        (process.env.NODE_ENV === "production" ? "https://youaremine.online" : "http://localhost:3000")
+      )
+        .trim()
+        .replace(/\/+$/, "");
+      const baseUrl = configuredBaseUrl;
 
       const activation = await PublicationActivationService.activate({
         orderId,

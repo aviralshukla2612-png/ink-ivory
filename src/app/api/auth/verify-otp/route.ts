@@ -5,6 +5,7 @@ import {
   getOrCreateGuestToken,
   setGuestTokenCookie,
   setOtpVerifiedCookie,
+  verifyCsrfOrigin,
 } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
@@ -12,6 +13,13 @@ import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { dispatchCapiEvent, extractAttributionFromRequest } from "@/lib/marketing/capi";
 
 export async function POST(request: NextRequest) {
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json(
+      { success: false, error: "Forbidden request origin." },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
@@ -53,14 +61,17 @@ export async function POST(request: NextRequest) {
     }
 
     const { guestToken, signedGuestToken } = getOrCreateGuestToken(request);
-    const verificationToken = createOtpVerificationToken(rawPhone);
+    // Cryptographically bind the OTP verification token to BOTH phone AND guestToken
+    const verificationToken = createOtpVerificationToken(rawPhone, guestToken);
 
     await store.updateCustomer(guestToken, {
       phone: `+91 ${rawPhone}`,
       phoneVerified: true,
     });
 
-    if (request.headers.get("x-platform") !== "mobile-expo") {
+    const isMobileClient = request.headers.get("x-platform") === "mobile-expo";
+
+    if (!isMobileClient) {
       try {
         const attribution = extractAttributionFromRequest(request);
         await dispatchCapiEvent({
@@ -82,7 +93,8 @@ export async function POST(request: NextRequest) {
       message: "Mobile number verified successfully.",
       phone: `+91 ${rawPhone}`,
       verificationToken,
-      signedGuestToken,
+      // Only expose signedGuestToken in JSON for native Expo mobile clients (web uses HttpOnly cookie)
+      ...(isMobileClient ? { signedGuestToken } : {}),
     });
     setGuestTokenCookie(response, guestToken);
     setOtpVerifiedCookie(response, verificationToken);

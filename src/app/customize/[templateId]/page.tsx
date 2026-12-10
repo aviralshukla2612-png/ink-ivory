@@ -508,6 +508,7 @@ export default function CustomizePage() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleNativeHydrate = (event: MessageEvent) => {
+      if (event.origin && event.origin !== window.location.origin) return;
       try {
         const msg = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         if (!msg || typeof msg !== 'object') return;
@@ -617,6 +618,7 @@ export default function CustomizePage() {
   // opens the matching accordion step on the right panel and highlights the active upload/edit slot.
   useEffect(() => {
     const handlePreviewSync = (e: MessageEvent) => {
+      if (e.origin && e.origin !== window.location.origin) return;
       if (!e.data || e.data.type !== 'INK_IVORY_PREVIEW_ACTIVE_SECTION') return;
       if (Date.now() < suppressReverseSyncUntilRef.current) return;
       if (activeTabRef.current !== 'text') return;
@@ -821,7 +823,7 @@ export default function CustomizePage() {
     try {
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'INK_IVORY_CUSTOM_UPDATE', payload: updated },
-        '*'
+        window.location.origin
       );
     } catch (e) { }
   };
@@ -839,7 +841,7 @@ export default function CustomizePage() {
     try {
       iframeRef.current?.contentWindow?.postMessage(
         { type: 'INK_IVORY_FOCUS_SECTION', payload },
-        '*'
+        window.location.origin
       );
     } catch (e) { }
   };

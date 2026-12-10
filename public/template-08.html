@@ -122,7 +122,9 @@ html,body{height:100%;background:#0e0809;overflow:hidden;font-family:'Lora',Geor
     cer:'/jaipur-story-assets/webp/16_ceremony_blank.webp',
     vid:'/jaipur-story-assets/webp/19_vidaai.webp'
   };
-  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const safeHttpUrl=(u,fb)=>(/^https?:\/\//i.test(String(u||'').trim())?String(u).trim():fb);
+  const isTrustedOrigin=e=>{const cur=window.location.origin;return (!cur||cur==='null')?true:Boolean(e&&e.origin===cur);};
   const END=104.6,IW=1376,IH=768;
   const stage=document.getElementById('stage');
   const state={
@@ -211,7 +213,7 @@ html,body{height:100%;background:#0e0809;overflow:hidden;font-family:'Lora',Geor
     },
     {img:'cer',s:79.3,f:2.3,pet:.1,cam:[[0,.5,.5,1],[9,.5,.5,1.035]],txt:()=>{
       const v=[state.venue,state.city].filter(Boolean).map(esc).join('<br>');
-      const mh=state.mapUrl||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([state.venue,state.city].filter(Boolean).join(', '));
+      const mh=safeHttpUrl(state.mapUrl, 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([state.venue,state.city].filter(Boolean).join(', ')));
       return box(485,112,410,545,'<div style="margin:auto 0">'+
         rv(2.6,`<div class="wc">${esc(state.headline||'Wedding Ceremony')}</div>`)+
         rv(3.4,'<div class="wp">Request the honor<br>of your presence<br>as they unite in the<br>sacred bond of marriage<br>and begin their journey<br>of love, trust, and<br>lifelong companionship.</div>')+
@@ -223,7 +225,7 @@ html,body{height:100%;background:#0e0809;overflow:hidden;font-family:'Lora',Geor
     {img:'var',s:88.0,f:2.4,pet:.4,cam:[[0,.5,.49,2.3],[6.8,.5,.49,3.0]],txt:()=>glow(690,520,120,'rgba(255,140,40,.9)','flick')+glow(690,520,230,'rgba(255,170,70,.45)','pulse'),fx:()=>'<div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 62%,rgba(255,120,30,.28),transparent 62%);mix-blend-mode:screen" class="pulse"></div>'},
     {img:'cer',s:94.8,f:.9,pet:.3,cam:[[0,.5,.5,1],[6,.5,.5,1.035]],txt:()=>{
       const cl=splitLines(state.closingNote,20).map(esc).join('<br>');
-      const hl=String(state.host||'').replace(/\s*&\s*/,'<br>&amp;<br>');
+      const hl=esc(String(state.host||'')).replace(/\s*&amp;\s*/,'<br>&amp;<br>');
       const dg=String(state.rsvp||'').replace(/[^\d]/g,'');
       const wa=`https://wa.me/${dg.length===10?'91'+dg:dg}`;
       return box(490,106,400,556,'<div style="margin:auto 0">'+rv(.8,EMB)+
@@ -321,6 +323,7 @@ html,body{height:100%;background:#0e0809;overflow:hidden;font-family:'Lora',Geor
   }
 
   window.addEventListener('message',e=>{
+    if(!isTrustedOrigin(e)) return;
     const m=e.data; if(!m) return;
     const p=m.payload||m.data;
     if(m.type==='INK_IVORY_CUSTOM_UPDATE'&&p) applyData(p);

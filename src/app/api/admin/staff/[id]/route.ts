@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
 import { requirePermission, getAdminActor } from "@/lib/security/rbac";
-import { verifyCsrfOrigin, hashPassword } from "@/lib/auth";
+import { verifyCsrfOrigin, hashPassword, revokeAllAdminSessionsForUser } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { logAdminAudit } from "@/lib/security/audit";
@@ -48,6 +48,13 @@ export async function PATCH(
     }
 
     const updated = await store.updateStaff(id, dbUpdates);
+
+    // Immediately invalidate all active sessions for this staff member whenever
+    // their role, active status, or password changes
+    if (dbUpdates.role !== undefined || dbUpdates.isActive === false || dbUpdates.passwordHash) {
+      revokeAllAdminSessionsForUser(id);
+    }
+
     const { passwordHash: _ph, ...safeUpdated } = updated;
     const actor = auth.actor || getAdminActor(request)!;
 
@@ -103,6 +110,35 @@ export async function DELETE(
   const { id } = await params;
 
   try {
+    const actor = auth.actor || getAdminActor(request)!;
+
+    // Prevent self-deletion and last active ADMIN lockout
+    if (id === actor.userId) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN_SELF_DELETE", message: "You cannot delete your own administrative account." } },
+        { status: 400 }
+      );
+    }
+
+    const staffList = await store.listStaff();
+    const targetStaff = staffList.find((s) => s.id === id);
+    if (!targetStaff) {
+      return NextResponse.json(
+        { success: false, error: { code: "NOT_FOUND", message: `Staff member "${id}" not found.` } },
+        { status: 404 }
+      );
+    }
+
+    const activeAdmins = staffList.filter(
+      (s) => (s.role === "ADMIN" || s.role === "SUPER_ADMIN") && s.isActive !== false
+    );
+    if ((targetStaff.role === "ADMIN" || targetStaff.role === "SUPER_ADMIN") && activeAdmins.length <= 1) {
+      return NextResponse.json(
+        { success: false, error: { code: "LAST_ADMIN_PROTECTED", message: "Cannot delete the last active ADMIN account." } },
+        { status: 400 }
+      );
+    }
+
     const deleted = await store.deleteStaff(id);
     if (!deleted) {
       return NextResponse.json(
@@ -111,7 +147,8 @@ export async function DELETE(
       );
     }
 
-    const actor = auth.actor || getAdminActor(request)!;
+    revokeAllAdminSessionsForUser(id);
+
     await logAdminAudit({
       actor,
       action: "STAFF_DELETED",

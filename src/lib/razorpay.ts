@@ -203,3 +203,88 @@ export function verifyWebhookSignature(body: string, signature: string, webhookS
 
   return false;
 }
+
+/**
+ * Initiates a live Razorpay refund via official REST API (`POST /v1/payments/{id}/refund`).
+ * Returns gateway refund metadata; if Razorpay indicates the payment was already fully refunded,
+ * treats it as reconciled so admin ledger sync can proceed cleanly.
+ */
+export async function createRazorpayRefund(params: {
+  paymentId: string;
+  amountPaise?: number;
+  reason?: string;
+  notes?: Record<string, string>;
+}): Promise<{ id: string; status: string; amount: number }> {
+  if (!hasConfiguredRazorpayKeys()) {
+    throw new RazorpayGatewayError("Razorpay credentials are not configured on the server.", 503, 503);
+  }
+
+  const activeKeyId = getRazorpayKeyId();
+  const activeKeySecret = getRazorpayKeySecret();
+  const authHeader = Buffer.from(`${activeKeyId}:${activeKeySecret}`).toString("base64");
+
+  const payload: Record<string, unknown> = {
+    speed: "normal",
+    notes: {
+      ...(params.notes || {}),
+      ...(params.reason ? { reason: params.reason.slice(0, 250) } : {}),
+    },
+  };
+  if (typeof params.amountPaise === "number" && params.amountPaise > 0) {
+    payload.amount = Math.round(params.amountPaise);
+  }
+
+  const res = await fetch(
+    `https://api.razorpay.com/v1/payments/${encodeURIComponent(params.paymentId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${authHeader}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    }
+  );
+
+  if (res.ok) {
+    const data = await res.json();
+    return {
+      id: String(data.id || `rfnd_${Date.now()}`),
+      status: String(data.status || "processed"),
+      amount: Number(data.amount || params.amountPaise || 0),
+    };
+  }
+
+  const errText = await res.text().catch(() => "Unknown Razorpay refund error");
+  let description = "";
+  try {
+    const parsedErr = JSON.parse(errText);
+    description = String(parsedErr?.error?.description || parsedErr?.error?.code || "");
+  } catch {
+    description = errText.slice(0, 160);
+  }
+
+  if (res.status === 400 && /already\s+(?:been\s+)?(?:fully\s+)?refunded/i.test(description)) {
+    return {
+      id: "already_refunded_at_gateway",
+      status: "already_refunded",
+      amount: Number(params.amountPaise || 0),
+    };
+  }
+
+  logSecurityEvent({
+    event: "RAZORPAY_REFUND_API_FAILED",
+    level: "CRITICAL",
+    details: {
+      paymentId: params.paymentId,
+      status: res.status,
+      description: description.slice(0, 160),
+    },
+  });
+
+  throw new RazorpayGatewayError(
+    `Payment gateway rejected refund (${res.status}): ${description || "Unable to refund payment."}`,
+    res.status >= 400 && res.status < 500 ? 400 : 502,
+    res.status
+  );
+}

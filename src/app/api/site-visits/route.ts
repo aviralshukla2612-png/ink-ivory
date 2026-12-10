@@ -7,6 +7,7 @@ import {
   verifyCsrfOrigin,
 } from '@/lib/auth';
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
+import { getClientIp } from '@/lib/security/rate-limit-keys';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { SiteVisitRecordSchema } from '@/lib/security/validators';
 import { trafficStore } from '@/lib/analytics/traffic-store';
@@ -43,11 +44,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { guestToken } = getOrCreateGuestToken(request);
-    const xff = request.headers.get('x-forwarded-for');
-    const ip =
-      (xff ? xff.split(',')[0]?.trim() : '') ||
-      request.headers.get('x-real-ip')?.trim() ||
-      null;
+    const trustedIp = getClientIp(request);
+    const ip = trustedIp && trustedIp !== '127.0.0.1' ? trustedIp : null;
     const userAgent = request.headers.get('user-agent');
     const referrer = parsed.data.referrer || request.headers.get('referer');
     const fbcCookie = request.cookies.get('_fbc')?.value || '';

@@ -36,12 +36,20 @@ export const AdminContext = createContext<AdminContextType>({
 
 export const useAdmin = () => useContext(AdminContext);
 
-export function AdminProvider({ children }: { children: React.ReactNode }) {
+export function AdminProvider({
+  children,
+  initialActor = null,
+  initialPermissions = [],
+}: {
+  children: React.ReactNode;
+  initialActor?: AdminActor | null;
+  initialPermissions?: AdminPermission[];
+}) {
   const router = useRouter();
-  const [actor, setActor] = useState<AdminActor | null>(null);
-  const [permissions, setPermissions] = useState<AdminPermission[]>([]);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(true);
+  const [actor, setActor] = useState<AdminActor | null>(initialActor);
+  const [permissions, setPermissions] = useState<AdminPermission[]>(initialPermissions);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(Boolean(initialActor));
+  const [loading, setLoading] = useState<boolean>(!initialActor);
   const checkingRef = useRef<boolean>(false);
   const lastCheckTimeRef = useRef<number>(0);
 
@@ -94,7 +102,12 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setActor(null);
     setPermissions([]);
     setIsAuthenticated(false);
-    router.push('/admin');
+    // Hard navigate so Server Component AdminLayout immediately renders AdminLoginGate
+    if (typeof window !== 'undefined') {
+      window.location.assign('/admin');
+    } else {
+      router.push('/admin');
+    }
   };
 
   const hasPermission = (permission: AdminPermission): boolean => {

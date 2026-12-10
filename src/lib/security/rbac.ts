@@ -3,12 +3,17 @@ import { getAdminSession, verifyCsrfOrigin } from "@/lib/auth";
 
 export type AdminRole = "ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
 
-export function normalizeAdminRole(role?: string | null): AdminRole {
+/**
+ * Normalizes an admin role string strictly (FAIL-CLOSED).
+ * Unknown, empty, or malformed role values return null (zero permissions).
+ */
+export function normalizeAdminRole(role?: string | null): AdminRole | null {
   const upper = String(role || "").trim().toUpperCase();
+  if (upper === "ADMIN" || upper === "SUPER_ADMIN") return "ADMIN";
   if (upper === "FINANCE" || upper === "CONTENT_MANAGER" || upper === "SUPPORT") {
     return upper;
   }
-  return "ADMIN";
+  return null;
 }
 
 export type AdminPermission =
@@ -88,8 +93,9 @@ export const ROLE_PERMISSIONS: Record<AdminRole, AdminPermission[]> = {
 /**
  * Checks whether a given role holds a specific permission.
  */
-export function hasPermission(role: AdminRole | string, permission: AdminPermission): boolean {
+export function hasPermission(role: AdminRole | string | null | undefined, permission: AdminPermission): boolean {
   const normalized = normalizeAdminRole(role);
+  if (!normalized) return false;
   const allowed = ROLE_PERMISSIONS[normalized];
   return Boolean(allowed && allowed.includes(permission));
 }
@@ -102,14 +108,18 @@ export interface AdminActor {
 
 /**
  * Extracts the authenticated admin actor from the incoming request.
+ * Fails closed if the role embedded in the session is unrecognized.
  */
 export function getAdminActor(request: NextRequest): AdminActor | null {
   const session = getAdminSession(request);
   if (!session) return null;
 
+  const normalizedRole = normalizeAdminRole(session.role);
+  if (!normalizedRole) return null;
+
   return {
     userId: session.userId || "usr_admin_default",
-    role: normalizeAdminRole(session.role),
+    role: normalizedRole,
     email: session.email || "admin@youaremine.online",
   };
 }

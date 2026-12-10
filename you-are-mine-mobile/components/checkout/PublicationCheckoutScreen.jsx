@@ -228,9 +228,9 @@ export default function PublicationCheckoutScreen({ draftId }) {
       // 0. Ensure DLT SMS OTP verification matches website checkout
       let freshOtpProof = null;
       if (verifiedPhone !== cleanPhone) {
-        const cleanOtp = otpCode.replace(/\D/g, '').slice(0, 4);
-        if (cleanOtp.length < 4) {
-          setPhoneError('Please send and verify the 4-digit DLT OTP sent to your mobile number.');
+        const cleanOtp = otpCode.replace(/\D/g, '').slice(0, 6);
+        if (cleanOtp.length < 6) {
+          setPhoneError('Please send and verify the 6-digit DLT OTP sent to your mobile number.');
           setSubmitting(false);
           return;
         }

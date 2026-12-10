@@ -356,7 +356,7 @@ export async function verifyOtpAsync(
   if (localResult.success) {
     revokeChallengeIfPresent(challengeToken, cleanPhone);
     if (redis) {
-      redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+      redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => { });
     }
     return localResult;
   }
@@ -367,24 +367,24 @@ export async function verifyOtpAsync(
       const remote = await redis.get<OtpEntry>(`yam:dlt_otp:${cleanPhone}`);
       if (remote) {
         if (Date.now() > remote.expiresAt) {
-          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => { });
           return { success: false, message: "OTP has expired. Please request a new code." };
         }
         if (remote.attempts >= 5) {
-          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => { });
           return { success: false, message: "Too many failed attempts. Please request a new OTP." };
         }
         remote.attempts += 1;
         if (verifyOtpHashMatch(cleanPhone, cleanOtp, remote.otpHash)) {
           revokeChallengeIfPresent(challengeToken, cleanPhone);
-          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => { });
           return { success: true, message: "OTP verified successfully." };
         }
         const remSec = Math.max(1, Math.ceil((remote.expiresAt - Date.now()) / 1000));
         if (remote.attempts >= 5) {
-          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => {});
+          await redis.del(`yam:dlt_otp:${cleanPhone}`).catch(() => { });
         } else {
-          await redis.set(`yam:dlt_otp:${cleanPhone}`, remote, { ex: remSec }).catch(() => {});
+          await redis.set(`yam:dlt_otp:${cleanPhone}`, remote, { ex: remSec }).catch(() => { });
         }
         return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };
       }
@@ -402,23 +402,71 @@ export async function verifyOtpAsync(
       if (Date.now() > expiresAt) {
         return { success: false, message: "OTP has expired. Please request a new code." };
       }
+
+      const remSec = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
+      const redisRevokedKey = `yam:dlt_otp_ch_rev:${sig}`;
+      const redisAttemptsKey = `yam:dlt_otp_ch_att:${sig}`;
+
+      // Distributed Redis revocation check across multi-worker instances
+      if (redis) {
+        try {
+          const remotelyRevoked = await redis.get(redisRevokedKey);
+          if (remotelyRevoked) {
+            revokedChallenges.set(sig, expiresAt);
+            return { success: false, message: "This OTP has already been used or invalidated. Please request a new code." };
+          }
+        } catch {
+          // Continue with local check
+        }
+      }
+
       if (revokedChallenges.has(sig)) {
         return { success: false, message: "This OTP has already been used or invalidated. Please request a new code." };
       }
-      const prevAttempts = challengeAttempts.get(sig) || 0;
-      if (prevAttempts >= 5) {
+
+      let currentAttempts = challengeAttempts.get(sig) || 0;
+      if (redis) {
+        try {
+          const remoteAttempts = Number((await redis.get(redisAttemptsKey)) || 0);
+          if (remoteAttempts > currentAttempts) currentAttempts = remoteAttempts;
+        } catch {
+          // Continue with local counter
+        }
+      }
+
+      if (currentAttempts >= 5) {
         revokedChallenges.set(sig, expiresAt);
         pruneAndFlushOtpStore();
+        if (redis) {
+          await redis.set(redisRevokedKey, "1", { ex: remSec }).catch(() => { });
+        }
         return { success: false, message: "Too many failed attempts. Please request a new OTP." };
       }
+
       if (verifyOtpHashMatch(cleanPhone, cleanOtp, otpHash)) {
         revokedChallenges.set(sig, expiresAt);
         pruneAndFlushOtpStore();
+        if (redis) {
+          await redis.set(redisRevokedKey, "1", { ex: remSec }).catch(() => { });
+        }
         return { success: true, message: "OTP verified successfully." };
       }
-      challengeAttempts.set(sig, prevAttempts + 1);
-      if (prevAttempts + 1 >= 5) {
+
+      let nextAttempts = currentAttempts + 1;
+      if (redis) {
+        try {
+          nextAttempts = await redis.incr(redisAttemptsKey);
+          await redis.expire(redisAttemptsKey, remSec);
+        } catch {
+          // Fall back to local increment
+        }
+      }
+      challengeAttempts.set(sig, nextAttempts);
+      if (nextAttempts >= 5) {
         revokedChallenges.set(sig, expiresAt);
+        if (redis) {
+          await redis.set(redisRevokedKey, "1", { ex: remSec }).catch(() => { });
+        }
       }
       pruneAndFlushOtpStore();
       return { success: false, message: "Incorrect OTP. Please check your SMS and try again." };

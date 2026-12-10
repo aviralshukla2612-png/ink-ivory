@@ -9,6 +9,7 @@ import {
   getAdminSecret,
   hashPassword,
   revokeAdminSessionToken,
+  revokeAllAdminSessionsForUser,
   verifyCsrfOrigin,
   verifyPasswordHash,
 } from "@/lib/auth";
@@ -40,14 +41,36 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  // Hydrate live email, name, and custom-password status from store so credential updates reflect immediately
+  // Hydrate live email, name, active status, and role strictly by userId
   const staffList = await store.listStaff();
   const matched =
     staffList.find((s) => s.id === actor.userId) ||
-    staffList.find((s) => s.email?.toLowerCase() === actor.email?.toLowerCase()) ||
-    (actor.role === "ADMIN" ? staffList.find((s) => s.role === "ADMIN") : undefined);
+    (actor.userId === "usr_admin_default" && actor.role === "ADMIN"
+      ? staffList.find((s) => s.role === "ADMIN")
+      : undefined);
+
+  // Immediately reject deactivated or deleted non-bootstrap staff sessions
+  if (matched && matched.isActive === false) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized: Administrative account has been deactivated." },
+      { status: 401 }
+    );
+  }
+  if (!matched && actor.userId !== "usr_admin_default") {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized: Staff account no longer exists." },
+      { status: 401 }
+    );
+  }
 
   const resolvedRole = normalizeAdminRole(matched?.role || actor.role);
+  if (!resolvedRole) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized: Invalid administrative role." },
+      { status: 403 }
+    );
+  }
+
   const resolvedActor = {
     ...actor,
     userId: matched?.id || actor.userId,
@@ -55,6 +78,7 @@ export async function GET(request: NextRequest) {
     name: matched?.name || "You Are Mine Admin",
     role: resolvedRole,
     hasCustomPassword: Boolean(matched?.passwordHash),
+    totpEnabled: Boolean(matched?.totpEnabled),
   };
 
   const permissions = ROLE_PERMISSIONS[resolvedRole] || [];
@@ -111,12 +135,13 @@ export async function PATCH(request: NextRequest) {
     const staffList = await store.listStaff();
     const currentStaff =
       staffList.find((s) => s.id === actor.userId) ||
-      staffList.find((s) => s.email?.toLowerCase() === actor.email?.toLowerCase()) ||
-      (actor.role === "ADMIN" ? staffList.find((s) => s.role === "ADMIN") : undefined);
+      (actor.userId === "usr_admin_default" && actor.role === "ADMIN"
+        ? staffList.find((s) => s.role === "ADMIN")
+        : undefined);
 
-    if (!currentStaff) {
+    if (!currentStaff || currentStaff.isActive === false) {
       return NextResponse.json(
-        { success: false, error: { code: "NOT_FOUND", message: "Admin account record not found." } },
+        { success: false, error: { code: "NOT_FOUND", message: "Active admin account record not found." } },
         { status: 404 }
       );
     }
@@ -162,10 +187,13 @@ export async function PATCH(request: NextRequest) {
       newPasswordHash: parsed.data.newPassword ? hashPassword(parsed.data.newPassword) : undefined,
     });
 
-    // Rotate active session token cleanly so the admin stays signed in with their updated identity
+    // Rotate active session token & invalidate all other prior sessions on password change
     const oldCookie = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
     if (oldCookie) {
       revokeAdminSessionToken(oldCookie);
+    }
+    if (parsed.data.newPassword) {
+      revokeAllAdminSessionsForUser(updated.id);
     }
 
     const { token, expiresAt, role } = createAdminSessionToken({

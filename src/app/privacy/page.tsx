@@ -62,7 +62,7 @@ export default function PrivacyPolicyPage() {
               5. Contact Us
             </h2>
             <p>
-              For privacy inquiries or account data deletion requests, contact privacy@youaremine.com.
+              For privacy inquiries or account data deletion requests, contact privacy@youaremine.online.
             </p>
           </section>
         </div>

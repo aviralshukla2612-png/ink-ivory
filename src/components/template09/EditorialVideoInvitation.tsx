@@ -1099,10 +1099,10 @@ export default function EditorialVideoInvitation({
               </div>
             ))}
 
-            {custom.mapUrl ? (
+            {custom.mapUrl && /^https?:\/\//i.test(String(custom.mapUrl).trim()) ? (
               <div className="flex justify-end pt-1">
                 <a
-                  href={custom.mapUrl}
+                  href={String(custom.mapUrl).trim()}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 text-[9.5px] tracking-[0.14em] uppercase border-b border-[#161513]/60 pb-0.5 text-[#161513] hover:opacity-70 transition-opacity"

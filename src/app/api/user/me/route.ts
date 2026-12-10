@@ -33,10 +33,13 @@ export async function GET(request: NextRequest) {
       createdAt: profile?.firstSeenAt || new Date().toISOString(),
     };
 
+    const isMobileClient = request.headers.get("x-platform") === "mobile-expo";
+
     const response = NextResponse.json({
       success: true,
       user: userProfile,
-      signedGuestToken,
+      // Keep signedGuestToken strictly HttpOnly on web browsers; return in JSON only for mobile Expo
+      ...(isMobileClient ? { signedGuestToken } : {}),
     });
 
     setGuestTokenCookie(response, guestToken);
@@ -81,7 +84,7 @@ export async function PATCH(request: NextRequest) {
     if (typeof body.phone === "string" && body.phone.trim()) {
       const digits = body.phone.replace(/\D/g, "").slice(-10);
       const proofToken = body.otpVerificationToken || request.cookies.get(OTP_VERIFIED_COOKIE_NAME)?.value;
-      const verifiedDigits = verifyOtpVerificationToken(proofToken, digits);
+      const verifiedDigits = verifyOtpVerificationToken(proofToken, digits, guestToken);
       if (!verifiedDigits) {
         return NextResponse.json(
           { success: false, error: "Phone number updates require valid DLT OTP verification." },

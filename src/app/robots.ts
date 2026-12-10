@@ -18,7 +18,6 @@ export default function robots(): MetadataRoute.Robots {
           "/account",
           "/wishlist",
           "/invite",
-          "/footer-test",
           "/preview",
           "/template-01",
           "/template-02",

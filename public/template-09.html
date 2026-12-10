@@ -242,17 +242,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#181615;font-family:
   var isStudio = qs.get('studio')==='1' || qs.get('skipEnvelope')==='1';
   var curSlide = 0, envOpened = isStudio, manual = false, autoTimer = null;
 
-  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function esc(s){ return String(s||'').replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function safeMediaUrl(u){ var s=String(u||'').trim(); return (/^https?:\/\//i.test(s)||(s.startsWith('/')&&!s.startsWith('//'))||/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(s))?s:''; }
+  function isTrustedOrigin(e){ var cur=window.location.origin; return (!cur||cur==='null')?true:Boolean(e&&e.origin===cur); }
   function isVid(u){ var s=String(u||'').toLowerCase(); return s && !s.startsWith('data:image/') && (/\.(mp4|webm|mov|m4v)(\?|#|$)/.test(s) || s.indexOf('/uploads/videos/')>=0 || s.indexOf('/video/upload/')>=0); }
   function mountBg(id, customUrl, posterUrl){
     var el = document.getElementById(id); if(!el) return;
-    var u = String(customUrl||'').trim();
+    var u = safeMediaUrl(customUrl);
     if(u && isVid(u)){
-      el.innerHTML = '<img src="'+posterUrl+'" alt=""/><video src="'+esc(u)+'" poster="'+posterUrl+'" autoplay muted loop playsinline></video>';
+      el.innerHTML = '<img src="'+esc(posterUrl)+'" alt=""/><video src="'+esc(u)+'" poster="'+esc(posterUrl)+'" autoplay muted loop playsinline></video>';
     } else if(u){
       el.innerHTML = '<img src="'+esc(u)+'" alt="" class="kb"/>';
     } else {
-      el.innerHTML = '<img src="'+posterUrl+'" alt="" class="kb"/>';
+      el.innerHTML = '<img src="'+esc(posterUrl)+'" alt="" class="kb"/>';
     }
   }
   function iconSvg(ev){
@@ -350,6 +352,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#181615;font-family:
   document.getElementById('stage').addEventListener('touchend', function(e){ if(!envOpened||!e.changedTouches[0]) return; var dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>42){ manual=true; showSlide(dx<0?curSlide+1:curSlide-1); } });
 
   window.addEventListener('message', function(e){
+    if(!isTrustedOrigin(e)) return;
     var d=e.data; if(!d||typeof d!=='object') return;
     if(d.type==='INK_IVORY_CUSTOM_UPDATE' && d.payload){
       Object.assign(state, d.payload);

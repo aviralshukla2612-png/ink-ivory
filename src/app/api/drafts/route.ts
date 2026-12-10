@@ -62,10 +62,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // IDOR Prevention: if an existing draft ID is provided, caller MUST own it
+    // IDOR Prevention: if an existing draft ID is provided, caller MUST own it via server-verified guestToken
+    // Never trust client-supplied body.userId for ownership checks.
     if (validData.id) {
       const existing = existingDraft;
-      if (existing && !verifyOwnership(existing, guestToken, validData.userId)) {
+      if (existing && !verifyOwnership(existing, guestToken)) {
         return NextResponse.json(
           { success: false, error: "Unauthorized access: You do not own this draft" },
           { status: 403 }
@@ -80,8 +81,8 @@ export async function POST(request: NextRequest) {
 
     const draft = await store.saveDraft({
       id: validData.id,
-      guestToken,
-      userId: validData.userId,
+      guestToken: existingDraft ? existingDraft.guestToken : guestToken,
+      userId: existingDraft ? existingDraft.userId : undefined,
       templateId: validData.templateId,
       title: validData.title,
       fields: validData.fields,

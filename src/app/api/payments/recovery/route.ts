@@ -5,6 +5,7 @@ import { DistributedRecoveryLeaseService } from '@/lib/payments/recovery-lease-s
 import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logSecurityEvent } from '@/lib/security/logger';
+import { requirePermission } from '@/lib/security/rbac';
 
 const JOB_NAME = 'payment_publication_recovery';
 const LEASE_TTL_MS = 30_000; // 30-second atomic distributed lease
@@ -38,19 +39,22 @@ export async function POST(req: NextRequest) {
     const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
     const headerSecret = req.headers.get('x-cron-secret') || bearerToken;
     const expectedSecret = (process.env.CRON_SECRET || '').trim();
-    const isLocalDev = process.env.NODE_ENV !== 'production';
+    const allowExplicitDevBypass =
+      process.env.NODE_ENV !== 'production' && process.env.ALLOW_DEV_CRON_BYPASS === 'true';
 
-    if (!expectedSecret && !isLocalDev) {
-      logSecurityEvent({
-        event: 'RECOVERY_CRON_SECRET_UNCONFIGURED',
-        level: 'CRITICAL',
-      });
-      return NextResponse.json({ error: 'Recovery endpoint secret is not configured.' }, { status: 503 });
-    }
+    // Authorize via CRON_SECRET OR an authenticated ADMIN (SETTINGS_MANAGE) session
+    const adminPerm = requirePermission(req, 'SETTINGS_MANAGE');
+    const isCronAuthorized = Boolean(expectedSecret && safeCompareSecret(headerSecret, expectedSecret));
 
-    const isAuthorized = Boolean(expectedSecret && safeCompareSecret(headerSecret, expectedSecret));
+    if (!isCronAuthorized && !adminPerm.authorized && !allowExplicitDevBypass) {
+      if (!expectedSecret) {
+        logSecurityEvent({
+          event: 'RECOVERY_CRON_SECRET_UNCONFIGURED',
+          level: 'CRITICAL',
+        });
+        return NextResponse.json({ error: 'Recovery endpoint secret is not configured.' }, { status: 503 });
+      }
 
-    if (!isAuthorized && !isLocalDev) {
       logSecurityEvent({
         event: 'RECOVERY_CRON_UNAUTHORIZED',
         level: 'CRITICAL',
@@ -118,6 +122,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET(req: NextRequest) {
-  return POST(req);
+export async function GET() {
+  return NextResponse.json(
+    { success: false, error: 'Method Not Allowed. Use POST with CRON_SECRET.' },
+    { status: 405, headers: { Allow: 'POST' } }
+  );
 }

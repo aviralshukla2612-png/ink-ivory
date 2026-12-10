@@ -419,6 +419,27 @@ if (musicBtn) {
   };
 }
 
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function escHtmlWithBr(s) {
+  return escHtml(s).replace(/&lt;br\s*\/?&gt;|\r?\n/gi, '<br>');
+}
+function safeHttpUrl(u, fallback) {
+  const s = String(u || '').trim();
+  if (/^https?:\/\//i.test(s)) return s;
+  return fallback || 'https://www.google.com/maps';
+}
+function safeCssColor(c) {
+  const s = String(c || '').trim();
+  return /^#[0-9a-f]{3,8}$/i.test(s) ? s : '#d89b48';
+}
+function isTrustedOrigin(e) {
+  const cur = window.location.origin;
+  if (!cur || cur === 'null') return true;
+  return Boolean(e && e.origin === cur);
+}
+
 function updateDOM() {
   const join = (C.joiner && C.joiner.trim()) || '&';
   const full = C.groom ? (C.bride + ' ' + join + ' ' + C.groom) : C.bride;
@@ -429,13 +450,13 @@ function updateDOM() {
   const lN1 = document.querySelector('#lN1'); if (lN1) lN1.textContent = C.bride;
   const lJoiner = document.querySelector('#lJoiner'); if (lJoiner) lJoiner.textContent = C.joiner || 'Weds';
   const lN2 = document.querySelector('#lN2'); if (lN2) lN2.textContent = C.groom;
-  const lP1 = document.querySelector('#lP1'); if (lP1) lP1.innerHTML = C.brideP;
-  const lP2 = document.querySelector('#lP2'); if (lP2) lP2.innerHTML = C.groomP;
-  const lF = document.querySelector('#lF'); if (lF) lF.innerHTML = C.family;
+  const lP1 = document.querySelector('#lP1'); if (lP1) lP1.innerHTML = escHtmlWithBr(C.brideP);
+  const lP2 = document.querySelector('#lP2'); if (lP2) lP2.innerHTML = escHtmlWithBr(C.groomP);
+  const lF = document.querySelector('#lF'); if (lF) lF.innerHTML = escHtmlWithBr(C.family);
   const fN = document.querySelector('#fN'); if (fN) fN.textContent = full;
   const lMsg = document.querySelector('#letterMsg');
   if (lMsg && C.message) {
-    lMsg.innerHTML = `<b>Dear family &amp; friends,</b><br>${C.message}`;
+    lMsg.innerHTML = `<b>Dear family &amp; friends,</b><br>${escHtmlWithBr(C.message)}`;
   }
   const gDate = document.querySelector('#gDate');
   if (gDate) {
@@ -530,6 +551,7 @@ function focusSection(payload) {
 }
 
 window.addEventListener('message', (e) => {
+  if (!isTrustedOrigin(e)) return;
   if (!e.data) return;
   if (e.data.action === 'pauseAudio') {
     pauseMusic();
@@ -607,12 +629,13 @@ function renderEvents(){
       ? `${e.displayDate}${e.displayTime ? ' · ' + e.displayTime : ''}`
       : `${d.getDate()} ${M[d.getMonth()]} ${d.getFullYear()} · ${h}:${pad(d.getMinutes())} ${ap}`;
     const isOk=revealedScratchIdx.has(idx);
-    return `<div id="ev-${idx}" class="ev rv${gateRemoved?' in':''}" style="--c:${e.c}"><h3 class="sc">${e.n}</h3><div class="tg">${e.tag}</div>
-    <div class="scr${isOk?' ok':''}" data-ev-idx="${idx}"><div>${whenText}</div>${isOk?'':'<canvas></canvas>'}</div>
-    <div class="wear">Wear: <b>${e.wear}</b></div>
-    <div class="ven"><b>${e.v}</b><br>${e.a}<br><a target="_blank" rel="noopener" href="${e.map}">📍 Find the way</a></div>
+    const mapHref=safeHttpUrl(e.map, 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent((e.v||'')+' '+(e.a||'')));
+    return `<div id="ev-${idx}" class="ev rv${gateRemoved?' in':''}" style="--c:${safeCssColor(e.c)}"><h3 class="sc">${escHtml(e.n)}</h3><div class="tg">${escHtml(e.tag)}</div>
+    <div class="scr${isOk?' ok':''}" data-ev-idx="${idx}"><div>${escHtml(whenText)}</div>${isOk?'':'<canvas></canvas>'}</div>
+    <div class="wear">Wear: <b>${escHtml(e.wear)}</b></div>
+    <div class="ven"><b>${escHtml(e.v)}</b><br>${escHtml(e.a)}<br><a target="_blank" rel="noopener noreferrer" href="${escHtml(mapHref)}">📍 Find the way</a></div>
     <div class="cal">${cal(d)}</div>
-    <a class="sv" target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.n+" – "+C.bride+" & "+C.groom)}&dates=${f(d)}/${f(end)}&location=${encodeURIComponent(e.v+", "+e.a)}">📅 Save the date</a></div>`;
+    <a class="sv" target="_blank" rel="noopener noreferrer" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.n+" – "+C.bride+" & "+C.groom)}&dates=${f(d)}/${f(end)}&location=${encodeURIComponent(e.v+", "+e.a)}">📅 Save the date</a></div>`;
   }).join("");
   if(typeof observeScratchers==="function")observeScratchers();
   if(gateRemoved){document.querySelectorAll("#events .rv").forEach(el=>el.classList.add("in"))}

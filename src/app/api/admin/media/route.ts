@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { requirePermission } from "@/lib/security/rbac";
+import { requirePermission, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
+import { logAdminAudit } from "@/lib/security/audit";
+import { CreateMediaAssetSchema } from "@/lib/security/validators";
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
@@ -65,28 +67,50 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    const { name, url, type = "IMAGE" } = body;
+    const parsed = CreateMediaAssetSchema.safeParse(body);
 
-    if (!url) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: { code: "BAD_REQUEST", message: "URL is required" } },
+        {
+          success: false,
+          error: {
+            code: "VALIDATION_FAILED",
+            message: parsed.error.issues[0]?.message || "Invalid media asset payload.",
+          },
+        },
         { status: 400 }
       );
     }
 
+    const assetId = `med_${Date.now()}`;
+    const actor = auth.actor || getAdminActor(request)!;
+
+    await logAdminAudit({
+      actor,
+      action: "MEDIA_ASSET_REGISTERED",
+      resourceType: "MEDIA",
+      resourceId: assetId,
+      metadata: {
+        name: parsed.data.name,
+        type: parsed.data.type,
+        url: parsed.data.url,
+      },
+      request,
+    });
+
     return NextResponse.json({
       success: true,
       data: {
-        id: `med_${Date.now()}`,
-        name: name || "New Media Asset",
-        url,
-        type,
+        id: assetId,
+        name: parsed.data.name,
+        url: parsed.data.url,
+        type: parsed.data.type,
         createdAt: new Date().toISOString(),
       },
     });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
-      { success: false, error: { code: "ERROR", message: err.message || "Failed to add media" } },
+      { success: false, error: { code: "ERROR", message: "Failed to add media asset." } },
       { status: 500 }
     );
   }

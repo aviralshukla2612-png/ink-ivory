@@ -19,9 +19,16 @@ keystore.properties
 scratch/
 # Runtime Data Stores (Keep PII, hashes & API tokens untracked)
 data/ink-ivory-store.json
+data/ink-ivory-store.json.bak
 data/android-platform-store.json
 data/traffic-analytics.json
 data/.otp-store.json
+data/admin-revocations.json
+pgdata/
+
+# Release Mobile Binaries
+*.aab
+*.apk
 
 # Environment Variables (Keep API keys & Razorpay secrets private)
 .env
@@ -34,6 +41,7 @@ data/.otp-store.json
 *.ps1
 check.js
 test_routes.js
+test-*.js
 *-path.txt
 
 # TypeScript

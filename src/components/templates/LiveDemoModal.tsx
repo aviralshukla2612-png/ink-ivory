@@ -70,7 +70,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   const pauseWindowMedia = (win: Window | null | undefined) => {
     if (!win) return;
     try {
-      win.postMessage({ action: 'pauseAudio' }, '*');
+      const targetOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '*';
+      win.postMessage({ action: 'pauseAudio' }, targetOrigin);
       win.document?.querySelectorAll('audio, video').forEach((mediaEl) => {
         const media = mediaEl as HTMLMediaElement;
         if (!media.paused) media.pause();
@@ -100,9 +101,10 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
     const toIframe = toSlot === 'phone' ? phoneIframeRef.current : laptopIframeRef.current;
     if (!toIframe?.contentWindow) return;
     try {
+      const targetOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '*';
       toIframe.contentWindow.postMessage(
         { action: 'resumeAudio', currentTime: active.el.currentTime || 0 },
-        '*'
+        targetOrigin
       );
     } catch {
       // Ignore cross-origin postMessage errors; active stream continues playing
@@ -170,6 +172,7 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   useEffect(() => {
     const onChildFrameReady = (e: MessageEvent) => {
+      if (e.origin && e.origin !== window.location.origin) return;
       if (e.data?.type === 'INK_IVORY_CHILD_FRAME_READY') {
         wireIframeAudio('phone');
         wireIframeAudio('laptop');
@@ -319,12 +322,14 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
 
   const handlePrev = () => {
     const activeIframe = device === 'laptop' ? laptopIframeRef.current : phoneIframeRef.current;
-    activeIframe?.contentWindow?.postMessage({ action: 'prevSlide' }, '*');
+    const targetOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '*';
+    activeIframe?.contentWindow?.postMessage({ action: 'prevSlide' }, targetOrigin);
   };
 
   const handleNext = () => {
     const activeIframe = device === 'laptop' ? laptopIframeRef.current : phoneIframeRef.current;
-    activeIframe?.contentWindow?.postMessage({ action: 'nextSlide' }, '*');
+    const targetOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '*';
+    activeIframe?.contentWindow?.postMessage({ action: 'nextSlide' }, targetOrigin);
   };
 
   const stageTheme = resolveStageBackdrop(`${template.id || ''} ${template.slug || ''} ${rawBaseUrl}`);
@@ -458,6 +463,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
                 onLoad={() => wireIframeAudio('phone')}
                 title="Live Mobile Wedding Invitation Demo"
                 className="w-full h-full border-none bg-[#091321]"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                referrerPolicy="no-referrer"
               />
             </div>
 
@@ -499,6 +506,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
             onLoad={() => wireIframeAudio('laptop')}
             title="Live Fullscreen Laptop Wedding Invitation Demo"
             className="w-full h-full border-none bg-[#091321] block"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            referrerPolicy="no-referrer"
           />
         </section>
       </main>

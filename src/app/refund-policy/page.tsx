@@ -44,7 +44,7 @@ export default function RefundPolicyPage() {
               3. Technical Defects & Assistance
             </h2>
             <p>
-              If you experience any technical defect during page hosting or link generation, our concierge team will resolve your page or issue a full credit or refund within 24 hours. Contact support@youaremine.com.
+              If you experience any technical defect during page hosting or link generation, our concierge team will resolve your page or issue a full credit or refund within 24 hours. Contact support@youaremine.online.
             </p>
           </section>
         </div>

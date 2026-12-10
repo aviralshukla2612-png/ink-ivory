@@ -197,7 +197,22 @@ export class PublicationActivationService {
     draft.status = 'PUBLISHED';
     draft.updatedAt = now;
 
-    // 7.4 Update Order Status & Notes
+    // 7.4 Update Order Status & Notes + Increment Coupon Redemption Count
+    const appliedCouponCode =
+      typeof order.notes?.couponCode === 'string' && order.notes.couponCode !== 'NONE'
+        ? order.notes.couponCode.trim().toUpperCase()
+        : '';
+    if (appliedCouponCode && !order.notes?.couponCounted) {
+      const storeCoupons = (store as any).data?.coupons || [];
+      const matchedCoupon = storeCoupons.find(
+        (c: any) => String(c.code || '').toUpperCase() === appliedCouponCode
+      );
+      if (matchedCoupon) {
+        matchedCoupon.usageCount = (Number(matchedCoupon.usageCount) || 0) + 1;
+        matchedCoupon.updatedAt = now;
+      }
+    }
+
     order.status = 'PAID';
     order.notes = {
       ...(order.notes || {}),
@@ -205,6 +220,7 @@ export class PublicationActivationService {
       slug: finalSlug,
       publishedAt: now,
       activatedBy: actor,
+      ...(appliedCouponCode ? { couponCounted: true } : {}),
     };
     order.updatedAt = now;
 

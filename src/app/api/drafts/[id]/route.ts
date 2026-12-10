@@ -74,6 +74,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       );
     }
 
+    // Prevent client mutations from modifying already-published snapshots
+    if (draft.status === "PUBLISHED") {
+      return NextResponse.json(
+        { success: false, error: "Published invitations cannot be overwritten via draft update." },
+        { status: 409 }
+      );
+    }
+
     const validData = parsed.data;
     const updated = await store.saveDraft({
       id: draft.id,

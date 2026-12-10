@@ -4,6 +4,12 @@ import crypto from "crypto";
 import { APPROVED_RENDERER_REGISTRY } from "./templates/renderer-registry";
 import { templatesData } from "../data/templates";
 import { getAdminSecret } from "./auth";
+import {
+  enqueueStoreSnapshotToPostgres,
+  isPostgresPersistenceConfigured,
+  loadStoreSnapshotFromPostgres,
+  seedStoreSnapshotToPostgresIfEmpty,
+} from "./db/postgres-persistence";
 
 export type Role = "USER" | "ADMIN" | "SUPER_ADMIN" | "FINANCE" | "CONTENT_MANAGER" | "SUPPORT";
 export type DraftStatus = "DRAFT" | "READY_TO_PUBLISH" | "PAYMENT_PENDING" | "PUBLISHED" | "ARCHIVED";
@@ -18,6 +24,8 @@ export interface UserRecord {
   phone?: string;
   phoneVerified?: boolean;
   passwordHash?: string;
+  totpEnabled?: boolean;
+  totpSecretEncrypted?: string;
   role: Role;
   isActive?: boolean;
   profileImageUrl?: string;
@@ -196,6 +204,8 @@ export interface PaymentRecord {
   refundReason?: string;
   refundedBy?: string;
   refundedAt?: string;
+  gatewayRefundId?: string;
+  gatewayRefundStatus?: string;
   verifiedAt: string;
   createdAt: string;
 }
@@ -762,8 +772,51 @@ function getDefaultData(): DBStore {
 class StoreService {
   private data: DBStore | null = null;
   private lastLoadedMtimeMs: number = 0;
+  private pgHydrationAttempted: boolean = false;
+  private pgHydrated: boolean = false;
+  private pgHydrationPromise: Promise<void> | null = null;
+  private pgDirtyWhileHydrating: boolean = false;
+
+  getPersistenceMode(): "postgres" | "file" {
+    return isPostgresPersistenceConfigured() ? "postgres" : "file";
+  }
+
+  async waitForPostgresReady(): Promise<void> {
+    this.maybeHydrateFromPostgres();
+    if (this.pgHydrationPromise) {
+      await this.pgHydrationPromise;
+    }
+  }
+
+  private maybeHydrateFromPostgres() {
+    if (this.pgHydrationAttempted || !isPostgresPersistenceConfigured()) return;
+    this.pgHydrationAttempted = true;
+    this.pgHydrationPromise = loadStoreSnapshotFromPostgres<DBStore>()
+      .then(async (snap) => {
+        if (snap?.payload && typeof snap.payload === "object") {
+          if (!this.pgDirtyWhileHydrating) {
+            this.data = snap.payload;
+            this.pgHydrated = true;
+            // Sync authoritative Postgres state to local cache without writing back to Postgres
+            this.save({ allowPostgresWrite: false });
+          } else {
+            this.pgHydrated = true;
+          }
+        } else {
+          this.pgHydrated = true;
+          if (this.data) {
+            // Safe seed only when Postgres has zero rows (ON CONFLICT DO NOTHING)
+            await seedStoreSnapshotToPostgresIfEmpty(this.data);
+          }
+        }
+      })
+      .catch(() => {
+        // Keep pgHydrated=false on transient DB outage so we never clobber Postgres blindly
+      });
+  }
 
   private init() {
+    this.maybeHydrateFromPostgres();
     try {
       const dir = path.dirname(STORE_PATH);
       if (!fs.existsSync(dir)) {
@@ -775,7 +828,17 @@ class StoreService {
           return;
         }
         const raw = fs.readFileSync(STORE_PATH, "utf-8");
-        this.data = JSON.parse(raw);
+        try {
+          this.data = JSON.parse(raw);
+        } catch (parseErr) {
+          const backupPath = `${STORE_PATH}.bak`;
+          if (fs.existsSync(backupPath)) {
+            console.error("[Store] Primary store JSON corrupted, recovering from rolling backup:", parseErr);
+            this.data = JSON.parse(fs.readFileSync(backupPath, "utf-8"));
+          } else {
+            throw parseErr;
+          }
+        }
         this.lastLoadedMtimeMs = stat.mtimeMs;
         if (!this.data!.categories || this.data!.categories.length === 0) {
           this.data!.categories = getDefaultCategories();
@@ -822,7 +885,7 @@ class StoreService {
           }
         }
         if (repairedStaleImage || mergedNewTemplates) {
-          this.save();
+          this.save({ allowPostgresWrite: !isPostgresPersistenceConfigured() || this.pgHydrated });
         }
         // Ensure every core template has a backing price record without overriding admin edits
         for (const tpl of this.data!.templates || []) {
@@ -844,7 +907,8 @@ class StoreService {
       } else {
         if (this.data) return;
         this.data = getDefaultData();
-        this.save();
+        // Never overwrite PostgreSQL with cold-start default seed data before hydration completes
+        this.save({ allowPostgresWrite: false });
       }
     } catch (e) {
       console.error("Store init error, falling back to defaults:", e);
@@ -852,16 +916,73 @@ class StoreService {
     }
   }
 
-  private save() {
+  private deferredSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  private exitFlushHooked = false;
+
+  private scheduleDeferredSave(delayMs = 10_000) {
+    if (!this.exitFlushHooked && typeof process !== "undefined" && typeof process.once === "function") {
+      this.exitFlushHooked = true;
+      process.once("beforeExit", () => {
+        if (this.deferredSaveTimer) {
+          this.save();
+        }
+      });
+    }
+    if (this.deferredSaveTimer) return;
+    this.deferredSaveTimer = setTimeout(() => {
+      this.deferredSaveTimer = null;
+      // Never overwrite newer external writes from a deferred viewCount flush
+      try {
+        if (fs.existsSync(STORE_PATH)) {
+          const stat = fs.statSync(STORE_PATH);
+          if (stat.mtimeMs > this.lastLoadedMtimeMs) {
+            this.init();
+            return;
+          }
+        }
+      } catch {}
+      this.save();
+    }, delayMs);
+    if (typeof (this.deferredSaveTimer as any)?.unref === "function") {
+      (this.deferredSaveTimer as any).unref();
+    }
+  }
+
+  private save(options?: { allowPostgresWrite?: boolean }) {
+    if (this.deferredSaveTimer) {
+      clearTimeout(this.deferredSaveTimer);
+      this.deferredSaveTimer = null;
+    }
     if (!this.data) return;
     try {
       const dir = path.dirname(STORE_PATH);
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      const backupPath = `${STORE_PATH}.bak`;
+      if (fs.existsSync(STORE_PATH)) {
+        try {
+          fs.copyFileSync(STORE_PATH, backupPath);
+        } catch {}
+      }
       const tmpPath = `${STORE_PATH}.${process.pid}.${Date.now()}.tmp`;
-      fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), "utf-8");
+      fs.writeFileSync(tmpPath, JSON.stringify(this.data, null, 2), { encoding: "utf-8", mode: 0o600 });
       fs.renameSync(tmpPath, STORE_PATH);
       if (fs.existsSync(STORE_PATH)) {
         this.lastLoadedMtimeMs = fs.statSync(STORE_PATH).mtimeMs;
+      }
+      if (isPostgresPersistenceConfigured() && options?.allowPostgresWrite !== false) {
+        if (this.pgHydrated) {
+          void enqueueStoreSnapshotToPostgres(this.data);
+        } else {
+          this.pgDirtyWhileHydrating = true;
+          const snapshotToPersist = this.data;
+          if (this.pgHydrationPromise) {
+            void this.pgHydrationPromise.then(() => {
+              if (this.pgHydrated) {
+                void enqueueStoreSnapshotToPostgres(snapshotToPersist);
+              }
+            });
+          }
+        }
       }
     } catch (e) {
       console.error("Failed to write store to disk:", e);
@@ -2397,17 +2518,15 @@ class StoreService {
       (inv) => inv.slug.toLowerCase() === cleanSlug && inv.isPublic
     );
 
-    // 2. Prefix or substring match (e.g. "aarav-riya" matches "aarav-riya-the-royal-navy-wedding" or vice-versa)
+    // 2. Exact punctuation-normalized match only (blocks prefix/substring enumeration of unlisted invites)
     if (!invitation) {
-      invitation = this.data!.invitations.find((inv) => {
-        if (!inv.isPublic) return false;
-        const s = inv.slug.toLowerCase();
-        return (
-          s.startsWith(cleanSlug) ||
-          cleanSlug.startsWith(s) ||
-          s.replace(/[^a-z0-9]/g, "") === cleanSlug.replace(/[^a-z0-9]/g, "")
-        );
-      });
+      const normalizedClean = cleanSlug.replace(/[^a-z0-9]/g, "");
+      if (normalizedClean.length >= 4) {
+        invitation = this.data!.invitations.find((inv) => {
+          if (!inv.isPublic) return false;
+          return inv.slug.toLowerCase().replace(/[^a-z0-9]/g, "") === normalizedClean;
+        });
+      }
     }
 
     // 3. Only return verified public invitations (do not auto-publish unpaid drafts or invent dummy invites)
@@ -2434,9 +2553,9 @@ class StoreService {
 
     const template = this.data!.templates.find((t) => t.id === invitation.templateId) || null;
 
-    // Increment view count
+    // Increment view count (debounced disk write prevents write amplification on GET traffic)
     invitation.viewCount += 1;
-    this.save();
+    this.scheduleDeferredSave();
 
     return { invitation, publication, template };
   }
@@ -2787,9 +2906,24 @@ class StoreService {
     return { items: paginated, total, page, limit, totalPages };
   }
 
-  async refundPayment(paymentId: string, reason: string, adminUserId: string): Promise<{ payment: PaymentRecord; order: PaymentOrderRecord }> {
+  async getPaymentById(paymentId: string): Promise<PaymentRecord | null> {
     this.init();
-    const payment = this.data!.payments.find((p) => p.paymentId === paymentId || p.id === paymentId);
+    const payment = this.data!.payments.find(
+      (p) => p.paymentId === paymentId || p.id === paymentId || p.orderId === paymentId
+    );
+    return payment ? { ...payment } : null;
+  }
+
+  async refundPayment(
+    paymentId: string,
+    reason: string,
+    adminUserId: string,
+    gatewayMeta?: { gatewayRefundId?: string; gatewayRefundStatus?: string }
+  ): Promise<{ payment: PaymentRecord; order: PaymentOrderRecord }> {
+    this.init();
+    const payment = this.data!.payments.find(
+      (p) => p.paymentId === paymentId || p.id === paymentId || p.orderId === paymentId
+    );
     if (!payment) throw new Error(`Payment "${paymentId}" not found.`);
 
     if (payment.status === "REFUNDED") {
@@ -2804,6 +2938,12 @@ class StoreService {
     payment.refundReason = reason;
     payment.refundedBy = adminUserId;
     payment.refundedAt = now;
+    if (gatewayMeta?.gatewayRefundId) {
+      payment.gatewayRefundId = gatewayMeta.gatewayRefundId;
+    }
+    if (gatewayMeta?.gatewayRefundStatus) {
+      payment.gatewayRefundStatus = gatewayMeta.gatewayRefundStatus;
+    }
 
     order.status = "REFUNDED";
     order.updatedAt = now;
@@ -3133,7 +3273,52 @@ class StoreService {
 
     return this.data!.users
       .filter((u) => this.isStaffRole(u.role))
-      .map((u) => ({ ...u }));
+      .map((u) => {
+        const { totpSecretEncrypted: _redactedSecret, ...safeUser } = u;
+        return { ...safeUser, totpEnabled: Boolean(u.totpEnabled && u.totpSecretEncrypted) };
+      });
+  }
+
+  async getStaffTotpSecret(userId: string): Promise<string | null> {
+    await this.listStaff();
+    const idLower = String(userId || "").trim().toLowerCase();
+    if (!idLower) return null;
+    const staff = this.data!.users.find(
+      (u) => this.isStaffRole(u.role) && u.id.toLowerCase() === idLower
+    );
+    if (!staff || !staff.totpEnabled || !staff.totpSecretEncrypted) {
+      return null;
+    }
+    const decrypted = this.decryptSecretAtRest(staff.totpSecretEncrypted).trim();
+    return decrypted || null;
+  }
+
+  async setStaffTotp(
+    userId: string,
+    params: { enabled: boolean; secret?: string }
+  ): Promise<UserRecord> {
+    await this.listStaff();
+    const idLower = String(userId || "").trim().toLowerCase();
+    const staff = this.data!.users.find(
+      (u) => this.isStaffRole(u.role) && u.id.toLowerCase() === idLower
+    );
+    if (!staff) {
+      throw new Error("Admin account record not found.");
+    }
+    if (params.enabled) {
+      if (!params.secret) {
+        throw new Error("TOTP secret is required to enable two-factor authentication.");
+      }
+      staff.totpSecretEncrypted = this.encryptSecretAtRest(params.secret.trim().toUpperCase());
+      staff.totpEnabled = true;
+    } else {
+      delete staff.totpSecretEncrypted;
+      staff.totpEnabled = false;
+    }
+    staff.updatedAt = new Date().toISOString();
+    this.save();
+    const { totpSecretEncrypted: _redactedSecret, ...safeUser } = staff;
+    return { ...safeUser, totpEnabled: Boolean(staff.totpEnabled) };
   }
 
   async getStaffByIdOrEmail(idOrEmail: string): Promise<UserRecord | null> {
@@ -3317,34 +3502,74 @@ class StoreService {
     return { ...this.data!.settings };
   }
 
-  private deriveStorageKey(): Buffer {
-    return crypto.createHash("sha256").update(getAdminSecret()).digest();
+  private getStorageKeyCandidates(): string[] {
+    const candidates: string[] = [];
+    const dedicated = process.env.STORAGE_ENCRYPTION_KEY?.trim();
+    if (dedicated && !dedicated.includes("REPLACE_WITH") && !dedicated.includes("replace")) {
+      candidates.push(dedicated);
+    }
+    try {
+      const adminSecret = getAdminSecret();
+      if (adminSecret && !candidates.includes(adminSecret)) {
+        candidates.push(adminSecret);
+      }
+    } catch {
+      // ignore if admin secret unavailable
+    }
+    if (candidates.length === 0) {
+      throw new Error("SECURITY CONFIG ERROR: STORAGE_ENCRYPTION_KEY or ADMIN_SECRET_KEY must be configured.");
+    }
+    return candidates;
+  }
+
+  private deriveStorageKeyV2(secret: string): Buffer {
+    return Buffer.from(
+      crypto.hkdfSync(
+        "sha256",
+        Buffer.from(secret, "utf8"),
+        Buffer.from("youaremine-storage-v2", "utf8"),
+        Buffer.from("marketing-capi-secret", "utf8"),
+        32
+      )
+    );
+  }
+
+  private deriveStorageKeyV1(secret: string): Buffer {
+    return crypto.createHash("sha256").update(secret).digest();
   }
 
   private encryptSecretAtRest(plaintext: string): string {
     const iv = crypto.randomBytes(12);
-    const key = this.deriveStorageKey();
+    const primarySecret = this.getStorageKeyCandidates()[0];
+    const key = this.deriveStorageKeyV2(primarySecret);
     const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
     const enc = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
     const tag = cipher.getAuthTag();
-    return `enc:v1:${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
+    return `enc:v2:${iv.toString("hex")}:${tag.toString("hex")}:${enc.toString("hex")}`;
   }
 
   private decryptSecretAtRest(stored: string): string {
     if (!stored) return "";
-    if (!stored.startsWith("enc:v1:")) return stored;
+    if (!stored.startsWith("enc:v1:") && !stored.startsWith("enc:v2:")) return stored;
     const parts = stored.split(":");
     if (parts.length !== 5) return "";
-    try {
-      const iv = Buffer.from(parts[2], "hex");
-      const tag = Buffer.from(parts[3], "hex");
-      const data = Buffer.from(parts[4], "hex");
-      const decipher = crypto.createDecipheriv("aes-256-gcm", this.deriveStorageKey(), iv);
-      decipher.setAuthTag(tag);
-      return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
-    } catch {
-      return "";
+    const version = parts[1];
+    const iv = Buffer.from(parts[2], "hex");
+    const tag = Buffer.from(parts[3], "hex");
+    const data = Buffer.from(parts[4], "hex");
+
+    const secrets = this.getStorageKeyCandidates();
+    for (const secret of secrets) {
+      try {
+        const key = version === "v2" ? this.deriveStorageKeyV2(secret) : this.deriveStorageKeyV1(secret);
+        const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+        decipher.setAuthTag(tag);
+        return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+      } catch {
+        // Try next key candidate (supports seamless ADMIN_SECRET_KEY rotation)
+      }
     }
+    return "";
   }
 
   // --- Marketing, Meta Pixel & CAPI Signal Monitor ---
@@ -3492,4 +3717,6 @@ class StoreService {
   }
 }
 
-export const store = new StoreService();
+const globalForStore = globalThis as unknown as { __yamStoreService?: StoreService };
+export const store =
+  globalForStore.__yamStoreService || (globalForStore.__yamStoreService = new StoreService());

@@ -1,0 +1,31 @@
+# ==============================================================
+# YOU ARE MINE — PostgreSQL 16 Production Overlay
+# Launch with:
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build
+# Migrate existing JSON store (one-time):
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml exec youaremine-web node scripts/migrate-json-to-postgres.mjs
+# ==============================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: youaremine-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-youaremine}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-youaremine_prod}
+    volumes:
+      - ./pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-youaremine} -d ${POSTGRES_DB:-youaremine_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Intentionally NOT published to host network — reachable only over Docker internal network
+
+  youaremine-web:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - STORAGE_BACKEND=postgres

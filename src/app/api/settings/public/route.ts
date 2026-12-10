@@ -1,9 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const rl = await checkRateLimitAsync(request, "publicApi");
+  if (!rl.success) return createRateLimitResponse(rl);
+
   try {
     const s = await store.getPlatformSettings();
     return NextResponse.json(

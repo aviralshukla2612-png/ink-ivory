@@ -10,9 +10,16 @@ import {
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 import { store } from "@/lib/store";
-import { getAdminSession } from "@/lib/auth";
+import { getAdminSession, verifyCsrfOrigin } from "@/lib/auth";
 
 export async function POST(request: NextRequest) {
+  if (!verifyCsrfOrigin(request)) {
+    return NextResponse.json(
+      { success: false, error: "Forbidden request origin." },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await request.json().catch(() => ({}));
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
@@ -63,8 +70,21 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Cryptographically secure 4-digit OTP generation
-    const generatedOtp = crypto.randomInt(1000, 10000).toString();
+    // Cryptographically secure 6-digit OTP generation (100x stronger entropy than 4-digit).
+    // Website & mobile v1.0.14+ (sending x-otp-digits: 6) always receive 6-digit OTPs.
+    // Legacy 4-digit fallback remains enabled for already-published Play Store v1.0.13 APKs
+    // until you set ALLOW_LEGACY_4_DIGIT_OTP="false" in .env.production after rolling out v1.0.14+.
+    const allowLegacyMobile4Digit = process.env.ALLOW_LEGACY_4_DIGIT_OTP !== "false";
+    const isLegacy4DigitMobile =
+      allowLegacyMobile4Digit &&
+      request.headers.get("x-platform") === "mobile-expo" &&
+      request.headers.get("x-otp-digits") !== "6";
+    const envForcedLength = process.env.OTP_DIGITS === "4" ? 4 : 6;
+    const otpLength = isLegacy4DigitMobile || envForcedLength === 4 ? 4 : 6;
+    const generatedOtp =
+      otpLength === 6
+        ? crypto.randomInt(100000, 1000000).toString()
+        : crypto.randomInt(1000, 10000).toString();
 
     // Send real DLT SMS message to recipient phone before persisting cooldown/OTP
     const result = await sendDltOtp({
@@ -81,6 +101,7 @@ export async function POST(request: NextRequest) {
         success: true,
         message: `OTP sent successfully to +91 ${rawPhone} via SMS.`,
         messageId: result.messageId,
+        otpLength,
       });
       response.cookies.set(OTP_CHALLENGE_COOKIE_NAME, challengeToken, {
         httpOnly: true,

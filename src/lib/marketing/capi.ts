@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 import { CapiSignalRecord, store } from "@/lib/store";
 import { getServerMarketingConfig } from "@/lib/marketing/config";
 import { logSecurityEvent } from "@/lib/security/logger";
+import { getClientIp } from "@/lib/security/rate-limit-keys";
 import { SITE_URL } from "@/lib/seo";
 
 export interface MarketingAttributionInput {
@@ -74,10 +75,9 @@ export function extractAttributionFromRequest(
   const cookieFbp = request.cookies.get("_fbp")?.value;
   const cookieFbc = request.cookies.get("_fbc")?.value;
 
-  const xff = request.headers.get("x-forwarded-for");
+  const trustedIp = getClientIp(request);
   const clientIp =
-    (xff ? xff.split(",")[0]?.trim() : "") ||
-    request.headers.get("x-real-ip")?.trim() ||
+    (trustedIp && trustedIp !== "127.0.0.1" ? trustedIp : "") ||
     bodyAttr?.clientIp;
 
   const clientUserAgent = request.headers.get("user-agent")?.trim() || bodyAttr?.clientUserAgent;

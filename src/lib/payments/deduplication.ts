@@ -4,6 +4,7 @@
  * and mutex locks to prevent race conditions.
  */
 import { store } from '../store';
+import { withPostgresAdvisoryLock } from '../db/postgres-persistence';
 
 // In-memory processed event set for sub-millisecond memory checks
 const memoryEvents = new Map<string, { timestamp: number; status: string }>();
@@ -95,6 +96,7 @@ export const PaymentDeduplicationService = {
 
   /**
    * Executes an async operation with an automatic order lock.
+   * Combines local in-flight mutex with PostgreSQL advisory lock when DATABASE_URL is configured.
    */
   async withOrderLock<T>(orderId: string, operation: () => Promise<T>): Promise<T> {
     const acquired = this.acquireOrderLock(orderId);
@@ -103,7 +105,7 @@ export const PaymentDeduplicationService = {
     }
 
     try {
-      return await operation();
+      return await withPostgresAdvisoryLock(orderId, operation);
     } finally {
       this.releaseOrderLock(orderId);
     }

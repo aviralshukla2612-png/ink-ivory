@@ -256,7 +256,8 @@ function Template08Inner() {
     audio.addEventListener('timeupdate', onTimeUpdate);
 
     try {
-      window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
+      const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
+      window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, targetOrigin);
     } catch {}
 
     return () => {
@@ -271,6 +272,9 @@ function Template08Inner() {
   // Live Studio & Embed postMessage synchronization
   useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      if (window.location.origin && window.location.origin !== 'null' && e.origin !== window.location.origin) {
+        return;
+      }
       const msg = e?.data;
       if (!msg) return;
 

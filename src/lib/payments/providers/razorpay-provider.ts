@@ -131,11 +131,12 @@ export class RazorpayProvider implements PaymentProvider {
 
     const paymentEntity = event.payload?.payment?.entity;
     const orderEntity = event.payload?.order?.entity;
+    const refundEntity = event.payload?.refund?.entity;
 
     const orderId = paymentEntity?.order_id || orderEntity?.id;
-    const paymentId = paymentEntity?.id;
-    const amountPaise = paymentEntity?.amount || orderEntity?.amount;
-    const currency = paymentEntity?.currency || orderEntity?.currency || 'INR';
+    const paymentId = paymentEntity?.id || refundEntity?.payment_id;
+    const amountPaise = refundEntity?.amount || paymentEntity?.amount || orderEntity?.amount;
+    const currency = refundEntity?.currency || paymentEntity?.currency || orderEntity?.currency || 'INR';
 
     let status: WebhookEventResult['status'] = 'PROCESSING';
     let isHandled = false;

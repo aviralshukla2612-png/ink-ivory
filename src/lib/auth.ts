@@ -1,22 +1,189 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import fs from "fs";
+import path from "path";
 import { logSecurityEvent } from "./security/logger";
+import {
+  isPostgresPersistenceConfigured,
+  loadRevocationsFromPostgres,
+  mirrorRevocationsToPostgres,
+} from "./db/postgres-persistence";
 
 export const GUEST_COOKIE_NAME = "ink_ivory_guest_token";
 export const ADMIN_COOKIE_NAME = "ink_ivory_admin_session";
 export const OTP_VERIFIED_COOKIE_NAME = "ink_ivory_phone_verified";
 
+interface PersistedRevocationState {
+  sessions: Record<string, number>;
+  usersRevokedBefore: Record<string, number>;
+}
+
+const REVOCATION_FILE = path.join(process.cwd(), "data", "admin-revocations.json");
+
 const globalForSecrets = globalThis as unknown as {
   __yamDevHmacSecret?: string;
   __yamDevAdminSecret?: string;
+  __yamDevAdminSessionSecret?: string;
   __yamRevokedAdminSessions?: Map<string, number>;
+  __yamRevokedAdminUsersBefore?: Map<string, number>;
+  __yamRevocationsLoaded?: boolean;
+  __yamRevocationsRedisLastSyncMs?: number;
+  __yamRevocationsRedisSyncInFlight?: boolean;
 };
 
-function getRevokedAdminSessionStore(): Map<string, number> {
+const REDIS_REVOCATION_STATE_KEY = "yam:security:admin_revocations:v1";
+
+function getUpstashRestConfig(): { url: string; token: string } | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  if (!url || !token || url.includes("REPLACE_WITH") || token.includes("REPLACE_WITH")) {
+    return null;
+  }
+  return { url, token };
+}
+
+function mirrorRevocationsToRedis(state: PersistedRevocationState): void {
+  const cfg = getUpstashRestConfig();
+  if (!cfg) return;
+  // Fire-and-forget best-effort distributed mirror so multi-node instances share revocations
+  void fetch(`${cfg.url}/set/${encodeURIComponent(REDIS_REVOCATION_STATE_KEY)}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(state),
+  }).catch(() => {});
+}
+
+export async function syncAdminRevocationsFromRedis(): Promise<void> {
+  const cfg = getUpstashRestConfig();
+  const usePg = isPostgresPersistenceConfigured();
+  if ((!cfg && !usePg) || globalForSecrets.__yamRevocationsRedisSyncInFlight) return;
+  globalForSecrets.__yamRevocationsRedisSyncInFlight = true;
+  globalForSecrets.__yamRevocationsRedisLastSyncMs = Date.now();
+  try {
+    const mergeState = (parsed: Partial<PersistedRevocationState> | null) => {
+      if (!parsed) return;
+      const now = Date.now();
+      if (parsed.sessions && typeof parsed.sessions === "object") {
+        for (const [sid, exp] of Object.entries(parsed.sessions)) {
+          if (typeof exp === "number" && exp > now) {
+            globalForSecrets.__yamRevokedAdminSessions!.set(sid, exp);
+          }
+        }
+      }
+      if (parsed.usersRevokedBefore && typeof parsed.usersRevokedBefore === "object") {
+        for (const [uid, ts] of Object.entries(parsed.usersRevokedBefore)) {
+          if (typeof ts === "number" && ts > 0) {
+            const prev = globalForSecrets.__yamRevokedAdminUsersBefore!.get(uid) || 0;
+            if (ts > prev) globalForSecrets.__yamRevokedAdminUsersBefore!.set(uid, ts);
+          }
+        }
+      }
+    };
+
+    if (usePg) {
+      const pgState = await loadRevocationsFromPostgres();
+      mergeState(pgState);
+    }
+
+    if (cfg) {
+      const res = await fetch(`${cfg.url}/get/${encodeURIComponent(REDIS_REVOCATION_STATE_KEY)}`, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${cfg.token}` },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const payload = await res.json().catch(() => null);
+        const raw = payload?.result;
+        if (raw) {
+          const parsed = (typeof raw === "string" ? JSON.parse(raw) : raw) as Partial<PersistedRevocationState>;
+          mergeState(parsed);
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: local disk + memory revocation state remains authoritative
+  } finally {
+    globalForSecrets.__yamRevocationsRedisSyncInFlight = false;
+  }
+}
+
+function maybeBackgroundSyncRevocationsFromRedis(): void {
+  const last = globalForSecrets.__yamRevocationsRedisLastSyncMs || 0;
+  if (Date.now() - last > 30_000 && (getUpstashRestConfig() || isPostgresPersistenceConfigured())) {
+    void syncAdminRevocationsFromRedis();
+  }
+}
+
+function ensureRevocationsLoaded() {
   if (!globalForSecrets.__yamRevokedAdminSessions) {
     globalForSecrets.__yamRevokedAdminSessions = new Map<string, number>();
   }
-  const store = globalForSecrets.__yamRevokedAdminSessions;
+  if (!globalForSecrets.__yamRevokedAdminUsersBefore) {
+    globalForSecrets.__yamRevokedAdminUsersBefore = new Map<string, number>();
+  }
+  if (globalForSecrets.__yamRevocationsLoaded) return;
+  globalForSecrets.__yamRevocationsLoaded = true;
+
+  try {
+    if (fs.existsSync(REVOCATION_FILE)) {
+      const raw = fs.readFileSync(REVOCATION_FILE, "utf8");
+      const parsed = JSON.parse(raw) as Partial<PersistedRevocationState>;
+      const now = Date.now();
+      if (parsed.sessions && typeof parsed.sessions === "object") {
+        for (const [sid, exp] of Object.entries(parsed.sessions)) {
+          if (typeof exp === "number" && exp > now) {
+            globalForSecrets.__yamRevokedAdminSessions.set(sid, exp);
+          }
+        }
+      }
+      if (parsed.usersRevokedBefore && typeof parsed.usersRevokedBefore === "object") {
+        for (const [uid, ts] of Object.entries(parsed.usersRevokedBefore)) {
+          if (typeof ts === "number" && ts > 0) {
+            globalForSecrets.__yamRevokedAdminUsersBefore.set(uid, ts);
+          }
+        }
+      }
+    }
+  } catch {
+    // Non-fatal on read-only or fresh environments
+  }
+}
+
+function persistRevocationsToDisk() {
+  ensureRevocationsLoaded();
+  const sessions: Record<string, number> = {};
+  const now = Date.now();
+  for (const [sid, exp] of globalForSecrets.__yamRevokedAdminSessions!.entries()) {
+    if (exp > now) sessions[sid] = exp;
+  }
+  const usersRevokedBefore: Record<string, number> = {};
+  for (const [uid, ts] of globalForSecrets.__yamRevokedAdminUsersBefore!.entries()) {
+    usersRevokedBefore[uid] = ts;
+  }
+  try {
+    const dir = path.dirname(REVOCATION_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const tmp = `${REVOCATION_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ sessions, usersRevokedBefore }, null, 2), {
+      encoding: "utf8",
+      mode: 0o600,
+    });
+    fs.renameSync(tmp, REVOCATION_FILE);
+  } catch {
+    // Best-effort persistence on read-only hosts; in-memory revocation still applies
+  }
+  mirrorRevocationsToRedis({ sessions, usersRevokedBefore });
+  if (isPostgresPersistenceConfigured()) {
+    void mirrorRevocationsToPostgres({ sessions, usersRevokedBefore });
+  }
+}
+
+function getRevokedAdminSessionStore(): Map<string, number> {
+  ensureRevocationsLoaded();
+  const store = globalForSecrets.__yamRevokedAdminSessions!;
   const now = Date.now();
   if (store.size > 0) {
     for (const [sid, exp] of store.entries()) {
@@ -28,27 +195,41 @@ function getRevokedAdminSessionStore(): Map<string, number> {
 
 export function isAdminSessionRevoked(sessionId: string): boolean {
   if (!sessionId) return false;
+  maybeBackgroundSyncRevocationsFromRedis();
   const exp = getRevokedAdminSessionStore().get(sessionId);
   return typeof exp === "number" && exp > Date.now();
 }
 
+export function isAdminUserSessionRevoked(userId: string, issuedAtMs: number): boolean {
+  if (!userId) return false;
+  ensureRevocationsLoaded();
+  maybeBackgroundSyncRevocationsFromRedis();
+  const revokedBefore = globalForSecrets.__yamRevokedAdminUsersBefore!.get(userId);
+  return typeof revokedBefore === "number" && issuedAtMs < revokedBefore;
+}
+
 /**
- * Revokes an active admin session token server-side until its natural expiry.
+ * Immediately revokes ALL existing admin sessions for a specific staff userId
+ * (e.g. on deactivation, role demotion, password change, or staff deletion).
+ * Persisted to disk so revocations survive server restarts.
+ */
+export function revokeAllAdminSessionsForUser(userId: string): void {
+  if (!userId) return;
+  ensureRevocationsLoaded();
+  globalForSecrets.__yamRevokedAdminUsersBefore!.set(userId, Date.now());
+  persistRevocationsToDisk();
+}
+
+/**
+ * Revokes an active admin session token server-side until its natural expiry (persisted).
  */
 export function revokeAdminSessionToken(sessionToken: string): string | null {
   if (!sessionToken || typeof sessionToken !== "string") return null;
-  const parts = sessionToken.split(".");
-  if (parts.length !== 5 && parts.length !== 3) return null;
-  const sessionId = parts[0];
-  const expiresAtStr = parts.length === 5 ? parts[3] : parts[1];
-  const expiresAt = parseInt(expiresAtStr, 10);
-  if (!sessionId || isNaN(expiresAt) || expiresAt <= Date.now()) return null;
-
-  // Only accept authentic tokens signed by this server before storing
   const verified = verifyAdminSessionToken(sessionToken);
-  if (!verified) return null;
+  if (!verified || verified.expiresAt <= Date.now()) return null;
 
   getRevokedAdminSessionStore().set(verified.sessionId, verified.expiresAt);
+  persistRevocationsToDisk();
   return verified.sessionId;
 }
 
@@ -78,6 +259,22 @@ export function getAdminSecret(): string {
     globalForSecrets.__yamDevAdminSecret = crypto.randomBytes(32).toString("hex");
   }
   return globalForSecrets.__yamDevAdminSecret;
+}
+
+/**
+ * Dedicated HMAC signing secret for admin session cookies.
+ * Uses ADMIN_SESSION_SECRET when configured (recommended to separate session signing
+ * from break-glass ADMIN_SECRET_KEY), falling back to a domain-separated derivation of ADMIN_SECRET_KEY.
+ */
+export function getAdminSessionSigningSecret(): string {
+  const dedicated = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (dedicated && !dedicated.includes("replace") && dedicated.length >= 24) {
+    return dedicated;
+  }
+  return crypto
+    .createHmac("sha256", getAdminSecret())
+    .update("yam_admin_session_signing_key_v2")
+    .digest("hex");
 }
 
 /**
@@ -139,12 +336,14 @@ export interface AdminSessionData {
   role: string;
   userId: string;
   email: string;
+  issuedAt: number;
   expiresAt: number;
 }
 
 /**
- * Creates a secure, signed, time-bound admin session token:
- * Supports RBAC staff role and user identification.
+ * Creates a secure, signed, time-bound admin session token (v2 format):
+ * v2.<sessionId>.<role>.<userId>.<emailB64>.<issuedAt>.<expiresAt>.<sig>
+ * Embeds real staff email & issuedAt for accurate audit attribution and per-user instant revocation.
  */
 export function createAdminSessionToken(options?: {
   role?: string;
@@ -156,10 +355,17 @@ export function createAdminSessionToken(options?: {
   const sessionId = "adm_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   const role = options?.role === "SUPER_ADMIN" ? "ADMIN" : options?.role || "ADMIN";
   const userId = options?.userId || "usr_admin_default";
-  const expiresAt = Date.now() + durationMs;
+  const email = (options?.email || "admin@youaremine.online").trim().toLowerCase();
+  const emailB64 = Buffer.from(email, "utf8").toString("base64url");
+  const issuedAt = Date.now();
+  const expiresAt = issuedAt + durationMs;
 
-  const payload = `${sessionId}.${role}.${userId}.${expiresAt}`;
-  const sig = crypto.createHmac("sha256", getAdminSecret()).update(payload).digest("hex").slice(0, 32);
+  const payload = `v2.${sessionId}.${role}.${userId}.${emailB64}.${issuedAt}.${expiresAt}`;
+  const sig = crypto
+    .createHmac("sha256", getAdminSessionSigningSecret())
+    .update(payload)
+    .digest("hex")
+    .slice(0, 32);
 
   return {
     token: `${payload}.${sig}`,
@@ -171,17 +377,56 @@ export function createAdminSessionToken(options?: {
 
 /**
  * Verifies an admin session token in constant time and returns decoded session data.
+ * Rejects expired, individually revoked, and user-wide revoked tokens.
  */
 export function verifyAdminSessionToken(sessionToken: string): AdminSessionData | null {
   if (!sessionToken || typeof sessionToken !== "string") return null;
   const parts = sessionToken.split(".");
 
-  // 1. RBAC Format: sessionId.role.userId.expiresAt.sig
+  // 1. V2 Format: v2.sessionId.role.userId.emailB64.issuedAt.expiresAt.sig
+  if (parts.length === 8 && parts[0] === "v2") {
+    const [, sessionId, role, userId, emailB64, issuedAtStr, expiresAtStr, sig] = parts;
+    const issuedAt = parseInt(issuedAtStr, 10);
+    const expiresAt = parseInt(expiresAtStr, 10);
+    if (isNaN(issuedAt) || isNaN(expiresAt) || Date.now() > expiresAt) return null;
+    if (isAdminSessionRevoked(sessionId)) return null;
+    if (isAdminUserSessionRevoked(userId, issuedAt)) return null;
+
+    const payload = `v2.${sessionId}.${role}.${userId}.${emailB64}.${issuedAtStr}.${expiresAtStr}`;
+    const expectedSig = crypto
+      .createHmac("sha256", getAdminSessionSigningSecret())
+      .update(payload)
+      .digest("hex")
+      .slice(0, 32);
+
+    try {
+      const a = Buffer.from(sig);
+      const b = Buffer.from(expectedSig);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        const decodedEmail = Buffer.from(emailB64, "base64url").toString("utf8") || "admin@youaremine.online";
+        return {
+          sessionId,
+          role: role === "SUPER_ADMIN" ? "ADMIN" : role,
+          userId,
+          email: decodedEmail,
+          issuedAt,
+          expiresAt,
+        };
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  }
+
+  // 2. Legacy 5-part RBAC Format: sessionId.role.userId.expiresAt.sig (for smooth rollout)
   if (parts.length === 5) {
     const [sessionId, role, userId, expiresAtStr, sig] = parts;
     const expiresAt = parseInt(expiresAtStr, 10);
+    const approxIssuedAt = expiresAt - 2 * 60 * 60 * 1000;
     if (isNaN(expiresAt) || Date.now() > expiresAt) return null;
     if (isAdminSessionRevoked(sessionId)) return null;
+    if (isAdminUserSessionRevoked(userId, approxIssuedAt)) return null;
 
     const payload = `${sessionId}.${role}.${userId}.${expiresAtStr}`;
     const expectedSig = crypto.createHmac("sha256", getAdminSecret()).update(payload).digest("hex").slice(0, 32);
@@ -195,40 +440,14 @@ export function verifyAdminSessionToken(sessionToken: string): AdminSessionData 
           role: role === "SUPER_ADMIN" ? "ADMIN" : role,
           userId,
           email: "admin@youaremine.online",
+          issuedAt: approxIssuedAt,
           expiresAt,
         };
       }
-    } catch (e) {
+    } catch {
       return null;
     }
     return null;
-  }
-
-  // 2. Compatibility Format: sessionId.expiresAt.sig
-  if (parts.length === 3) {
-    const [sessionId, expiresAtStr, sig] = parts;
-    const expiresAt = parseInt(expiresAtStr, 10);
-    if (isNaN(expiresAt) || Date.now() > expiresAt) return null;
-    if (isAdminSessionRevoked(sessionId)) return null;
-
-    const payload = `${sessionId}.${expiresAtStr}`;
-    const expectedSig = crypto.createHmac("sha256", getAdminSecret()).update(payload).digest("hex").slice(0, 32);
-
-    try {
-      const a = Buffer.from(sig);
-      const b = Buffer.from(expectedSig);
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        return {
-          sessionId,
-          role: "ADMIN",
-          userId: "usr_admin_default",
-          email: "admin@youaremine.online",
-          expiresAt,
-        };
-      }
-    } catch (e) {
-      return null;
-    }
   }
 
   return null;
@@ -253,20 +472,29 @@ export function getAdminSession(request: NextRequest): AdminSessionData | null {
     const verifiedBearerSession = verifyAdminSessionToken(trimmedKey);
     if (verifiedBearerSession) return verifiedBearerSession;
 
-    try {
-      const a = Buffer.from(trimmedKey);
-      const b = Buffer.from(getAdminSecret().trim());
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        return {
-          sessionId: "adm_master_header",
-          role: "ADMIN",
-          userId: "usr_admin_default",
-          email: "admin@youaremine.online",
-          expiresAt: Date.now() + 3600000,
-        };
+    // Non-expiring raw ADMIN_SECRET_KEY header auth is disabled in production by default;
+    // enable explicitly via ALLOW_ADMIN_MASTER_KEY_HEADER=true only when needed for automation.
+    const allowMasterHeader =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_ADMIN_MASTER_KEY_HEADER === "true";
+
+    if (allowMasterHeader) {
+      try {
+        const a = Buffer.from(trimmedKey);
+        const b = Buffer.from(getAdminSecret().trim());
+        if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+          const now = Date.now();
+          return {
+            sessionId: "adm_master_header",
+            role: "ADMIN",
+            userId: "usr_admin_default",
+            email: "admin@youaremine.online",
+            issuedAt: now,
+            expiresAt: now + 3600000,
+          };
+        }
+      } catch {
+        // Fall through to failure
       }
-    } catch (e) {
-      // Fall through to failure
     }
   }
 
@@ -319,43 +547,101 @@ export function setGuestTokenCookie(response: NextResponse, rawToken: string) {
   response.headers.set("x-guest-token", signed);
 }
 
+function hashGuestTokenBinding(guestToken: string): string {
+  return crypto.createHash("sha256").update(guestToken).digest("hex").slice(0, 16);
+}
+
 /**
- * Creates a signed, time-limited OTP verification proof token bound to a 10-digit mobile number.
+ * Creates a signed, time-limited OTP verification proof token bound to both a
+ * 10-digit mobile number AND the authenticated customer's guestToken session.
  */
-export function createOtpVerificationToken(phone: string, ttlMs: number = 30 * 60 * 1000): string {
+export function createOtpVerificationToken(
+  phone: string,
+  guestToken?: string,
+  ttlMs: number = 30 * 60 * 1000
+): string {
   const cleanPhone = phone.replace(/\D/g, "").slice(-10);
   const expiresAt = Date.now() + ttlMs;
   const nonce = crypto.randomBytes(8).toString("hex");
+
+  if (guestToken) {
+    const guestHash = hashGuestTokenBinding(guestToken);
+    const payload = `otp2.${cleanPhone}.${guestHash}.${expiresAt}.${nonce}`;
+    const sig = crypto.createHmac("sha256", getHmacSecret()).update(payload).digest("hex").slice(0, 32);
+    return `${payload}.${sig}`;
+  }
+
   const payload = `otp1.${cleanPhone}.${expiresAt}.${nonce}`;
   const sig = crypto.createHmac("sha256", getHmacSecret()).update(payload).digest("hex").slice(0, 32);
   return `${payload}.${sig}`;
 }
 
 /**
- * Verifies a signed OTP verification token and checks phone binding + expiry in constant time.
+ * Verifies a signed OTP verification token and checks phone binding, guestToken
+ * session binding (mandatory for otp2 tokens), and expiry in constant time.
  */
-export function verifyOtpVerificationToken(token: string | undefined | null, expectedPhone?: string): string | null {
+export function verifyOtpVerificationToken(
+  token: string | undefined | null,
+  expectedPhone?: string,
+  expectedGuestToken?: string
+): string | null {
   if (!token || typeof token !== "string") return null;
   const parts = token.split(".");
-  if (parts.length !== 5 || parts[0] !== "otp1") return null;
-  const [, phone, expiresAtStr, nonce, sig] = parts;
-  const expiresAt = parseInt(expiresAtStr, 10);
-  if (!phone || phone.length !== 10 || isNaN(expiresAt) || Date.now() > expiresAt) return null;
-  if (expectedPhone) {
-    const cleanExpected = expectedPhone.replace(/\D/g, "").slice(-10);
-    if (cleanExpected && cleanExpected !== phone) return null;
-  }
-  const payload = `otp1.${phone}.${expiresAtStr}.${nonce}`;
-  const expectedSig = crypto.createHmac("sha256", getHmacSecret()).update(payload).digest("hex").slice(0, 32);
-  try {
-    const a = Buffer.from(sig);
-    const b = Buffer.from(expectedSig);
-    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-      return phone;
+
+  // Session-bound otp2 format: otp2.<phone>.<guestHash>.<expiresAt>.<nonce>.<sig>
+  if (parts.length === 6 && parts[0] === "otp2") {
+    const [, phone, guestHash, expiresAtStr, nonce, sig] = parts;
+    const expiresAt = parseInt(expiresAtStr, 10);
+    if (!phone || phone.length !== 10 || isNaN(expiresAt) || Date.now() > expiresAt) return null;
+    if (expectedPhone) {
+      const cleanExpected = expectedPhone.replace(/\D/g, "").slice(-10);
+      if (cleanExpected && cleanExpected !== phone) return null;
     }
-  } catch {
+    if (!expectedGuestToken) return null;
+    const expectedGuestHash = hashGuestTokenBinding(expectedGuestToken);
+    try {
+      const ga = Buffer.from(guestHash);
+      const gb = Buffer.from(expectedGuestHash);
+      if (ga.length !== gb.length || !crypto.timingSafeEqual(ga, gb)) return null;
+    } catch {
+      return null;
+    }
+    const payload = `otp2.${phone}.${guestHash}.${expiresAtStr}.${nonce}`;
+    const expectedSig = crypto.createHmac("sha256", getHmacSecret()).update(payload).digest("hex").slice(0, 32);
+    try {
+      const a = Buffer.from(sig);
+      const b = Buffer.from(expectedSig);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        return phone;
+      }
+    } catch {
+      return null;
+    }
     return null;
   }
+
+  // Legacy otp1 fallback for in-flight 30-min tokens during rollout
+  if (parts.length === 5 && parts[0] === "otp1") {
+    const [, phone, expiresAtStr, nonce, sig] = parts;
+    const expiresAt = parseInt(expiresAtStr, 10);
+    if (!phone || phone.length !== 10 || isNaN(expiresAt) || Date.now() > expiresAt) return null;
+    if (expectedPhone) {
+      const cleanExpected = expectedPhone.replace(/\D/g, "").slice(-10);
+      if (cleanExpected && cleanExpected !== phone) return null;
+    }
+    const payload = `otp1.${phone}.${expiresAtStr}.${nonce}`;
+    const expectedSig = crypto.createHmac("sha256", getHmacSecret()).update(payload).digest("hex").slice(0, 32);
+    try {
+      const a = Buffer.from(sig);
+      const b = Buffer.from(expectedSig);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        return phone;
+      }
+    } catch {
+      return null;
+    }
+  }
+
   return null;
 }
 
@@ -376,24 +662,31 @@ export function setOtpVerifiedCookie(response: NextResponse, verificationToken: 
 }
 
 /**
- * Verifies that the requester owns the target draft (IDOR Prevention).
+ * Verifies that the requester owns the target draft strictly via server-verified guestToken (IDOR Prevention).
+ * Never trusts client-supplied userId values.
  */
 export function verifyOwnership(
   draft: { guestToken: string; userId?: string },
-  clientGuestToken: string,
-  userId?: string
+  clientGuestToken: string
 ): boolean {
-  if (userId && draft.userId === userId) return true;
-  if (draft.guestToken && draft.guestToken === clientGuestToken) return true;
+  if (draft.guestToken && clientGuestToken) {
+    try {
+      const a = Buffer.from(draft.guestToken);
+      const b = Buffer.from(clientGuestToken);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        return true;
+      }
+    } catch {
+      // Fall through to audit log
+    }
+  }
 
   logSecurityEvent({
     event: "IDOR_ATTEMPT_BLOCKED",
     level: "WARN",
     guestToken: clientGuestToken,
-    userId,
     details: {
       draftGuestToken: draft.guestToken ? "[MASKED]" : "none",
-      draftUserId: draft.userId,
     },
   });
 
@@ -422,14 +715,19 @@ export function verifyAdminAccess(request: NextRequest): boolean {
     const verifiedBearerSession = verifyAdminSessionToken(trimmedKey);
     if (verifiedBearerSession) return true;
 
-    try {
-      const a = Buffer.from(trimmedKey);
-      const b = Buffer.from(getAdminSecret().trim());
-      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
-        return true;
+    const allowMasterHeader =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_ADMIN_MASTER_KEY_HEADER === "true";
+
+    if (allowMasterHeader) {
+      try {
+        const a = Buffer.from(trimmedKey);
+        const b = Buffer.from(getAdminSecret().trim());
+        if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+          return true;
+        }
+      } catch {
+        // Fall through to failure
       }
-    } catch (e) {
-      // Fall through to failure
     }
   }
 
@@ -478,6 +776,36 @@ export function verifyCsrfOrigin(request: NextRequest): boolean {
         return false;
       }
     }
+
+    // When both Origin and Referer are omitted:
+    // Allow explicit same-origin / none Sec-Fetch-Site or cookie-less native/CLI clients.
+    // Block cookie-bearing mutating requests in production to prevent header-stripping CSRF.
+    const normalizedFetchSite = (fetchSite || "").toLowerCase();
+    if (normalizedFetchSite === "same-origin" || normalizedFetchSite === "none") {
+      return true;
+    }
+
+    const isMutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method.toUpperCase());
+    const hasAdminCookie = Boolean(request.cookies.get(ADMIN_COOKIE_NAME)?.value);
+    const hasAuthCookie = Boolean(
+      hasAdminCookie ||
+        request.cookies.get(GUEST_COOKIE_NAME)?.value ||
+        request.cookies.get(OTP_VERIFIED_COOKIE_NAME)?.value
+    );
+
+    // Native Expo Android/iOS HTTP stacks (OkHttp/NSURLSession) persist Set-Cookie headers automatically
+    // without sending browser Origin/Referer/Sec-Fetch-Site headers. Allowing custom `x-platform: mobile-expo`
+    // only when no browser Sec-Fetch-Site and no admin cookie exist remains CSRF-safe because browsers cannot
+    // attach custom headers cross-site without passing CORS preflight (which denies untrusted origins).
+    const isNativeMobileApp =
+      request.headers.get("x-platform") === "mobile-expo" &&
+      !fetchSite &&
+      !hasAdminCookie;
+
+    if (process.env.NODE_ENV === "production" && isMutating && hasAuthCookie && !isNativeMobileApp) {
+      return false;
+    }
+
     return true;
   }
 

@@ -44,26 +44,22 @@ export const Footer: React.FC = () => {
             </Link>
           </div>
 
-          {/* Top Right: Social Links in Big Font (LinkedIn ↗, Twitter / X ↗, Instagram ↗) */}
+          {/* Top Right: Real Brand Links in Big Font (Templates ↗, Contact ↗, Instagram ↗) */}
           <div className="flex flex-wrap items-center gap-6 sm:gap-9 lg:gap-11">
-            <a
-              href="https://linkedin.com"
-              target="_blank"
-              rel="noreferrer"
+            <Link
+              href="/templates"
               className="group inline-flex items-center gap-2 text-lg sm:text-xl lg:text-2xl font-semibold text-[#23180D] hover:text-[#8C6837] transition-colors"
             >
-              <span>LinkedIn</span>
+              <span>Collections</span>
               <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] text-[#8C6837] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
-            <a
-              href="https://twitter.com"
-              target="_blank"
-              rel="noreferrer"
+            </Link>
+            <Link
+              href="/contact"
               className="group inline-flex items-center gap-2 text-lg sm:text-xl lg:text-2xl font-semibold text-[#23180D] hover:text-[#8C6837] transition-colors"
             >
-              <span>Twitter / X</span>
+              <span>Concierge</span>
               <ArrowUpRight className="w-5 h-5 sm:w-6 sm:h-6 stroke-[2] text-[#8C6837] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </a>
+            </Link>
             <a
               href="https://www.instagram.com/youaremine.online/"
               target="_blank"
@@ -256,7 +252,7 @@ export const Footer: React.FC = () => {
             <Link href="/templates" className="hover:text-[#8C6837] transition-colors">
               Templates
             </Link>
-            <Link href="/customize/template-01" className="hover:text-[#8C6837] transition-colors">
+            <Link href="/customize/tpl-wedding-navy-01" className="hover:text-[#8C6837] transition-colors">
               Custom Studio
             </Link>
             <Link href="/pricing" className="hover:text-[#8C6837] transition-colors">
@@ -270,6 +266,9 @@ export const Footer: React.FC = () => {
             </Link>
             <Link href="/terms" className="hover:text-[#8C6837] transition-colors">
               Terms
+            </Link>
+            <Link href="/refund-policy" className="hover:text-[#8C6837] transition-colors">
+              Refund Policy
             </Link>
           </nav>
         </div>

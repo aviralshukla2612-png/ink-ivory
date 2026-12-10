@@ -28,18 +28,52 @@ function resolveTemplateSlug(rawId) {
   return 'template-01';
 }
 
+const ALLOWED_EMBED_ROUTE_RE =
+  /^\/(?:template-(?:0[1-9]|10)(?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?)$/i;
+
 function normalizeRelativeRoute(route) {
   const raw = String(route || '').trim();
-  if (!raw) return '';
+  if (!raw || raw.includes('\\')) return '';
+  let candidatePath = '';
   if (raw.startsWith('http://') || raw.startsWith('https://')) {
     try {
-      return new URL(raw).pathname || '';
+      candidatePath = new URL(raw).pathname || '';
     } catch {
       return '';
     }
+  } else {
+    // Reject protocol-relative URLs (e.g. //evil.com) and non-path schemes
+    if (raw.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(raw)) return '';
+    const cleanPath = raw.split('?')[0].split('#')[0];
+    candidatePath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
   }
-  const cleanPath = raw.split('?')[0].split('#')[0];
-  return cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
+  const normalized = candidatePath.replace(/\/+$/, '');
+  return ALLOWED_EMBED_ROUTE_RE.test(normalized) ? normalized : '';
+}
+
+function isAllowedEmbedOrigin(origin) {
+  if (typeof window === 'undefined' || !origin) return false;
+  if (origin === window.location.origin) return true;
+  if (origin === 'https://youaremine.online' || origin === 'https://www.youaremine.online') return true;
+  if (
+    process.env.NODE_ENV !== 'production' &&
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+function resolveTrustedParentOrigin() {
+  if (typeof window === 'undefined') return '';
+  let parentOrigin = window.location.origin;
+  try {
+    if (document.referrer) {
+      const refOrigin = new URL(document.referrer).origin;
+      if (isAllowedEmbedOrigin(refOrigin)) parentOrigin = refOrigin;
+    }
+  } catch {}
+  return parentOrigin;
 }
 
 function EmbedTemplateInner() {
@@ -104,21 +138,8 @@ function EmbedTemplateInner() {
 
   // Forward incoming postMessages from Expo/ReactNative parent down to the inner template frames
   useEffect(() => {
-    const isAllowedOrigin = (origin) => {
-      if (typeof window === 'undefined') return false;
-      if (origin === window.location.origin) return true;
-      if (origin === 'https://youaremine.online' || origin === 'https://www.youaremine.online') return true;
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i.test(origin || '')
-      ) {
-        return true;
-      }
-      return false;
-    };
-
     const onMessage = (event) => {
-      const hasAllowedOrigin = isAllowedOrigin(event.origin);
+      const hasAllowedOrigin = isAllowedEmbedOrigin(event.origin);
       const isNativeReactWebView = Boolean(
         typeof window !== 'undefined' &&
         window.ReactNativeWebView &&
@@ -143,14 +164,7 @@ function EmbedTemplateInner() {
           if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
             window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'INK_IVORY_CHILD_FRAME_READY' }));
           } else if (window.parent && window.parent !== window) {
-            let parentOrigin = targetOrigin;
-            try {
-              if (document.referrer) {
-                const refOrigin = new URL(document.referrer).origin;
-                if (isAllowedOrigin(refOrigin)) parentOrigin = refOrigin;
-              }
-            } catch {}
-            window.parent.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, parentOrigin);
+            window.parent.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, resolveTrustedParentOrigin());
           }
         } catch {}
       }
@@ -205,10 +219,24 @@ function EmbedTemplateInner() {
   const pauseWindowMedia = (win) => {
     if (!win) return;
     try {
-      win.postMessage({ action: 'pauseAudio' }, '*');
+      const targetOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+      if (targetOrigin) {
+        win.postMessage({ action: 'pauseAudio' }, targetOrigin);
+      }
       win.document?.querySelectorAll('audio, video').forEach((mediaEl) => {
         if (!mediaEl.paused) mediaEl.pause();
       });
+    } catch {}
+  };
+
+  const notifyParentFrameReady = () => {
+    try {
+      if (typeof window === 'undefined') return;
+      if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+        window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'INK_IVORY_CHILD_FRAME_READY' }));
+      } else if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, resolveTrustedParentOrigin());
+      }
     } catch {}
   };
 
@@ -251,13 +279,11 @@ function EmbedTemplateInner() {
         <iframe
           ref={phoneIframeRef}
           src={phoneUrl}
-          onLoad={() => {
-            try {
-              window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
-            } catch {}
-          }}
+          onLoad={notifyParentFrameReady}
           title={`${templateKey} Mobile Experience`}
           className="w-full h-full border-none"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer"
           allow="autoplay; encrypted-media; clipboard-write"
         />
       </div>
@@ -320,13 +346,11 @@ function EmbedTemplateInner() {
               <iframe
                 ref={phoneIframeRef}
                 src={phoneUrl}
-                onLoad={() => {
-                  try {
-                    window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
-                  } catch {}
-                }}
+                onLoad={notifyParentFrameReady}
                 title={`${templateKey} Mobile Theme`}
                 className="w-full h-full border-none bg-[#091321]"
+                sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+                referrerPolicy="no-referrer"
                 allow="autoplay; encrypted-media; clipboard-write"
               />
             </div>
@@ -363,6 +387,8 @@ function EmbedTemplateInner() {
             src={laptopUrl}
             title={`${templateKey} Laptop Experience`}
             className="w-full h-full border-none bg-[#091321]"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+            referrerPolicy="no-referrer"
             allow="autoplay; encrypted-media; clipboard-write"
           />
         </section>

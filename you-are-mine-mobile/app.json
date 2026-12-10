@@ -20,6 +20,7 @@
     "android": {
       "package": "youaremine.com",
       "versionCode": 14,
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#F8F4EC",
         "foregroundImage": "./assets/android-icon-foreground.png"

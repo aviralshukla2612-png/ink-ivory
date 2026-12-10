@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { requirePermission } from "@/lib/security/rbac";
+import { requirePermission, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
+import { logAdminAudit } from "@/lib/security/audit";
+import { CreateCustomerSchema } from "@/lib/security/validators";
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
@@ -74,28 +76,42 @@ export async function POST(request: NextRequest) {
 
   try {
     const body = await request.json();
-    if (!body.phone) {
+    const parsed = CreateCustomerSchema.safeParse(body);
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, error: { code: "BAD_REQUEST", message: "Phone number is required." } },
+        { success: false, error: { code: "VALIDATION_FAILED", message: parsed.error.issues[0]?.message || "Invalid customer payload." } },
         { status: 400 }
       );
     }
 
     const newCustomer = await store.createCustomer({
-      phone: body.phone,
-      email: body.email,
-      platform: body.platform || "WEBSITE",
-      phoneVerified: body.phoneVerified ?? true,
-      profileImageUrl: body.profileImageUrl,
+      phone: parsed.data.phone,
+      email: parsed.data.email || undefined,
+      platform: parsed.data.platform,
+      phoneVerified: parsed.data.phoneVerified,
+      profileImageUrl: parsed.data.profileImageUrl || undefined,
+    });
+
+    const actor = auth.actor || getAdminActor(request)!;
+    await logAdminAudit({
+      actor,
+      action: "CUSTOMER_CREATED",
+      resourceType: "CUSTOMER",
+      resourceId: newCustomer.id,
+      metadata: {
+        phone: parsed.data.phone,
+        platform: parsed.data.platform,
+      },
+      request,
     });
 
     return NextResponse.json({
       success: true,
       data: newCustomer,
     });
-  } catch (err: any) {
+  } catch {
     return NextResponse.json(
-      { success: false, error: { code: "INTERNAL_ERROR", message: err.message } },
+      { success: false, error: { code: "INTERNAL_ERROR", message: "Failed to create customer record." } },
       { status: 500 }
     );
   }

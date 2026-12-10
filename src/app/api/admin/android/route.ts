@@ -6,6 +6,7 @@ import { checkRateLimitAsync } from '@/lib/security/rate-limit';
 import { createRateLimitResponse } from '@/lib/security/rate-limit-response';
 import { logAdminAudit } from '@/lib/security/audit';
 import { trafficStore } from '@/lib/analytics/traffic-store';
+import { UpdateAndroidConfigSchema } from '@/lib/security/validators';
 
 export async function GET(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, 'adminApi');
@@ -57,8 +58,15 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const updated = await androidStore.updateConfig(body);
+    const body = await request.json().catch(() => ({}));
+    const parsed = UpdateAndroidConfigSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, error: { code: 'VALIDATION_FAILED', message: parsed.error.issues[0]?.message || 'Invalid config payload' } },
+        { status: 400 }
+      );
+    }
+    const updated = await androidStore.updateConfig(parsed.data);
 
     logAdminAudit({
       actor: auth.actor!,

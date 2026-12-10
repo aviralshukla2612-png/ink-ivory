@@ -52,6 +52,7 @@ RUN mkdir -p /app/data /app/public/uploads && \
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate-json-to-postgres.mjs ./scripts/migrate-json-to-postgres.mjs
 
 USER nextjs
 

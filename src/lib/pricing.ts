@@ -66,16 +66,50 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
 
   const cleanCoupon = couponCode ? couponCode.trim().toUpperCase() : undefined;
 
-  if (cleanCoupon && PROMO_CODES[cleanCoupon]) {
-    const promo = PROMO_CODES[cleanCoupon];
-    if (promo.type === "percent") {
-      discountPaise = Math.round((baseAmountPaise * promo.value) / 100);
-    } else {
-      const flatMinor =
-        activeCurrency === "USD" ? Math.round(promo.value / INR_TO_USD_RATE) : promo.value;
-      discountPaise = Math.min(baseAmountPaise, flatMinor);
+  if (cleanCoupon) {
+    // 1. Authoritative Admin-Managed Coupons (store.coupons) take priority over legacy codes
+    const allAdminCoupons = await store.listCoupons();
+    const adminCoupon = allAdminCoupons.find((c) => c.code.toUpperCase() === cleanCoupon);
+
+    if (adminCoupon) {
+      const notExpired = !adminCoupon.expiresAt || Date.now() <= new Date(adminCoupon.expiresAt).getTime();
+      const underLimit = !adminCoupon.usageLimit || (adminCoupon.usageCount || 0) < adminCoupon.usageLimit;
+      const meetsMinOrder = !adminCoupon.minOrderValuePaise || baseInrPaise >= adminCoupon.minOrderValuePaise;
+
+      if (adminCoupon.isActive && notExpired && underLimit && meetsMinOrder) {
+        if (adminCoupon.discountType === "PERCENTAGE") {
+          const pct = Math.max(0, Math.min(100, adminCoupon.discountValue));
+          let rawDiscount = Math.round((baseAmountPaise * pct) / 100);
+          if (adminCoupon.maxDiscountPaise && adminCoupon.maxDiscountPaise > 0) {
+            const maxMinor =
+              activeCurrency === "USD"
+                ? Math.round(adminCoupon.maxDiscountPaise / INR_TO_USD_RATE)
+                : adminCoupon.maxDiscountPaise;
+            rawDiscount = Math.min(rawDiscount, maxMinor);
+          }
+          discountPaise = Math.min(baseAmountPaise, rawDiscount);
+        } else {
+          const flatMinor =
+            activeCurrency === "USD"
+              ? Math.round(adminCoupon.discountValue / INR_TO_USD_RATE)
+              : adminCoupon.discountValue;
+          discountPaise = Math.min(baseAmountPaise, Math.max(0, flatMinor));
+        }
+        couponApplied = true;
+      }
+      // Note: If an admin explicitly created & disabled/expired this code in Admin Coupons,
+      // do NOT fall back to legacy PROMO_CODES.
+    } else if (PROMO_CODES[cleanCoupon]) {
+      const promo = PROMO_CODES[cleanCoupon];
+      if (promo.type === "percent") {
+        discountPaise = Math.round((baseAmountPaise * promo.value) / 100);
+      } else {
+        const flatMinor =
+          activeCurrency === "USD" ? Math.round(promo.value / INR_TO_USD_RATE) : promo.value;
+        discountPaise = Math.min(baseAmountPaise, flatMinor);
+      }
+      couponApplied = true;
     }
-    couponApplied = true;
   }
 
   const finalAmountPaise = Math.max(0, baseAmountPaise - discountPaise);

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readFile, stat } from "fs/promises";
+import { stat } from "fs/promises";
+import { createReadStream } from "fs";
+import { Readable } from "stream";
 import path from "path";
 import { getTempUploadRoot } from "@/lib/upload/persist-media";
+import { checkRateLimitAsync } from "@/lib/security/rate-limit";
+import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
 
 export const runtime = "nodejs";
 
@@ -26,6 +30,9 @@ export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ path: string[] }> }
 ) {
+  const rl = await checkRateLimitAsync(req, "publicInvitation");
+  if (!rl.success) return createRateLimitResponse(rl);
+
   try {
     const { path: pathSegments } = await params;
     if (!pathSegments || pathSegments.length === 0) {
@@ -33,7 +40,12 @@ export async function GET(
     }
 
     // Strict path traversal & hidden-dotfile containment check
-    const rawSegments = pathSegments.map((s) => decodeURIComponent(String(s || "")));
+    let rawSegments: string[];
+    try {
+      rawSegments = pathSegments.map((s) => decodeURIComponent(String(s || "")));
+    } catch {
+      return new NextResponse("Invalid File Path", { status: 400 });
+    }
     const hasUnsafeSegment = rawSegments.some(
       (s) =>
         !s ||
@@ -60,24 +72,29 @@ export async function GET(
     }
 
     const primaryStat = isInsidePrimary ? await stat(primaryPath).catch(() => null) : null;
+    const fallbackStat =
+      !primaryStat && isInsideFallback ? await stat(fallbackPath).catch(() => null) : null;
+
     const resolvedPath =
       primaryStat && primaryStat.isFile()
         ? primaryPath
-        : isInsideFallback
-          ? await stat(fallbackPath)
-              .then((st) => (st.isFile() ? fallbackPath : null))
-              .catch(() => null)
+        : fallbackStat && fallbackStat.isFile()
+          ? fallbackPath
+          : null;
+    const resolvedStat =
+      primaryStat && primaryStat.isFile()
+        ? primaryStat
+        : fallbackStat && fallbackStat.isFile()
+          ? fallbackStat
           : null;
 
-    if (!resolvedPath) {
+    if (!resolvedPath || !resolvedStat) {
       return new NextResponse("File Not Found", { status: 404 });
     }
 
     const ext = path.extname(resolvedPath).toLowerCase();
     const contentType = MIME_MAP[ext] || "application/octet-stream";
-
-    const buffer = await readFile(resolvedPath);
-    const totalLength = buffer.length;
+    const totalLength = resolvedStat.size;
     const isStreamable = contentType.startsWith("video/") || contentType.startsWith("audio/");
 
     const baseHeaders: Record<string, string> = {
@@ -93,27 +110,41 @@ export async function GET(
       baseHeaders["Content-Disposition"] = "attachment";
     }
 
+    // Stream byte ranges directly from disk without buffering large videos into heap memory (OOM DoS prevention)
     const rangeHeader = req.headers.get("range");
-    if (isStreamable && rangeHeader) {
-      const m = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+    if (isStreamable && rangeHeader && totalLength > 0) {
+      const m = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
       if (m) {
         const start = m[1] ? parseInt(m[1], 10) : 0;
         const end = m[2] ? Math.min(parseInt(m[2], 10), totalLength - 1) : totalLength - 1;
-        if (start >= 0 && start < totalLength && end >= start) {
-          const chunk = buffer.subarray(start, end + 1);
-          return new NextResponse(chunk, {
-            status: 206,
-            headers: {
-              ...baseHeaders,
-              "Content-Range": `bytes ${start}-${end}/${totalLength}`,
-              "Content-Length": String(chunk.length),
-            },
+        if (
+          !Number.isFinite(start) ||
+          !Number.isFinite(end) ||
+          start < 0 ||
+          start >= totalLength ||
+          end < start
+        ) {
+          return new NextResponse("Range Not Satisfiable", {
+            status: 416,
+            headers: { "Content-Range": `bytes */${totalLength}` },
           });
         }
+
+        const chunkLength = end - start + 1;
+        const stream = Readable.toWeb(createReadStream(resolvedPath, { start, end })) as ReadableStream;
+        return new NextResponse(stream, {
+          status: 206,
+          headers: {
+            ...baseHeaders,
+            "Content-Range": `bytes ${start}-${end}/${totalLength}`,
+            "Content-Length": String(chunkLength),
+          },
+        });
       }
     }
 
-    return new NextResponse(buffer, {
+    const fullStream = Readable.toWeb(createReadStream(resolvedPath)) as ReadableStream;
+    return new NextResponse(fullStream, {
       status: 200,
       headers: {
         ...baseHeaders,

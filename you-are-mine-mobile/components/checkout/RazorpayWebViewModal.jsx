@@ -7,6 +7,15 @@ import { Colors } from '../../constants/colors';
 
 const ALLOWED_UPI_SCHEMES = ['upi:', 'tez:', 'phonepe:', 'paytmmp:', 'credpay:', 'bhim:', 'gpay:'];
 
+function safeJsonForScript(obj) {
+  return JSON.stringify(obj)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 function openExternalUpiUrl(url) {
   const lower = String(url || '').toLowerCase();
   if (ALLOWED_UPI_SCHEMES.some((scheme) => lower.startsWith(scheme))) {
@@ -23,8 +32,8 @@ function openExternalUpiUrl(url) {
       Linking.openURL(convertedUrl).catch(() => Linking.openURL(url).catch(() => {}));
       return true;
     }
-    Linking.openURL(url).catch(() => {});
-    return true;
+    // Reject arbitrary non-UPI intent:// URIs
+    return false;
   }
 
   return false;
@@ -45,7 +54,8 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
       theme: { color: '#8F6E3B' },
     };
 
-    const serialized = JSON.stringify(rzpConfig);
+    const serialized = safeJsonForScript(rzpConfig);
+    const serializedOrderId = safeJsonForScript(options.orderId || '');
 
     return `<!DOCTYPE html>
 <html>
@@ -75,7 +85,7 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
         var cfg = ${serialized};
         cfg.handler = function(res) {
           send('SUCCESS', {
-            orderId: res.razorpay_order_id || ${JSON.stringify(options.orderId || '')},
+            orderId: res.razorpay_order_id || ${serializedOrderId},
             paymentId: res.razorpay_payment_id,
             signature: res.razorpay_signature || ''
           });
@@ -133,7 +143,7 @@ export default function RazorpayWebViewModal({ visible, options, onSuccess, onCa
           mixedContentMode="never"
           originWhitelist={[
             'https://*',
-            'http://*',
+            ...(typeof __DEV__ !== 'undefined' && __DEV__ ? ['http://*'] : []),
             'about:blank',
             'upi://*',
             'tez://*',

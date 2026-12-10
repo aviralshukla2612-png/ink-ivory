@@ -259,6 +259,9 @@ function Template09Inner() {
   // Listen for Studio postMessage live updates, section jumps, and Demo modal controls
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
+      if (window.location.origin && window.location.origin !== 'null' && event.origin !== window.location.origin) {
+        return;
+      }
       const data = event.data;
       if (!data || typeof data !== 'object') return;
 
@@ -371,12 +374,13 @@ function Template09Inner() {
     if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
       const sectionMap = ['names', 'event', 'details', 'closing'];
       try {
+        const targetOrigin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '*';
         window.parent.postMessage(
           {
             type: 'INK_IVORY_PREVIEW_ACTIVE_SECTION',
             payload: { section: sectionMap[idx] || 'names', slideIndex: idx },
           },
-          '*'
+          targetOrigin
         );
       } catch {}
     }

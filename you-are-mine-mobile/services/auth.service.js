@@ -52,10 +52,18 @@ export const AuthService = {
    */
   async sendOtp(phone, name = 'Customer') {
     const cleanedPhone = phone.replace(/\D/g, '').slice(-10);
-    return await apiClient.post('/api/auth/send-otp', {
-      phone: cleanedPhone,
-      name,
-    });
+    return await apiClient.post(
+      '/api/auth/send-otp',
+      {
+        phone: cleanedPhone,
+        name,
+      },
+      {
+        headers: {
+          'x-otp-digits': '6',
+        },
+      }
+    );
   },
 
   /**
