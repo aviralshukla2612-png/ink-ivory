@@ -11,9 +11,11 @@ export interface PricingQuote {
   discountPaise: number;
   finalAmountPaise: number;
   baseAmountRupees: number;
+  discountRupees: number;
   finalAmountRupees: number;
   couponCode?: string;
   couponApplied: boolean;
+  couponError?: string;
   features: string[];
 }
 
@@ -63,6 +65,7 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
 
   let discountPaise = 0;
   let couponApplied = false;
+  let couponError: string | undefined;
 
   const cleanCoupon = couponCode ? couponCode.trim().toUpperCase() : undefined;
 
@@ -76,9 +79,18 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
       const underLimit = !adminCoupon.usageLimit || (adminCoupon.usageCount || 0) < adminCoupon.usageLimit;
       const meetsMinOrder = !adminCoupon.minOrderValuePaise || baseInrPaise >= adminCoupon.minOrderValuePaise;
 
-      if (adminCoupon.isActive && notExpired && underLimit && meetsMinOrder) {
+      if (!adminCoupon.isActive) {
+        couponError = `Promo code "${cleanCoupon}" is currently inactive.`;
+      } else if (!notExpired) {
+        couponError = `Promo code "${cleanCoupon}" has expired.`;
+      } else if (!underLimit) {
+        couponError = `Promo code "${cleanCoupon}" has reached its maximum usage limit.`;
+      } else if (!meetsMinOrder) {
+        const minRupees = Math.ceil((adminCoupon.minOrderValuePaise || 0) / 100);
+        couponError = `Minimum order of ₹${minRupees} is required to use "${cleanCoupon}".`;
+      } else {
         if (adminCoupon.discountType === "PERCENTAGE") {
-          const pct = Math.max(0, Math.min(100, adminCoupon.discountValue));
+          const pct = Math.max(0, Math.min(99, adminCoupon.discountValue));
           let rawDiscount = Math.round((baseAmountPaise * pct) / 100);
           if (adminCoupon.maxDiscountPaise && adminCoupon.maxDiscountPaise > 0) {
             const maxMinor =
@@ -95,7 +107,15 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
               : adminCoupon.discountValue;
           discountPaise = Math.min(baseAmountPaise, Math.max(0, flatMinor));
         }
-        couponApplied = true;
+
+        // Preserve minimum gateway payable amount (100 paise = ₹1 / $1) when base price >= 100
+        if (baseAmountPaise >= 100 && baseAmountPaise - discountPaise < 100) {
+          discountPaise = Math.max(0, baseAmountPaise - 100);
+        }
+        couponApplied = discountPaise > 0;
+        if (!couponApplied) {
+          couponError = `Promo code "${cleanCoupon}" could not be applied to this item.`;
+        }
       }
       // Note: If an admin explicitly created & disabled/expired this code in Admin Coupons,
       // do NOT fall back to legacy PROMO_CODES.
@@ -108,7 +128,12 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
           activeCurrency === "USD" ? Math.round(promo.value / INR_TO_USD_RATE) : promo.value;
         discountPaise = Math.min(baseAmountPaise, flatMinor);
       }
-      couponApplied = true;
+      if (baseAmountPaise >= 100 && baseAmountPaise - discountPaise < 100) {
+        discountPaise = Math.max(0, baseAmountPaise - 100);
+      }
+      couponApplied = discountPaise > 0;
+    } else {
+      couponError = `Promo code "${cleanCoupon}" is not valid.`;
     }
   }
 
@@ -123,9 +148,11 @@ export async function calculateQuote(templateId: string, couponCode?: string): P
     discountPaise,
     finalAmountPaise,
     baseAmountRupees: activeCurrency === "USD" ? Number((baseAmountPaise / 100).toFixed(2)) : Math.round(baseAmountPaise / 100),
+    discountRupees: activeCurrency === "USD" ? Number((discountPaise / 100).toFixed(2)) : Math.round(discountPaise / 100),
     finalAmountRupees: activeCurrency === "USD" ? Number((finalAmountPaise / 100).toFixed(2)) : Math.round(finalAmountPaise / 100),
     couponCode: couponApplied ? cleanCoupon : undefined,
     couponApplied,
+    ...(couponError ? { couponError } : {}),
     features: [
       "Your Custom Shareable Link (e.g. youaremine.com/invite/riya-aarav)",
       "Instant 1-Click WhatsApp sharing for family & friends",

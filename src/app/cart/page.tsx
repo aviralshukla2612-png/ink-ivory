@@ -33,6 +33,7 @@ function CartPageContent() {
     totalItems,
     discount,
     appliedCoupon,
+    applyingCoupon,
     applyCoupon,
     removeCoupon,
   } = useCart();
@@ -41,14 +42,14 @@ function CartPageContent() {
   const [couponError, setCouponError] = useState('');
   const [isPromoOpen, setIsPromoOpen] = useState(Boolean(appliedCoupon));
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     setCouponError('');
     if (!couponInput.trim()) return;
 
-    const success = applyCoupon(couponInput);
-    if (!success) {
-      setCouponError('Invalid promo code. Try INK10 or WEDDING20');
+    const result = await applyCoupon(couponInput);
+    if (!result.success) {
+      setCouponError(result.error || 'Invalid or expired promo code.');
     } else {
       setCouponInput('');
     }
@@ -286,14 +287,16 @@ function CartPageContent() {
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="INK10"
-                        className="flex-1 px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] uppercase focus:outline-none focus:ring-1 focus:ring-[#A77B35]"
+                        placeholder="Enter promo code"
+                        disabled={applyingCoupon}
+                        className="flex-1 px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-white text-[#2C2114] uppercase focus:outline-none focus:ring-1 focus:ring-[#A77B35] disabled:opacity-60"
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2 bg-[#8F6E3B] text-white text-xs font-semibold rounded-xl hover:bg-[#7D5F31] cursor-pointer"
+                        disabled={applyingCoupon || !couponInput.trim()}
+                        className="px-4 py-2 bg-[#8F6E3B] text-white text-xs font-semibold rounded-xl hover:bg-[#7D5F31] cursor-pointer disabled:opacity-50"
                       >
-                        Apply
+                        {applyingCoupon ? '...' : 'Apply'}
                       </button>
                     </div>
                     {couponError && (

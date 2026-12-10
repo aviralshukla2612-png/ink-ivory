@@ -1547,9 +1547,10 @@ class StoreService {
     discountType: "PERCENTAGE" | "FIXED";
     discountValue: number;
     minOrderValuePaise?: number;
-    maxDiscountPaise?: number;
+    maxDiscountPaise?: number | null;
     usageLimit?: number;
-    expiresAt?: string;
+    expiresAt?: string | null;
+    isActive?: boolean;
   }): Promise<CouponRecord> {
     this.init();
     if (!this.data!.coupons) this.data!.coupons = getDefaultCoupons();
@@ -1564,12 +1565,12 @@ class StoreService {
       code: upperCode,
       discountType: params.discountType,
       discountValue: params.discountValue,
-      minOrderValuePaise: params.minOrderValuePaise || 29900,
-      maxDiscountPaise: params.maxDiscountPaise,
+      minOrderValuePaise: params.minOrderValuePaise ?? 29900,
+      maxDiscountPaise: params.maxDiscountPaise ?? undefined,
       usageCount: 0,
-      usageLimit: params.usageLimit || 500,
-      expiresAt: params.expiresAt,
-      isActive: true,
+      usageLimit: params.usageLimit ?? 500,
+      expiresAt: params.expiresAt || undefined,
+      isActive: params.isActive ?? true,
       createdAt: now,
       updatedAt: now,
     };
@@ -1579,14 +1580,42 @@ class StoreService {
     return coupon;
   }
 
-  async updateCoupon(id: string, updates: Partial<CouponRecord>): Promise<CouponRecord> {
+  async updateCoupon(
+    id: string,
+    updates: Partial<Omit<CouponRecord, "expiresAt" | "maxDiscountPaise">> & {
+      expiresAt?: string | null;
+      maxDiscountPaise?: number | null;
+    }
+  ): Promise<CouponRecord> {
     this.init();
     if (!this.data!.coupons) this.data!.coupons = getDefaultCoupons();
 
     const coupon = this.data!.coupons.find((c) => c.id === id || c.code === id.toUpperCase());
     if (!coupon) throw new Error(`Coupon "${id}" not found.`);
 
-    Object.assign(coupon, updates, { updatedAt: new Date().toISOString() });
+    const sanitized: Partial<CouponRecord> = { ...updates } as Partial<CouponRecord>;
+    if (updates.code !== undefined) {
+      const upperCode = updates.code.trim().toUpperCase();
+      const dup = this.data!.coupons.find((c) => c.id !== coupon.id && c.code === upperCode);
+      if (dup) throw new Error(`Coupon "${upperCode}" already exists.`);
+      sanitized.code = upperCode;
+    }
+    if (updates.expiresAt === null || updates.expiresAt === "") {
+      delete sanitized.expiresAt;
+      delete coupon.expiresAt;
+    }
+    if (updates.maxDiscountPaise === null) {
+      delete sanitized.maxDiscountPaise;
+      delete coupon.maxDiscountPaise;
+    }
+
+    const nextType = sanitized.discountType ?? coupon.discountType;
+    const nextVal = sanitized.discountValue ?? coupon.discountValue;
+    if (nextType === "PERCENTAGE" && (nextVal < 1 || nextVal > 99)) {
+      throw new Error("Percentage discount must be between 1% and 99%.");
+    }
+
+    Object.assign(coupon, sanitized, { updatedAt: new Date().toISOString() });
     this.save();
     return coupon;
   }

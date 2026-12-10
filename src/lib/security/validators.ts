@@ -171,25 +171,37 @@ export const UpdateCategorySchema = z.object({
   isActive: z.boolean().optional(),
 });
 
-export const CreateCouponSchema = z.object({
-  code: z.string().min(3).max(30).regex(/^[A-Z0-9_-]+$/, "Coupon code must be uppercase alphanumeric"),
-  discountType: z.enum(["PERCENTAGE", "FIXED"]),
-  discountValue: z.number().positive(),
-  minOrderValuePaise: z.number().int().nonnegative().default(29900),
-  maxDiscountPaise: z.number().int().positive().optional(),
-  usageLimit: z.number().int().positive().default(500),
-  expiresAt: z.string().datetime().optional(),
-});
+export const CreateCouponSchema = z
+  .object({
+    code: z.string().trim().min(3).max(30).regex(/^[A-Z0-9_-]+$/, "Coupon code must be uppercase alphanumeric"),
+    discountType: z.enum(["PERCENTAGE", "FIXED"]),
+    discountValue: z.number().positive(),
+    minOrderValuePaise: z.number().int().nonnegative().default(29900),
+    maxDiscountPaise: z.number().int().positive().nullable().optional(),
+    usageLimit: z.number().int().positive().default(500),
+    expiresAt: z.string().datetime().nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (d) => d.discountType !== "PERCENTAGE" || (d.discountValue >= 1 && d.discountValue <= 99),
+    { message: "Percentage discount must be between 1% and 99%." }
+  );
 
-export const UpdateCouponSchema = z.object({
-  discountType: z.enum(["PERCENTAGE", "FIXED"]).optional(),
-  discountValue: z.number().positive().optional(),
-  minOrderValuePaise: z.number().int().nonnegative().optional(),
-  maxDiscountPaise: z.number().int().positive().optional(),
-  usageLimit: z.number().int().positive().optional(),
-  expiresAt: z.string().datetime().optional(),
-  isActive: z.boolean().optional(),
-});
+export const UpdateCouponSchema = z
+  .object({
+    code: z.string().trim().min(3).max(30).regex(/^[A-Z0-9_-]+$/, "Coupon code must be uppercase alphanumeric").optional(),
+    discountType: z.enum(["PERCENTAGE", "FIXED"]).optional(),
+    discountValue: z.number().positive().optional(),
+    minOrderValuePaise: z.number().int().nonnegative().optional(),
+    maxDiscountPaise: z.number().int().positive().nullable().optional(),
+    usageLimit: z.number().int().positive().optional(),
+    expiresAt: z.string().datetime().nullable().optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine(
+    (d) => d.discountType !== "PERCENTAGE" || d.discountValue === undefined || (d.discountValue >= 1 && d.discountValue <= 99),
+    { message: "Percentage discount must be between 1% and 99%." }
+  );
 
 // -------------------------------------------------------------
 // Milestone 4: Template Builder & Section Schemas

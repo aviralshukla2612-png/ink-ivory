@@ -5,6 +5,11 @@ import { CartItem, Template, EditableFields, DesignConfig } from '@/types';
 import { templatesData } from '@/data/templates';
 import { trackFunnelEvent } from '@/lib/marketing/pixel';
 
+interface ApplyCouponResult {
+  success: boolean;
+  error?: string;
+}
+
 interface CartContextType {
   cart: CartItem[];
   addToCart: (
@@ -21,7 +26,8 @@ interface CartContextType {
   totalItems: number;
   discount: number;
   appliedCoupon: string | null;
-  applyCoupon: (code: string) => boolean;
+  applyingCoupon: boolean;
+  applyCoupon: (code: string) => Promise<ApplyCouponResult>;
   removeCoupon: () => void;
 }
 
@@ -48,7 +54,8 @@ const deduplicateCart = (items: CartItem[]): CartItem[] => {
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [discountPercent, setDiscountPercent] = useState<number>(0);
+  const [discountAmount, setDiscountAmount] = useState<number>(0);
+  const [applyingCoupon, setApplyingCoupon] = useState<boolean>(false);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
 
   useEffect(() => {
@@ -65,6 +72,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           localStorage.setItem('you_are_mine_cart', JSON.stringify(clean));
           localStorage.setItem('ink_ivory_cart', JSON.stringify(clean));
         }
+      }
+      const savedCoupon = sessionStorage.getItem('you_are_mine_applied_coupon');
+      if (savedCoupon && savedCoupon.trim()) {
+        setAppliedCoupon(savedCoupon.trim().toUpperCase());
       }
     } catch {
       // fallback
@@ -213,35 +224,134 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearCart = () => {
     setCart([]);
+    setAppliedCoupon(null);
+    setDiscountAmount(0);
     try {
       localStorage.setItem('you_are_mine_cart', JSON.stringify([]));
       localStorage.setItem('ink_ivory_cart', JSON.stringify([]));
       localStorage.removeItem('cardly_cart');
+      sessionStorage.removeItem('you_are_mine_applied_coupon');
     } catch {}
   };
 
-  const applyCoupon = (code: string) => {
+  // Fetch authoritative server-side discount quote for the primary cart item
+  const fetchLiveCouponQuote = async (
+    code: string,
+    templateId: string
+  ): Promise<{ applied: boolean; couponCode?: string; discountRupees: number; error?: string }> => {
+    const res = await fetch('/api/pricing/quote', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({ templateId, couponCode: code }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success || !data?.quote) {
+      return {
+        applied: false,
+        discountRupees: 0,
+        error: data?.error || 'Unable to validate promo code right now.',
+      };
+    }
+    const q = data.quote;
+    if (q.couponApplied && q.discountPaise > 0) {
+      const disc =
+        typeof q.discountRupees === 'number'
+          ? q.discountRupees
+          : Math.round(Number(q.discountPaise || 0) / 100);
+      return {
+        applied: true,
+        couponCode: q.couponCode || code,
+        discountRupees: disc,
+      };
+    }
+    return {
+      applied: false,
+      discountRupees: 0,
+      error: q.couponError || `Promo code "${code}" is invalid or not eligible for this order.`,
+    };
+  };
+
+  // Re-validate an active coupon dynamically whenever cart items or prices sync
+  const primaryTemplateId = cart[0]?.template?.id || '';
+  const primaryTemplatePrice = cart[0]?.template?.price ?? 0;
+  useEffect(() => {
+    if (!isLoaded) return;
+    if (!appliedCoupon || !primaryTemplateId) {
+      setDiscountAmount(0);
+      if (!primaryTemplateId && appliedCoupon) {
+        setAppliedCoupon(null);
+        try {
+          sessionStorage.removeItem('you_are_mine_applied_coupon');
+        } catch {}
+      }
+      return;
+    }
+
+    let cancelled = false;
+    fetchLiveCouponQuote(appliedCoupon, primaryTemplateId)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.applied) {
+          setDiscountAmount(res.discountRupees);
+        } else {
+          setAppliedCoupon(null);
+          setDiscountAmount(0);
+          try {
+            sessionStorage.removeItem('you_are_mine_applied_coupon');
+          } catch {}
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoaded, appliedCoupon, primaryTemplateId, primaryTemplatePrice]);
+
+  const applyCoupon = async (code: string): Promise<ApplyCouponResult> => {
     const normalized = code.trim().toUpperCase();
-    if (normalized === 'INK10' || normalized === 'INKIVORY10' || normalized === 'IVORY10' || normalized === 'CARDLY10' || normalized === 'WELCOME10') {
-      setAppliedCoupon(normalized);
-      setDiscountPercent(10);
-      return true;
+    if (!normalized) {
+      return { success: false, error: 'Please enter a promo code.' };
     }
-    if (normalized === 'WEDDING20' || normalized === 'SAVE20') {
-      setAppliedCoupon(normalized);
-      setDiscountPercent(20);
-      return true;
+    const targetTemplateId = cart[0]?.template?.id;
+    if (!targetTemplateId) {
+      return { success: false, error: 'Add an invitation to your cart before applying a promo code.' };
     }
-    return false;
+
+    setApplyingCoupon(true);
+    try {
+      const result = await fetchLiveCouponQuote(normalized, targetTemplateId);
+      if (result.applied) {
+        const finalCode = result.couponCode || normalized;
+        setAppliedCoupon(finalCode);
+        setDiscountAmount(result.discountRupees);
+        try {
+          sessionStorage.setItem('you_are_mine_applied_coupon', finalCode);
+        } catch {}
+        return { success: true };
+      }
+      return {
+        success: false,
+        error: result.error || `Promo code "${normalized}" is invalid or inactive.`,
+      };
+    } catch {
+      return { success: false, error: 'Network error validating promo code. Please try again.' };
+    } finally {
+      setApplyingCoupon(false);
+    }
   };
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
-    setDiscountPercent(0);
+    setDiscountAmount(0);
+    try {
+      sessionStorage.removeItem('you_are_mine_applied_coupon');
+    } catch {}
   };
 
   const totalRaw = cart.reduce((sum, item) => sum + item.template.price, 0);
-  const discount = Math.round((totalRaw * discountPercent) / 100);
+  const discount = appliedCoupon ? Math.min(totalRaw, Math.max(0, discountAmount)) : 0;
   const totalPrice = Math.max(0, totalRaw - discount);
   const totalItems = cart.length;
 
@@ -257,6 +367,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         totalItems,
         discount,
         appliedCoupon,
+        applyingCoupon,
         applyCoupon,
         removeCoupon,
       }}

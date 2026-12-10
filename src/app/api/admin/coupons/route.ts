@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { requirePermission, getAdminActor } from "@/lib/security/rbac";
+import { requirePermission, requirePermissionFresh, getAdminActor } from "@/lib/security/rbac";
 import { verifyCsrfOrigin } from "@/lib/auth";
 import { checkRateLimitAsync } from "@/lib/security/rate-limit";
 import { createRateLimitResponse } from "@/lib/security/rate-limit-response";
@@ -20,26 +20,56 @@ export async function GET(request: NextRequest) {
   }
 
   const coupons = (await store.listCoupons()) || [];
+  const allOrders = ((store as any).data?.orders || []) as Array<any>;
+  const nowMs = Date.now();
 
-  const activeCount = coupons.filter((c: any) => c.isActive).length;
-  const inactiveCount = coupons.filter((c: any) => !c.isActive).length;
-  const totalUses = coupons.reduce((sum: number, c: any) => sum + (c.usageCount || 0), 0);
+  // Compute real discount totals and live usage from paid orders
+  const discountPaiseByCode = new Map<string, number>();
+  let totalDiscountGivenPaise = 0;
+  for (const order of allOrders) {
+    if (order?.status !== "PAID" && order?.status !== "COMPLETED") continue;
+    const discPaise = Number(order?.notes?.discountPaise || 0);
+    const code = typeof order?.notes?.couponCode === "string" ? order.notes.couponCode.trim().toUpperCase() : "";
+    if (discPaise > 0) {
+      totalDiscountGivenPaise += discPaise;
+      if (code && code !== "NONE") {
+        discountPaiseByCode.set(code, (discountPaiseByCode.get(code) || 0) + discPaise);
+      }
+    }
+  }
+
+  const enrichedCoupons = coupons.map((c) => {
+    const isExpired = Boolean(c.expiresAt && nowMs > new Date(c.expiresAt).getTime());
+    const limitReached = Boolean(c.usageLimit && (c.usageCount || 0) >= c.usageLimit);
+    return {
+      ...c,
+      isExpired,
+      limitReached,
+      effectivelyActive: Boolean(c.isActive && !isExpired && !limitReached),
+      totalDiscountGivenPaise: discountPaiseByCode.get(c.code.toUpperCase()) || 0,
+    };
+  });
+
+  const activeCount = enrichedCoupons.filter((c) => c.effectivelyActive).length;
+  const inactiveCount = enrichedCoupons.length - activeCount;
+  const totalUses = enrichedCoupons.reduce((sum, c) => sum + (c.usageCount || 0), 0);
+  const totalDiscountRupees = Math.round(totalDiscountGivenPaise / 100);
 
   return NextResponse.json({
     success: true,
-    data: coupons,
+    data: enrichedCoupons,
     stats: {
-      totalCoupons: coupons.length,
+      totalCoupons: enrichedCoupons.length,
       activeCoupons: activeCount,
       inactiveCoupons: inactiveCount,
-      totalUses: totalUses.toLocaleString('en-IN'),
-      totalDiscountGiven: '₹0',
+      totalUses: totalUses.toLocaleString("en-IN"),
+      totalDiscountGiven: `₹${totalDiscountRupees.toLocaleString("en-IN")}`,
     },
     meta: {
       page: 1,
       limit: 10,
-      total: coupons.length,
-      totalPages: Math.max(1, Math.ceil(coupons.length / 10)),
+      total: enrichedCoupons.length,
+      totalPages: Math.max(1, Math.ceil(enrichedCoupons.length / 10)),
     },
   });
 }
@@ -48,7 +78,7 @@ export async function POST(request: NextRequest) {
   const rl = await checkRateLimitAsync(request, "adminApi");
   if (!rl.success) return createRateLimitResponse(rl);
 
-  const auth = requirePermission(request, "COUPONS_MANAGE");
+  const auth = await requirePermissionFresh(request, "COUPONS_MANAGE");
   if (!auth.authorized) {
     return NextResponse.json(
       { success: false, error: { code: "UNAUTHORIZED", message: auth.error } },
