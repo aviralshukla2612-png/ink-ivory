@@ -25,17 +25,9 @@ export async function POST(request: NextRequest) {
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
     const customerName = typeof body.name === "string" ? body.name : "Customer";
 
-    // 1. Distributed per-IP rate limit (stops an IP bombing multiple phone numbers)
+    // 1. Distributed per-IP rate limit (stops an IP bombing multiple phone numbers; CGNAT-safe)
     const rlIp = await checkRateLimitAsync(request, "otpSend");
     if (!rlIp.success) return createRateLimitResponse(rlIp);
-
-    // 2. Distributed per-phone rate limit (stops distributed attackers targeting one number)
-    if (rawPhone.length === 10) {
-      const rlPhone = await checkRateLimitAsync(request, "otpSend", {
-        identifier: `phone_${rawPhone}`,
-      });
-      if (!rlPhone.success) return createRateLimitResponse(rlPhone);
-    }
 
     if (rawPhone.length !== 10 || !/^[6-9]\d{9}$/.test(rawPhone)) {
       return NextResponse.json(
@@ -62,6 +54,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Check 55-second per-phone resend cooldown BEFORE consuming the 10-minute per-phone quota
     const cooldownSec = await getOtpCooldownRemainingSecondsAsync(rawPhone, 55_000);
     if (cooldownSec > 0) {
       return NextResponse.json(
@@ -69,6 +62,13 @@ export async function POST(request: NextRequest) {
         { status: 429, headers: { "Retry-After": String(cooldownSec) } }
       );
     }
+
+    // 2. Global per-phone rate limit across all IPs (stops distributed attackers bombing one number)
+    const rlPhone = await checkRateLimitAsync(request, "otpSendPhone", {
+      identifier: `phone_${rawPhone}`,
+      globalScope: true,
+    });
+    if (!rlPhone.success) return createRateLimitResponse(rlPhone);
 
     // Cryptographically secure 6-digit OTP generation (100x stronger entropy than 4-digit).
     // Website & mobile v1.0.14+ (sending x-otp-digits: 6) always receive 6-digit OTPs.

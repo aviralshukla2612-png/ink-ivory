@@ -13,10 +13,12 @@ export interface RateLimitResult {
  * Creates a standard RFC 6585 HTTP 429 Too Many Requests response with appropriate headers.
  */
 export function createRateLimitResponse(result: RateLimitResult): NextResponse {
+  const msg = result.error || "Too many requests. Please try again later.";
   const body = {
     success: false,
     code: "RATE_LIMIT_EXCEEDED",
-    message: result.error || "Too many requests. Please try again later.",
+    error: msg,
+    message: msg,
     retryAfter: result.retryAfterSeconds,
   };
 

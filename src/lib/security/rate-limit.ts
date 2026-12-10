@@ -19,7 +19,9 @@ export const SENSITIVE_FAIL_CLOSED_CATEGORIES = new Set([
   "admin_auth",
   "admin_api",
   "otp_send",
+  "otp_send_phone",
   "otp_verify",
+  "otp_verify_phone",
   "payment_order",
   "payment_verify",
   "media_upload",
@@ -91,7 +93,13 @@ class LocalRateLimitStore {
   }
 }
 
-export const localRateLimitStore = new LocalRateLimitStore();
+const globalForRateLimit = globalThis as unknown as {
+  __yamLocalRateLimitStore?: LocalRateLimitStore;
+};
+
+export const localRateLimitStore: LocalRateLimitStore =
+  globalForRateLimit.__yamLocalRateLimitStore || new LocalRateLimitStore();
+globalForRateLimit.__yamLocalRateLimitStore = localRateLimitStore;
 
 // -------------------------------------------------------------
 // Distributed Redis Rate Limiting Engine (Upstash)
@@ -102,10 +110,18 @@ const upstashLimiters = new Map<string, Ratelimit>();
 function getRedisClient(): Redis | null {
   if (upstashRedis) return upstashRedis;
 
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
 
-  if (url && token && !url.includes("placeholder") && !url.includes("your-upstash")) {
+  if (
+    url &&
+    token &&
+    url.startsWith("https://") &&
+    !url.includes("placeholder") &&
+    !url.includes("your-upstash") &&
+    !url.includes("REPLACE_WITH") &&
+    !token.includes("REPLACE_WITH")
+  ) {
     try {
       upstashRedis = new Redis({ url, token });
       return upstashRedis;
@@ -148,7 +164,7 @@ function getOrCreateLimiter(category: string, rule: RateLimitRule): Ratelimit | 
 export async function checkRateLimitAsync(
   request: NextRequest,
   ruleKey: keyof typeof RATE_LIMIT_CONFIG,
-  options?: { identifier?: string; resourceId?: string }
+  options?: { identifier?: string; resourceId?: string; globalScope?: boolean }
 ): Promise<RateLimitResult> {
   const rule = RATE_LIMIT_CONFIG[ruleKey] || RATE_LIMIT_CONFIG.generalApi;
 
@@ -158,9 +174,12 @@ export async function checkRateLimitAsync(
     ip,
     identifier: options?.identifier,
     resourceId: options?.resourceId,
+    globalScope: options?.globalScope,
   });
 
-  const isProduction = process.env.NODE_ENV === "production";
+  const strictFailClosed =
+    process.env.RATE_LIMIT_FAIL_CLOSED === "true" ||
+    process.env.FORCE_FAIL_CLOSED_TEST === "true";
   const forceFailClosedTest = process.env.FORCE_FAIL_CLOSED_TEST === "true";
   const limiter = getOrCreateLimiter(rule.category, rule);
 
@@ -189,8 +208,9 @@ export async function checkRateLimitAsync(
         details: { message: redisError.message, category: rule.category },
       });
 
-      // Strict Production Failure Policy
-      if ((isProduction || forceFailClosedTest) && SENSITIVE_FAIL_CLOSED_CATEGORIES.has(rule.category)) {
+      // Strict fail-closed only when explicitly opted in (multi-container cluster) or during fail-closed tests.
+      // Single-container VPS deployments fall back to local sliding-window rate limiting instead of locking out customers.
+      if (strictFailClosed && SENSITIVE_FAIL_CLOSED_CATEGORIES.has(rule.category)) {
         return {
           success: false,
           limit: rule.limit,
@@ -201,7 +221,7 @@ export async function checkRateLimitAsync(
         };
       }
 
-      // Availability-oriented fallback for public browsing & autosave
+      // Active in-memory sliding-window fallback
       return localRateLimitStore.check(key, rule);
     }
   }

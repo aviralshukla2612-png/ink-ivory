@@ -25,14 +25,15 @@ export async function POST(request: NextRequest) {
     const rawPhone = String(body.phone || "").replace(/\D/g, "").slice(-10);
     const inputOtp = String(body.otp || "").trim();
 
-    // 1. Distributed per-IP brute-force limit
+    // 1. Distributed per-IP brute-force limit (CGNAT-safe)
     const rlIp = await checkRateLimitAsync(request, "otpVerify");
     if (!rlIp.success) return createRateLimitResponse(rlIp);
 
-    // 2. Distributed per-phone brute-force limit
+    // 2. Global per-phone brute-force limit across all IPs
     if (rawPhone.length === 10) {
-      const rlPhone = await checkRateLimitAsync(request, "otpVerify", {
+      const rlPhone = await checkRateLimitAsync(request, "otpVerifyPhone", {
         identifier: `phone_${rawPhone}`,
+        globalScope: true,
       });
       if (!rlPhone.success) return createRateLimitResponse(rlPhone);
     }

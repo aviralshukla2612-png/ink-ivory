@@ -80,16 +80,28 @@ export const RATE_LIMIT_CONFIG: Record<string, RateLimitRule> = {
 
   // Customer OTP Verification (Anti-Spam & Brute-Force)
   otpSend: {
-    limit: 5,
-    windowMs: 10 * 60 * 1000, // 5 OTP requests / 10 min
-    message: "Too many OTP requests. Please wait a few minutes before requesting another code.",
+    limit: 20,
+    windowMs: 10 * 60 * 1000, // 20 OTP requests / 10 min per IP (safe for Indian CGNAT & shared Wi-Fi)
+    message: "Too many OTP requests from your network. Please wait a few minutes before trying again.",
     category: "otp_send",
   },
+  otpSendPhone: {
+    limit: 6,
+    windowMs: 10 * 60 * 1000, // 6 real OTP SMS dispatches / 10 min per phone across all IPs
+    message: "Too many OTP requests for this mobile number. Please wait a few minutes before requesting another code.",
+    category: "otp_send_phone",
+  },
   otpVerify: {
-    limit: 8,
-    windowMs: 10 * 60 * 1000, // 8 OTP verification attempts / 10 min
-    message: "Too many failed verification attempts. Please request a new OTP later.",
+    limit: 24,
+    windowMs: 10 * 60 * 1000, // 24 OTP verification attempts / 10 min per IP (CGNAT-safe)
+    message: "Too many verification attempts from your network. Please wait a few minutes.",
     category: "otp_verify",
+  },
+  otpVerifyPhone: {
+    limit: 8,
+    windowMs: 10 * 60 * 1000, // 8 OTP verification attempts / 10 min per phone across all IPs
+    message: "Too many failed verification attempts for this number. Please request a new OTP later.",
+    category: "otp_verify_phone",
   },
 
   // Public & Customer Account APIs

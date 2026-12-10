@@ -133,8 +133,9 @@ export function buildRateLimitKey(params: {
   ip: string;
   identifier?: string;
   resourceId?: string;
+  globalScope?: boolean;
 }): string {
-  const parts = ["rl", params.category, params.ip];
+  const parts = ["rl", params.category, params.globalScope ? "global" : params.ip];
   if (params.identifier) parts.push(params.identifier);
   if (params.resourceId) parts.push(params.resourceId);
   return parts.join(":");

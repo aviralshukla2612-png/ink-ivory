@@ -101,18 +101,16 @@ export default function CheckoutPage() {
           name: customerName,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (data.success) {
         setOtpSent(true);
         setResendTimer(60);
       } else {
-        setOtpError(data.error || 'Failed to dispatch OTP. Please try again.');
+        setOtpError(data.error || data.message || 'Failed to dispatch OTP. Please try again.');
       }
     } catch (err: any) {
       console.warn('Send OTP network error:', err);
-      // Fallback to active view if offline
-      setOtpSent(true);
-      setResendTimer(60);
+      setOtpError('Network error while sending OTP. Please check your connection and try again.');
     } finally {
       setIsSendingOtp(false);
     }
@@ -213,9 +211,9 @@ export default function CheckoutPage() {
           otp: cleanOtp,
         }),
       });
-      const verifyOtpData = await verifyOtpRes.json();
+      const verifyOtpData = await verifyOtpRes.json().catch(() => ({}));
       if (!verifyOtpRes.ok || !verifyOtpData.success) {
-        setOtpError(verifyOtpData.error || 'Incorrect OTP code. Please check your SMS and try again.');
+        setOtpError(verifyOtpData.error || verifyOtpData.message || 'Incorrect OTP code. Please check your SMS and try again.');
         setIsProcessing(false);
         return;
       }
@@ -350,8 +348,8 @@ export default function CheckoutPage() {
             orderId = orderData.orderId;
             serverOrderCreated = true;
             paymentOrderData = orderData;
-          } else if (orderData?.error) {
-            alert(orderData.error);
+          } else if (orderData?.error || orderData?.message) {
+            alert(orderData.error || orderData.message);
             setIsProcessing(false);
             return;
           }
