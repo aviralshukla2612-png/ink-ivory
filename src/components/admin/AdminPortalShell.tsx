@@ -34,6 +34,7 @@ import {
   RotateCcw,
   TrendingUp,
   Eye,
+  Clock,
 } from 'lucide-react';
 import { AdminRole, AdminPermission } from '@/lib/security/rbac';
 import { useAdmin } from '@/context/AdminContext';
@@ -103,7 +104,21 @@ const NAV_SECTIONS: NavSection[] = [
 
 export function AdminPortalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { actor, isAuthenticated, loading, hasPermission, logout } = useAdmin();
+  const { actor, isAuthenticated, loading, sessionRemainingMs, hasPermission, logout } = useAdmin();
+
+  const formatSessionRemaining = (ms: number | null): string | null => {
+    if (ms === null || ms < 0) return null;
+    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    if (hours > 0) return `${hours}h ${String(minutes).padStart(2, '0')}m`;
+    if (minutes >= 5) return `${minutes}m`;
+    return `${minutes}:${String(seconds).padStart(2, '0')}`;
+  };
+
+  const sessionCountdown = formatSessionRemaining(sessionRemainingMs);
+  const isExpiringSoon = sessionRemainingMs !== null && sessionRemainingMs > 0 && sessionRemainingMs <= 5 * 60 * 1000;
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState<boolean>(false);
@@ -304,7 +319,7 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
 
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={() => logout('manual')}
                   title="Log Out"
                   className="p-2 rounded-lg text-[#A69B8D] hover:text-red-400 hover:bg-red-950/30 transition-colors cursor-pointer"
                 >
@@ -316,7 +331,7 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             <div className="flex flex-col items-center gap-3">
               <button
                 type="button"
-                onClick={logout}
+                onClick={() => logout('manual')}
                 title="Log Out"
                 className="p-2 rounded-lg text-[#A69B8D] hover:text-red-400 hover:bg-red-950/30 transition-colors cursor-pointer"
               >
@@ -395,7 +410,7 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
 
             <div className="p-4 border-t border-[#2B231B] flex items-center justify-between">
               <span className="text-xs text-[#A69B8D]">{actor?.email}</span>
-              <button onClick={logout} className="text-xs text-red-400 font-semibold">
+              <button onClick={() => logout('manual')} className="text-xs text-red-400 font-semibold">
                 Sign Out
               </button>
             </div>
@@ -501,9 +516,23 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
 
+            {sessionCountdown && (
+              <div
+                title="Admin session auto-logout timer (2 hours max)"
+                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[10.5px] font-mono font-semibold transition-colors ${
+                  isExpiringSoon
+                    ? 'bg-amber-100 text-amber-900 border-amber-400 animate-pulse'
+                    : 'bg-[#F4EFE6] text-[#695034] border-[#DFCEAF]'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>{sessionCountdown}</span>
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={logout}
+              onClick={() => logout('manual')}
               className="flex items-center gap-1 text-xs text-[#7A634E] hover:text-red-700 transition-colors cursor-pointer px-2 py-1 rounded-lg"
               title="Log Out"
             >
@@ -512,6 +541,24 @@ export function AdminPortalShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
         </header>
+
+        {isExpiringSoon && sessionCountdown && (
+          <div className="bg-amber-50 border-b border-amber-300 px-4 sm:px-8 py-2 flex items-center justify-between gap-3 text-xs text-amber-900">
+            <div className="flex items-center gap-2 font-medium">
+              <Clock className="w-3.5 h-3.5 text-amber-700 shrink-0" />
+              <span>
+                Security auto-logout in <strong className="font-mono">{sessionCountdown}</strong> (2-hour session limit). Please save any open changes.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => logout('manual')}
+              className="text-[11px] font-semibold text-amber-900 underline hover:text-amber-950 shrink-0 cursor-pointer"
+            >
+              Sign in again now
+            </button>
+          </div>
+        )}
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
           {children}

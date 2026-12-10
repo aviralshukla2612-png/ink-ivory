@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import NextImage from 'next/image';
 import {
   AlertCircle,
+  Clock,
   Eye,
   EyeOff,
   Loader2,
@@ -18,7 +19,16 @@ export function AdminLoginGate() {
   const [requiresTotp, setRequiresTotp] = useState<boolean>(false);
   const [showSecret, setShowSecret] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [sessionExpiredNotice, setSessionExpiredNotice] = useState<boolean>(false);
   const [authenticating, setAuthenticating] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('reason') === 'session_expired') {
+      setSessionExpiredNotice(true);
+    }
+  }, []);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,8 +55,9 @@ export function AdminLoginGate() {
       if (res.ok && data.success) {
         setPasswordInput('');
         setTotpCodeInput('');
-        // Reload so the Server Component AdminLayout re-verifies the HttpOnly cookie and mounts the portal
-        window.location.reload();
+        // Clean any ?reason=session_expired query param and reload so AdminLayout mounts the portal
+        const cleanUrl = `${window.location.pathname}`;
+        window.location.assign(cleanUrl);
       } else {
         if (data.requiresTotp) {
           setRequiresTotp(true);
@@ -88,6 +99,13 @@ export function AdminLoginGate() {
         <p className="text-xs text-[#A69B8D] leading-relaxed mb-6 font-normal">
           Sign in with your executive credentials to manage invitation templates, customer orders, and financial operations.
         </p>
+
+        {sessionExpiredNotice && (
+          <div className="mb-5 p-3 rounded-xl bg-amber-950/50 border border-[#D4AF37]/50 text-[#F6E2A5] text-xs flex items-center gap-2 text-left">
+            <Clock className="w-4 h-4 shrink-0 text-[#D4AF37]" />
+            <span>Your admin session automatically ended after 2 hours for security. Please sign in again.</span>
+          </div>
+        )}
 
         <form onSubmit={handleLoginSubmit} className="space-y-4 text-left">
           <div>

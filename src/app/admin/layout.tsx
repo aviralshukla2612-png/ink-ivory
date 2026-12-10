@@ -49,7 +49,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const initialPermissions = ROLE_PERMISSIONS[resolvedRole] || [];
 
   return (
-    <AdminProvider initialActor={initialActor} initialPermissions={initialPermissions}>
+    <AdminProvider
+      initialActor={initialActor}
+      initialPermissions={initialPermissions}
+      initialExpiresAt={verified.expiresAt}
+    >
       <AdminPortalShell>{children}</AdminPortalShell>
     </AdminProvider>
   );

@@ -7,6 +7,7 @@ import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
   getAdminSecret,
+  getAdminSession,
   hashPassword,
   revokeAdminSessionToken,
   revokeAllAdminSessionsForUser,
@@ -82,11 +83,17 @@ export async function GET(request: NextRequest) {
   };
 
   const permissions = ROLE_PERMISSIONS[resolvedRole] || [];
+  const activeSession = getAdminSession(request);
 
   return NextResponse.json({
     success: true,
     actor: resolvedActor,
     permissions,
+    session: {
+      issuedAt: activeSession?.issuedAt || Date.now(),
+      expiresAt: activeSession?.expiresAt || Date.now() + 2 * 60 * 60 * 1000,
+      maxDurationMs: 2 * 60 * 60 * 1000,
+    },
   });
 }
 
