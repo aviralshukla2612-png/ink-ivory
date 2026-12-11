@@ -266,8 +266,13 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
   const baseUrl = rawBaseUrl;
 
   const joiner = baseUrl.includes('?') ? '&' : '?';
-  const phoneDemoUrl = `${baseUrl}${joiner}mode=demo&view=phone&auto=false&skipOpening=true`;
-  const laptopDemoUrl = `${baseUrl}${joiner}mode=demo&view=laptop&skipOpening=true`;
+  const keepInteractiveOpening = rawBaseUrl.includes('template-11');
+  const phoneDemoUrl = keepInteractiveOpening
+    ? `${baseUrl}${joiner}mode=demo&view=phone&auto=false`
+    : `${baseUrl}${joiner}mode=demo&view=phone&auto=false&skipOpening=true`;
+  const laptopDemoUrl = keepInteractiveOpening
+    ? `${baseUrl}${joiner}mode=demo&view=laptop`
+    : `${baseUrl}${joiner}mode=demo&view=laptop&skipOpening=true`;
 
   const renderFullScreenIntro = () => {
     if (!showFullIntro) return null;
