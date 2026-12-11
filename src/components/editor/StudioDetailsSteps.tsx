@@ -49,7 +49,7 @@ export interface TemplatePhotoConfig {
   supportsFraming: boolean;
   hasCornerPhoto: boolean;
   hasFeaturePhotos: boolean;
-  eventPhotoMode: 'none' | 'template-02' | 'template-05';
+  eventPhotoMode: 'none' | 'template-02' | 'template-05' | 'template-11';
   storyCount: number;
   memoryCount: number;
   galleryCount: number;
@@ -191,6 +191,21 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         memoryCount: 0,
         galleryCount: 0,
         totalSlots: 9,
+      };
+    case 'template-11':
+      return {
+        hasHeroPhoto: false,
+        hasCouplePortraits: false,
+        heroLabel: 'Couple Gallery, Venue, Dress Code & Ceremony Photos',
+        heroHint: 'Upload couple portraits, venue art, dress code, song cover & ceremony photos live.',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'template-11',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 4,
+        totalSlots: 10,
       };
     case 'birthday':
       return {
@@ -702,7 +717,7 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-            {(templateKey === 'template-07' || templateKey === 'template-09') && (
+            {(templateKey === 'template-07' || templateKey === 'template-09' || templateKey === 'template-11') && (
               <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-[#49341F] mb-1">
                   Google Maps Directions Link (Optional)
@@ -714,7 +729,9 @@ export function StudioDetailsSteps({
                   placeholder={
                     templateKey === 'template-09'
                       ? 'https://maps.google.com/?q=8221+Sunset+Blvd+West+Hollywood'
-                      : 'https://maps.google.com/?q=Al+Zahiya+Wedding+Hall+Dubai'
+                      : templateKey === 'template-11'
+                        ? 'https://maps.google.com/?q=Udaipur+City+Palace'
+                        : 'https://maps.google.com/?q=Al+Zahiya+Wedding+Hall+Dubai'
                   }
                   className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
                 />
@@ -1220,9 +1237,9 @@ export function StudioDetailsSteps({
                   </div>
                 )}
 
-                {(templateKey === 'template-06' || templateKey === 'template-08') && (
+                {(templateKey === 'template-06' || templateKey === 'template-08' || templateKey === 'template-11') && (
                   <div className="space-y-3 pt-1">
-                    <div onFocusCapture={() => focusPreviewSection('family-elders')}>
+                    <div onFocusCapture={() => focusPreviewSection(templateKey === 'template-11' ? 'family' : 'family-elders')}>
                       <label className="block text-xs font-semibold text-[#49341F] mb-1">
                         Grandparents / Elders Blessing
                       </label>
@@ -1237,23 +1254,25 @@ export function StudioDetailsSteps({
                       />
                     </div>
                     <div
-                      className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-                      onFocusCapture={() => focusPreviewSection('family-hosts')}
+                      className={templateKey === 'template-11' ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-1 sm:grid-cols-2 gap-3'}
+                      onFocusCapture={() => focusPreviewSection(templateKey === 'template-11' ? 'family' : 'family-hosts')}
                     >
-                      <div>
-                        <label className="block text-xs font-semibold text-[#49341F] mb-1">
-                          In Loving Memory Of (Optional)
-                        </label>
-                        <input
-                          type="text"
-                          value={fields.lovingMemory || ''}
-                          onChange={(e) =>
-                            handleFieldChange('lovingMemory', e.target.value)
-                          }
-                          placeholder="e.g. Late Shri Hari Narayan Kapoor"
-                          className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
-                        />
-                      </div>
+                      {templateKey !== 'template-11' && (
+                        <div>
+                          <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                            In Loving Memory Of (Optional)
+                          </label>
+                          <input
+                            type="text"
+                            value={fields.lovingMemory || ''}
+                            onChange={(e) =>
+                              handleFieldChange('lovingMemory', e.target.value)
+                            }
+                            placeholder="e.g. Late Shri Hari Narayan Kapoor"
+                            className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                          />
+                        </div>
+                      )}
                       <div>
                         <label className="block text-xs font-semibold text-[#49341F] mb-1">
                           From the Little Ones (Optional)
@@ -1264,7 +1283,7 @@ export function StudioDetailsSteps({
                           onChange={(e) =>
                             handleFieldChange('littleOnes', e.target.value)
                           }
-                          placeholder="e.g. Do come to our chachu's wedding! — Ishaan & Myra"
+                          placeholder="e.g. The little ones say: you must come to the wedding!"
                           className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
                         />
                       </div>
@@ -2275,31 +2294,141 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-            {/* Ceremony Arch Photos (template-02 optional OR template-05 4 events) */}
+            {/* Template-11 Sheesh Mahal Full Photo Studio: 4 Couple Gallery Portraits + Venue + Dress Code + Song Cover */}
+            {templateKey === 'template-11' && (
+              <div className="space-y-4">
+                <div className="p-2.5 rounded-xl bg-[#F5EEDB]/60 border border-[#DFCDB0] text-[11px] text-[#5C4523] leading-relaxed">
+                  Replace any portrait, venue art, dress code lookbook, song album cover, or ceremony miniature live — or leave blank to keep the bespoke royal Sheesh Mahal artworks.
+                </div>
+
+                {/* A. 4 Mughal-Arched Couple Gallery Photos + Captions ("Us, so far") */}
+                <div className="space-y-2.5">
+                  <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                    &ldquo;Us, so far&rdquo; Couple Gallery (4 Portraits &amp; Captions)
+                  </span>
+                  {[
+                    { idx: 0, imgKey: 'galleryImg1', capKey: 'galleryCaption1', fallback: '/sheesh-mahal-assets/couple-1.webp?v=1', capDefault: 'Our first portrait together' },
+                    { idx: 1, imgKey: 'galleryImg2', capKey: 'galleryCaption2', fallback: '/sheesh-mahal-assets/couple-2.webp?v=1', capDefault: 'In the garden at home' },
+                    { idx: 2, imgKey: 'galleryImg3', capKey: 'galleryCaption3', fallback: '/sheesh-mahal-assets/couple-3.webp?v=1', capDefault: 'By the lake at twilight' },
+                    { idx: 3, imgKey: 'galleryImg4', capKey: 'galleryCaption4', fallback: '/sheesh-mahal-assets/couple-4.webp?v=1', capDefault: 'Under the palace lights' },
+                  ].map((item) => {
+                    const customSrc = String((fields as any)[item.imgKey] || '').trim();
+                    return (
+                      <div
+                        key={item.imgKey}
+                        id={`studio-slot-gallery-${item.idx}`}
+                        onClick={() => focusPreviewSection('gallery', { itemIndex: item.idx })}
+                        className={`p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2 cursor-pointer ${hlClass(`studio-slot-gallery-${item.idx}`)}`}
+                      >
+                        {renderItemPhotoUploader({
+                          previewSrc: customSrc || item.fallback,
+                          label: customSrc ? `Replace Portrait ${item.idx + 1}` : `Upload Portrait ${item.idx + 1}`,
+                          progressKey: `gallery_${item.idx}`,
+                          uploadFieldKey: item.imgKey,
+                          index: item.idx,
+                          itemType: 'gallery',
+                          onClear: customSrc ? () => handleFieldChange(item.imgKey as any, '') : undefined,
+                        })}
+                        <input
+                          type="text"
+                          value={(fields as any)[item.capKey] ?? ''}
+                          onClick={(e) => e.stopPropagation()}
+                          onFocus={() => focusPreviewSection('gallery', { itemIndex: item.idx })}
+                          onChange={(e) => handleFieldChange(item.capKey as any, e.target.value)}
+                          placeholder={item.capDefault}
+                          className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* B. Venue Palace, Dress Code & Song Cover Artworks */}
+                <div className="space-y-2.5 pt-2 border-t border-[#EFE7D5]">
+                  <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                    Venue, Dress Code &amp; Song Cover Photos
+                  </span>
+                  <div className="space-y-2.5">
+                    {[
+                      {
+                        key: 'venuePhoto',
+                        title: 'Location Palace / Venue Photo',
+                        section: 'venue',
+                        fallback: '/sheesh-mahal-assets/venue-pavilion.webp?v=2',
+                      },
+                      {
+                        key: 'dressPhoto',
+                        title: 'Dress Code Lookbook Photo',
+                        section: 'dress',
+                        fallback: '/sheesh-mahal-assets/dress-lineup.webp?v=1',
+                      },
+                      {
+                        key: 'songCoverPhoto',
+                        title: 'Our Song — Album Cover Photo',
+                        section: 'song',
+                        fallback: String((fields as any).galleryImg4 || '/sheesh-mahal-assets/couple-4.webp?v=1'),
+                      },
+                    ].map((slot) => {
+                      const customSrc = String((fields as any)[slot.key] || '').trim();
+                      return (
+                        <div
+                          key={slot.key}
+                          id={`studio-slot-${slot.key}`}
+                          onClick={() => focusPreviewSection(slot.section)}
+                          className={`p-2.5 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-1.5 cursor-pointer ${hlClass(`studio-slot-${slot.key}`)}`}
+                        >
+                          <span className="text-[11px] font-bold text-[#49341F] block">{slot.title}</span>
+                          {renderItemPhotoUploader({
+                            previewSrc: customSrc || slot.fallback,
+                            label: customSrc ? 'Replace Photo' : 'Upload Custom Photo',
+                            progressKey: slot.key,
+                            uploadFieldKey: slot.key,
+                            onClear: customSrc ? () => handleFieldChange(slot.key as any, '') : undefined,
+                          })}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Ceremony Arch Photos (template-02 optional, template-05 4 events, template-11 optional per function) */}
             {photoConfig.eventPhotoMode !== 'none' && (
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider">
                     {photoConfig.eventPhotoMode === 'template-02'
                       ? 'Optional Ceremony Arch Photos'
-                      : 'Ceremony Feature Photos'}
+                      : photoConfig.eventPhotoMode === 'template-11'
+                        ? 'Ceremony Photos (Optional)'
+                        : 'Ceremony Feature Photos'}
                   </span>
-                  {photoConfig.eventPhotoMode === 'template-02' && (
+                  {(photoConfig.eventPhotoMode === 'template-02' || photoConfig.eventPhotoMode === 'template-11') && (
                     <span className="text-[10.5px] text-[#7A634E]">
-                      Leave blank for clean floral frames
+                      {photoConfig.eventPhotoMode === 'template-11'
+                        ? 'Leave blank for candlelit miniatures'
+                        : 'Leave blank for clean floral frames'}
                     </span>
                   )}
                 </div>
                 <div className="space-y-2">
                   {evList.map((ev: any, idx: number) => {
                     const customSrc = ev.photo || fields[`evPhoto${idx + 1}`];
+                    const t11Defaults = [
+                      '/sheesh-mahal-assets/fn-mehendi.webp',
+                      '/sheesh-mahal-assets/fn-sangeet.webp',
+                      '/sheesh-mahal-assets/fn-wedding.webp',
+                    ];
                     const defaultSrc =
                       photoConfig.eventPhotoMode === 'template-05'
                         ? `/images/templates/traditional-south-indian/ev${Math.min(
                           idx + 1,
                           4
                         )}.jpg`
-                        : '';
+                        : photoConfig.eventPhotoMode === 'template-11'
+                          ? t11Defaults[idx % t11Defaults.length]
+                          : '';
                     const activeSrc = customSrc || defaultSrc;
                     const busy = !!genericUploadProgress[`event_${idx}`];
 
@@ -2925,6 +3054,218 @@ export function StudioDetailsSteps({
             </div>
           )}
 
+          {templateKey === 'template-11' && (
+            <div className="space-y-3.5">
+              {/* Opening Gate Greeting */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" onFocusCapture={() => focusPreviewSection('hero')}>
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Opening Gate Script Line
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.eyebrow ?? "You're invited"}
+                    onChange={(e) => handleFieldChange('eyebrow', e.target.value)}
+                    placeholder="You're invited"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Opening Gate Subtitle
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.headline ?? 'TO A WEDDING IN UDAIPUR'}
+                    onChange={(e) => handleFieldChange('headline', e.target.value)}
+                    placeholder="TO A WEDDING IN UDAIPUR"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+
+              {/* Formal Arch Card Sacred Invocation & Lede */}
+              <div className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5" onFocusCapture={() => focusPreviewSection('invitation')}>
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Formal Arch Invitation Card
+                </span>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#49341F] mb-1">
+                    Sacred Invocation / Blessing Header
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.sacredInvocation ?? '॥ श्री गणेशाय नमः ॥'}
+                    onChange={(e) => handleFieldChange('sacredInvocation', e.target.value)}
+                    placeholder="॥ श्री गणेशाय नमः ॥"
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    {[
+                      { label: '॥ श्री गणेशाय नमः ॥', val: '॥ श्री गणेशाय नमः ॥' },
+                      { label: 'ॐ श्री गणेशाय नमः', val: 'ॐ श्री गणेशाय नमः' },
+                      { label: 'Bismillah', val: 'Bismillah' },
+                      { label: 'None', val: '' },
+                    ].map((chip) => (
+                      <button
+                        key={chip.label}
+                        type="button"
+                        onClick={() => handleFieldChange('sacredInvocation', chip.val)}
+                        className={`px-2 py-0.5 rounded-full text-[10px] border cursor-pointer transition-colors ${
+                          (fields.sacredInvocation ?? '॥ श्री गणेशाय नमः ॥') === chip.val
+                            ? 'bg-[#F5EEDB] border-[#A77B35] text-[#6B4E23] font-semibold'
+                            : 'bg-white border-[#E4D8BA] text-[#5C4523]'
+                        }`}
+                      >
+                        {chip.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#49341F] mb-1">
+                    Formal Invitation Lede
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={fields.requestLine ?? 'With the blessings of our elders, you are invited to the wedding of'}
+                    onChange={(e) => handleFieldChange('requestLine', e.target.value)}
+                    placeholder="With the blessings of our elders, you are invited to the wedding of"
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+
+              {/* Our Story Milestones (3 Timeline Entries) */}
+              <div className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2.5" onFocusCapture={() => focusPreviewSection('story')}>
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Our Story — Timeline Milestones
+                </span>
+                {[
+                  { n: 1, tKey: 'storyTitle1', dKey: 'storyDesc1', tPh: 'First Spark', dPh: 'An unhurried evening conversation that quietly turned into forever.' },
+                  { n: 2, tKey: 'storyTitle2', dKey: 'storyDesc2', tPh: 'The Promise', dPh: 'Under quiet stars, a question asked and a lifetime answered.' },
+                  { n: 3, tKey: 'storyTitle3', dKey: 'storyDesc3', tPh: 'November 2026', dPh: 'Gathering our families and dearest friends in Udaipur to begin our next chapter.' },
+                ].map((ms) => (
+                  <div key={ms.n} className="space-y-1.5 pt-1.5 first:pt-0 border-t first:border-t-0 border-[#EFE7D5]">
+                    <input
+                      type="text"
+                      value={(fields as any)[ms.tKey] ?? ''}
+                      onChange={(e) => handleFieldChange(ms.tKey as any, e.target.value)}
+                      placeholder={`Milestone ${ms.n} Title (e.g. ${ms.tPh})`}
+                      className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                    />
+                    <textarea
+                      rows={2}
+                      value={(fields as any)[ms.dKey] ?? ''}
+                      onChange={(e) => handleFieldChange(ms.dKey as any, e.target.value)}
+                      placeholder={ms.dPh}
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Getting There & Where To Stay */}
+              <div className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2" onFocusCapture={() => focusPreviewSection('travel')}>
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Getting There &amp; Where to Stay
+                </span>
+                <input
+                  type="text"
+                  value={fields.travelLine1 ?? ''}
+                  onChange={(e) => handleFieldChange('travelLine1', e.target.value)}
+                  placeholder="Udaipur airport is 40 minutes away by car."
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+                <input
+                  type="text"
+                  value={fields.travelLine2 ?? ''}
+                  onChange={(e) => handleFieldChange('travelLine2', e.target.value)}
+                  placeholder="Udaipur City railway station is 20 minutes away."
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+                <input
+                  type="text"
+                  value={fields.stayTitle ?? ''}
+                  onChange={(e) => handleFieldChange('stayTitle', e.target.value)}
+                  placeholder="The Sheesh Mahal Pavilion, family wing"
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+                <textarea
+                  rows={2}
+                  value={fields.stayInfo ?? ''}
+                  onChange={(e) => handleFieldChange('stayInfo', e.target.value)}
+                  placeholder="Rooms are reserved for family & friends across all celebrations."
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+
+              {/* Dress Code */}
+              <div className="p-3 bg-[#FAF7F0] border border-[#E4D8BA] rounded-xl space-y-2" onFocusCapture={() => focusPreviewSection('dress')}>
+                <span className="text-[11px] font-semibold text-[#8F6E3B] uppercase tracking-wider block">
+                  Dress Code &amp; Colour Hints
+                </span>
+                <input
+                  type="text"
+                  value={fields.dressIntro ?? ''}
+                  onChange={(e) => handleFieldChange('dressIntro', e.target.value)}
+                  placeholder="A colour for each function, if you'd like a hint."
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+                {[
+                  { n: 1, tKey: 'dress1Title', nKey: 'dress1Note', tPh: 'Mehendi', nPh: 'Garden greens, blush rose & warm ivory' },
+                  { n: 2, tKey: 'dress2Title', nKey: 'dress2Note', tPh: 'Sangeet', nPh: 'Midnight jewel tones, ruby & mirror gold' },
+                  { n: 3, tKey: 'dress3Title', nKey: 'dress3Note', tPh: 'Wedding', nPh: 'Royal sindoor crimson, marigold & ivory' },
+                ].map((dr) => (
+                  <div key={dr.n} className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                    <input
+                      type="text"
+                      value={(fields as any)[dr.tKey] ?? ''}
+                      onChange={(e) => handleFieldChange(dr.tKey as any, e.target.value)}
+                      placeholder={dr.tPh}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                    />
+                    <input
+                      type="text"
+                      value={(fields as any)[dr.nKey] ?? ''}
+                      onChange={(e) => handleFieldChange(dr.nKey as any, e.target.value)}
+                      placeholder={dr.nPh}
+                      className="sm:col-span-2 px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                    />
+                  </div>
+                ))}
+              </div>
+
+              {/* Celebrations Heading & Closing Sign-Off */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div onFocusCapture={() => focusPreviewSection('celebrations')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Celebrations Section Title
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.eventsHeading ?? 'The celebrations'}
+                    onChange={(e) => handleFieldChange('eventsHeading', e.target.value)}
+                    placeholder="The celebrations"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+                <div onFocusCapture={() => focusPreviewSection('closing')}>
+                  <label className="block text-xs font-semibold text-[#49341F] mb-1">
+                    Closing Family Sign-Off
+                  </label>
+                  <input
+                    type="text"
+                    value={fields.closingNote ?? ''}
+                    onChange={(e) => handleFieldChange('closingNote', e.target.value)}
+                    placeholder="With love, the Mewar & Rathore families"
+                    className="w-full px-3 py-2 text-xs rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] focus:outline-none focus:border-[#A77B35]"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
           {templateKey !== 'template-07' && templateKey !== 'template-09' && templateKey !== 'template-10' && (
             <div>
               <label className="block text-xs font-semibold text-[#49341F] mb-1">
@@ -3084,6 +3425,31 @@ export function StudioDetailsSteps({
               <Music className="w-3.5 h-3.5" />
               <span>Change Song or Upload Custom MP3 →</span>
             </button>
+
+            {templateKey === 'template-11' && (
+              <div
+                className="pt-2.5 border-t border-[#E4D8BA] space-y-2"
+                onFocusCapture={() => focusPreviewSection('song')}
+              >
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#8F6E3B] block">
+                  &ldquo;Our Song&rdquo; Player Card Text
+                </span>
+                <input
+                  type="text"
+                  value={fields.songTitle || ''}
+                  onChange={(e) => handleFieldChange('songTitle', e.target.value)}
+                  placeholder="Mangal Rang (Ramayana)"
+                  className="w-full px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+                <input
+                  type="text"
+                  value={fields.songSubtitle || ''}
+                  onChange={(e) => handleFieldChange('songSubtitle', e.target.value)}
+                  placeholder={`${firstVal || 'Aarav'} & ${secondVal || 'Meera'}`}
+                  className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[#DFCEAF] bg-white focus:outline-none focus:border-[#A77B35]"
+                />
+              </div>
+            )}
           </div>
         </div>
       </AccordionStep>

@@ -44,7 +44,7 @@ const DIGEST_IGNORED_PARAMS = new Set([
 ]);
 
 const TEMPLATE_RENDER_PATH_RE =
-  /^\/(?:embed\/[^/]+|template-(?:0[1-9]|10)(?:\.html)?|template-01\/index\.html|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?)$/i;
+  /^\/(?:embed\/[^/]+|template-(?:0[1-9]|1[0-9])(?:\.html)?|template-01\/index\.html|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?)$/i;
 
 const textEncoder = new TextEncoder();
 

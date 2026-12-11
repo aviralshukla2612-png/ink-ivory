@@ -164,6 +164,7 @@ export async function getPublicTemplateById(idOrSlug: string): Promise<Template 
         (idOrSlug === "template-08" && (t.id === "tpl-wedding-jaipur-08" || t.slug === "royal-jaipur-palace-story")) ||
         (idOrSlug === "template-09" && (t.id === "tpl-wedding-editorial-09" || t.slug === "black-gold-editorial-video")) ||
         (idOrSlug === "template-10" && (t.id === "tpl-wedding-storybook-10" || t.slug === "lotus-temple-animated-wedding")) ||
+        (idOrSlug === "template-11" && (t.id === "tpl-wedding-sheesh-mahal-11" || t.slug === "sheesh-mahal-mirror-palace-wedding")) ||
         (idOrSlug === "birthday" && (t.id === "tpl-birthday-botanical-04" || t.slug === "interactive-birthday-celebration")) ||
         (idOrSlug === "valentine" && (t.id === "tpl-valentine-interactive-05" || t.slug === "will-you-be-my-valentine")) ||
         (idOrSlug === "date-planner" && (t.id === "tpl-date-planner-07" || t.slug === "our-date-planner"))

@@ -199,7 +199,8 @@ export default function CustomizePage() {
         (templateId === 'template-07' && t.liveDemoUrl === '/template-07') ||
         (templateId === 'template-08' && t.liveDemoUrl === '/template-08') ||
         (templateId === 'template-09' && t.liveDemoUrl === '/template-09') ||
-        (templateId === 'template-10' && t.liveDemoUrl === '/template-10')
+        (templateId === 'template-10' && t.liveDemoUrl === '/template-10') ||
+        (templateId === 'template-11' && t.liveDemoUrl === '/template-11')
     ) || templatesData[0];
 
   // Dynamic admin-managed template metadata and price
@@ -219,6 +220,16 @@ export default function CustomizePage() {
   // Resolve template key from URL, static catalog, or live server liveDemoUrl
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
+    if (
+      route === '/template-11' ||
+      templateId === 'template-11' ||
+      templateId === 'tpl-wedding-sheesh-mahal-11' ||
+      templateId === 'sheesh-mahal-mirror-palace-wedding' ||
+      baseTemplate.id === 'tpl-wedding-sheesh-mahal-11' ||
+      baseTemplate.liveDemoUrl === '/template-11'
+    ) {
+      return 'template-11';
+    }
     if (
       route === '/template-10' ||
       templateId === 'template-10' ||
@@ -859,6 +870,7 @@ export default function CustomizePage() {
     if (templateKey === 'template-08') return '/images/templates/jaipur-royal-story-card.webp';
     if (templateKey === 'template-09') return '/images/templates/editorial-video-card-v3.webp';
     if (templateKey === 'template-10') return '/storybook-lotus-assets/02-couple.jpg';
+    if (templateKey === 'template-11') return '/images/templates/sheesh-mahal-card.webp';
     if (templateKey === 'template-03') return '/template-03/couple.jpg';
     if (templateKey === 'date-planner') return '/images/date-planner/sunset-date.jpg';
     return '/images/birthday/profile.jpg';
@@ -1795,6 +1807,86 @@ export default function CustomizePage() {
       return `/date-planner?${params.toString()}`;
     }
 
+    if (templateKey === 'template-11') {
+      if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
+      if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
+      if (sourceFields.nameJoiner) params.set('nameJoiner', sourceFields.nameJoiner);
+      if (sourceFields.cardLanguage) params.set('cardLanguage', sourceFields.cardLanguage);
+      params.set('names', sourceFields.names || 'Aarav & Meera');
+      params.set('date', sourceFields.date || 'Saturday, 21 November 2026');
+      if (sourceFields.time) params.set('time', sourceFields.time);
+      params.set('venue', sourceFields.venue || 'The Sheesh Mahal Pavilion');
+      params.set('city', sourceFields.city || 'Udaipur, Rajasthan');
+      if (safeHttpUrl(sourceFields.mapUrl)) params.set('mapUrl', safeHttpUrl(sourceFields.mapUrl));
+      if (sourceFields.eyebrow !== undefined) params.set('eyebrow', sourceFields.eyebrow);
+      if (sourceFields.headline !== undefined) params.set('headline', sourceFields.headline);
+      if (sourceFields.sacredInvocation !== undefined) params.set('sacredInvocation', sourceFields.sacredInvocation);
+      if (sourceFields.requestLine !== undefined) params.set('requestLine', sourceFields.requestLine);
+      if (sourceFields.brideParents !== undefined) params.set('brideParents', sourceFields.brideParents);
+      if (sourceFields.groomParents !== undefined) params.set('groomParents', sourceFields.groomParents);
+      if (sourceFields.host !== undefined) params.set('host', sourceFields.host);
+      if (sourceFields.eldersBlessing !== undefined) params.set('eldersBlessing', sourceFields.eldersBlessing);
+      if (sourceFields.littleOnes !== undefined) params.set('littleOnes', sourceFields.littleOnes);
+      if (sourceFields.eventsHeading !== undefined) params.set('eventsHeading', sourceFields.eventsHeading);
+      if (sourceFields.message !== undefined) params.set('message', sourceFields.message);
+      if (sourceFields.storyTitle1) params.set('storyTitle1', sourceFields.storyTitle1);
+      if (sourceFields.storyDesc1) params.set('storyDesc1', sourceFields.storyDesc1);
+      if (sourceFields.storyTitle2) params.set('storyTitle2', sourceFields.storyTitle2);
+      if (sourceFields.storyDesc2) params.set('storyDesc2', sourceFields.storyDesc2);
+      if (sourceFields.storyTitle3) params.set('storyTitle3', sourceFields.storyTitle3);
+      if (sourceFields.storyDesc3) params.set('storyDesc3', sourceFields.storyDesc3);
+      for (let i = 1; i <= 4; i++) {
+        const gImg = safeUrl((sourceFields as any)[`galleryImg${i}`]);
+        if (gImg) params.set(`galleryImg${i}`, gImg);
+        const gCap = (sourceFields as any)[`galleryCaption${i}`];
+        if (gCap) params.set(`galleryCaption${i}`, String(gCap));
+      }
+      if (safeUrl(sourceFields.venuePhoto)) params.set('venuePhoto', safeUrl(sourceFields.venuePhoto));
+      if (sourceFields.travelLine1) params.set('travelLine1', sourceFields.travelLine1);
+      if (sourceFields.travelLine2) params.set('travelLine2', sourceFields.travelLine2);
+      if (sourceFields.stayTitle) params.set('stayTitle', sourceFields.stayTitle);
+      if (sourceFields.stayInfo) params.set('stayInfo', sourceFields.stayInfo);
+      if (safeUrl(sourceFields.dressPhoto)) params.set('dressPhoto', safeUrl(sourceFields.dressPhoto));
+      if (sourceFields.dressIntro) params.set('dressIntro', sourceFields.dressIntro);
+      if (sourceFields.dress1Title) params.set('dress1Title', sourceFields.dress1Title);
+      if (sourceFields.dress1Note) params.set('dress1Note', sourceFields.dress1Note);
+      if (sourceFields.dress2Title) params.set('dress2Title', sourceFields.dress2Title);
+      if (sourceFields.dress2Note) params.set('dress2Note', sourceFields.dress2Note);
+      if (sourceFields.dress3Title) params.set('dress3Title', sourceFields.dress3Title);
+      if (sourceFields.dress3Note) params.set('dress3Note', sourceFields.dress3Note);
+      if (sourceFields.songTitle) params.set('songTitle', sourceFields.songTitle);
+      if (sourceFields.songSubtitle) params.set('songSubtitle', sourceFields.songSubtitle);
+      if (safeUrl(sourceFields.songCoverPhoto)) params.set('songCoverPhoto', safeUrl(sourceFields.songCoverPhoto));
+      if (sourceFields.closingHeading !== undefined) params.set('closingHeading', sourceFields.closingHeading);
+      if (sourceFields.closingNote !== undefined) params.set('closingNote', sourceFields.closingNote);
+      if (sourceFields.rsvp !== undefined) params.set('rsvp', sourceFields.rsvp);
+      if (Array.isArray(sourceFields.events)) {
+        try {
+          params.set(
+            'eventsJson',
+            JSON.stringify(
+              sourceFields.events.map((ev: any, idx: number) => {
+                const evPhoto = safeUrl(ev?.photo || (sourceFields as any)[`evPhoto${idx + 1}`]);
+                return {
+                  name: ev?.name || '',
+                  icon: ev?.icon || '',
+                  date: ev?.date || '',
+                  time: ev?.time || '',
+                  venue: ev?.venue || '',
+                  ...(evPhoto ? { photo: evPhoto } : {}),
+                };
+              })
+            )
+          );
+        } catch {}
+      }
+      if (sourceFields.weddingDate) params.set('weddingDate', sourceFields.weddingDate);
+      params.set('audioSource', sourceFields.audioSource || '/audio/mangal-rang.mp3');
+      if (sourceFields.audioStartTime !== undefined) params.set('audioStart', String(sourceFields.audioStartTime));
+      if (sourceFields.audioClipDuration !== undefined) params.set('audioDuration', String(sourceFields.audioClipDuration));
+      return `/template-11?${params.toString()}`;
+    }
+
     if (templateKey === 'template-10') {
       if (sourceFields.firstName) params.set('firstName', sourceFields.firstName);
       if (sourceFields.secondName) params.set('secondName', sourceFields.secondName);
@@ -2137,7 +2229,7 @@ export default function CustomizePage() {
     if (sourceFields.rsvp) params.set('rsvp', sourceFields.rsvp);
     if (sourceFields.audioSource) params.set('audioSource', sourceFields.audioSource);
     if (sourceFields.audioStartTime) params.set('audioStart', String(sourceFields.audioStartTime));
-    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/template-07', '/template-08', '/template-09', '/template-10', '/valentine', '/birthday', '/date-planner'];
+    const BUILTIN_ROUTES = ['/template-01', '/template-02', '/template-03', '/template-04', '/template-05', '/template-06', '/template-07', '/template-08', '/template-09', '/template-10', '/template-11', '/valentine', '/birthday', '/date-planner'];
     const defaultTargetPath =
       liveDemoRoute && !BUILTIN_ROUTES.includes(liveDemoRoute)
         ? liveDemoRoute

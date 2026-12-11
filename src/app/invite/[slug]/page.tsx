@@ -154,6 +154,10 @@ export default async function PublicInvitationPage({ params }: Props) {
     searchParams.set("audioSource", String(audioSource));
     searchParams.set("songUrl", String(audioSource));
   }
+  const resolvedSongTitle = snapshotData.fields?.songTitle || snapshotData.customAudioTitle;
+  if (resolvedSongTitle && !searchParams.has("songTitle")) {
+    searchParams.set("songTitle", String(resolvedSongTitle));
+  }
   if (audioStartTime !== undefined && audioStartTime !== null) {
     searchParams.set("audioStartTime", String(audioStartTime));
     searchParams.set("audioStart", String(audioStartTime));
@@ -170,6 +174,14 @@ export default async function PublicInvitationPage({ params }: Props) {
     targetPath = "/valentine";
   } else if (templateId === "tpl-birthday-botanical-04" || template?.liveDemoUrl === "/birthday") {
     targetPath = "/birthday";
+  } else if (
+    templateId === "tpl-wedding-sheesh-mahal-11" ||
+    template?.slug === "sheesh-mahal-mirror-palace-wedding" ||
+    template?.rendererId === "wedding-sheesh-mahal" ||
+    template?.liveDemoUrl === "/template-11" ||
+    template?.liveDemoUrl === "/template-11.html"
+  ) {
+    targetPath = "/template-11";
   } else if (
     templateId === "tpl-wedding-storybook-10" ||
     template?.slug === "lotus-temple-animated-wedding" ||

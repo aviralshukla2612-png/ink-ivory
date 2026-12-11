@@ -289,7 +289,8 @@ export const LiveDemoModal: React.FC<LiveDemoModalProps> = ({
       rawBaseUrl.includes('template-07') ||
       rawBaseUrl.includes('template-08') ||
       rawBaseUrl.includes('template-09') ||
-      rawBaseUrl.includes('template-10')
+      rawBaseUrl.includes('template-10') ||
+      rawBaseUrl.includes('template-11')
     ) {
       return null;
     }
