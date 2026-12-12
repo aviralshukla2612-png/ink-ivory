@@ -233,8 +233,8 @@ function Template03Inner() {
   useEffect(() => {
     if (!isMobileView) {
       const forwardMsg = (e) => {
-        if (e.data && iframeRef.current?.contentWindow) {
-          iframeRef.current.contentWindow.postMessage(e.data, '*');
+        if (e.origin === window.location.origin && e.data && iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(e.data, window.location.origin);
         }
       };
       window.addEventListener('message', forwardMsg);
@@ -467,7 +467,7 @@ function Template03Inner() {
         src={laptopSrc}
         onLoad={() => {
           try {
-            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
+            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, window.location.origin);
           } catch {}
         }}
         title="Template 03 - Karthik & Meenakshi Thirumanam Temple Wedding"

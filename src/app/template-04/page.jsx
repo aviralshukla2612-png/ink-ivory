@@ -67,7 +67,7 @@ function buildInitialState(searchParams) {
         sessionStorage.getItem('ink_ivory_custom_template-04') ||
         sessionStorage.getItem('youaremine_custom_template-04');
       if (raw) sessionCustom = JSON.parse(raw);
-    } catch {}
+    } catch { }
   }
 
   const qFirst = searchParams.get('firstName') ?? searchParams.get('bride');
@@ -143,9 +143,9 @@ function buildInitialState(searchParams) {
       'Join us as we step into forever surrounded by the people who mean the most to us.',
     whatsapp: String(
       searchParams.get('rsvp') ||
-        searchParams.get('whatsapp') ||
-        sessionCustom.rsvp ||
-        '919999999999'
+      searchParams.get('whatsapp') ||
+      sessionCustom.rsvp ||
+      '919999999999'
     ).replace(/[^\d+]/g, '') || '919999999999',
     mainDate,
     mainTime,
@@ -202,8 +202,8 @@ function Template04Inner() {
   useEffect(() => {
     if (!isMobileView) {
       const forwardMsg = (e) => {
-        if (e.data && iframeRef.current?.contentWindow) {
-          iframeRef.current.contentWindow.postMessage(e.data, '*');
+        if (e.origin === window.location.origin && e.data && iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(e.data, window.location.origin);
         }
       };
       window.addEventListener('message', forwardMsg);
@@ -215,7 +215,7 @@ function Template04Inner() {
     audio.preload = 'auto';
     audio.volume = 0.75;
     if (initialState.audioStart > 0) {
-      try { audio.currentTime = initialState.audioStart; } catch {}
+      try { audio.currentTime = initialState.audioStart; } catch { }
     }
     audioRef.current = audio;
 
@@ -242,7 +242,7 @@ function Template04Inner() {
       if (e.data.action === 'resumeAudio') {
         const t = Number(e.data.currentTime);
         if (Number.isFinite(t) && t > 0 && audio.paused) {
-          try { audio.currentTime = t; } catch {}
+          try { audio.currentTime = t; } catch { }
         }
         audio.muted = false;
         audio
@@ -272,13 +272,13 @@ function Template04Inner() {
             p.names !== undefined;
           const parsedCouple = hasNameUpdate
             ? parseCoupleNames(p.names, {
-                firstName: p.firstName ?? p.bride,
-                secondName: p.secondName ?? p.groom,
-                nameJoiner: p.nameJoiner,
-                fallbackFirst: prev.bride || 'Tara',
-                fallbackSecond: prev.groom ?? '',
-                defaultJoiner: prev.joiner || '&',
-              })
+              firstName: p.firstName ?? p.bride,
+              secondName: p.secondName ?? p.groom,
+              nameJoiner: p.nameJoiner,
+              fallbackFirst: prev.bride || 'Tara',
+              fallbackSecond: prev.groom ?? '',
+              defaultJoiner: prev.joiner || '&',
+            })
             : { first: prev.bride, second: prev.groom, joiner: prev.joiner };
           const nextMainDate = p.date || prev.mainDate;
           const nextMainTime = p.time || prev.mainTime;
@@ -304,12 +304,12 @@ function Template04Inner() {
             nextEvents = prev.events.map((ev, idx) =>
               idx === prev.events.length - 1
                 ? {
-                    ...ev,
-                    displayDate: p.date || ev.displayDate,
-                    displayTime: p.time || ev.displayTime,
-                    v: p.venue || ev.v,
-                    a: p.city || ev.a,
-                  }
+                  ...ev,
+                  displayDate: p.date || ev.displayDate,
+                  displayTime: p.time || ev.displayTime,
+                  v: p.venue || ev.v,
+                  a: p.city || ev.a,
+                }
                 : ev
             );
           }
@@ -342,13 +342,13 @@ function Template04Inner() {
           audio.src = p.audioSource;
           audio.load();
           if (p.audioStartTime !== undefined) {
-            try { audio.currentTime = Number(p.audioStartTime) || 0; } catch {}
+            try { audio.currentTime = Number(p.audioStartTime) || 0; } catch { }
           }
           if (!isMutedRef.current) {
-            audio.play().catch(() => {});
+            audio.play().catch(() => { });
           }
         } else if (p.audioStartTime !== undefined) {
-          try { audio.currentTime = Number(p.audioStartTime) || 0; } catch {}
+          try { audio.currentTime = Number(p.audioStartTime) || 0; } catch { }
         }
       }
     };
@@ -370,9 +370,9 @@ function Template04Inner() {
     audio.muted = false;
     setIsMuted(false);
     if (audio.currentTime < 0.5 && customState.audioStart > 0) {
-      try { audio.currentTime = customState.audioStart; } catch {}
+      try { audio.currentTime = customState.audioStart; } catch { }
     }
-    audio.play().catch(() => {});
+    audio.play().catch(() => { });
   };
 
   const toggleSound = () => {
@@ -382,9 +382,9 @@ function Template04Inner() {
       audio.muted = false;
       setIsMuted(false);
       if (audio.currentTime < 0.5 && customState.audioStart > 0) {
-        try { audio.currentTime = customState.audioStart; } catch {}
+        try { audio.currentTime = customState.audioStart; } catch { }
       }
-      audio.play().catch(() => {});
+      audio.play().catch(() => { });
     } else {
       audio.muted = true;
       audio.pause();
@@ -429,8 +429,8 @@ function Template04Inner() {
         src={laptopSrc}
         onLoad={() => {
           try {
-            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
-          } catch {}
+            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, window.location.origin);
+          } catch { }
         }}
         title="Template 04 - Tara & Kabir The Grand Udaipur Palace Wedding"
         className="w-full h-full border-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"

@@ -251,8 +251,8 @@ function Template05Inner() {
   useEffect(() => {
     if (!isMobileView) {
       const forwardMsg = (e) => {
-        if (e.data && iframeRef.current?.contentWindow) {
-          iframeRef.current.contentWindow.postMessage(e.data, '*');
+        if (e.origin === window.location.origin && e.data && iframeRef.current?.contentWindow) {
+          iframeRef.current.contentWindow.postMessage(e.data, window.location.origin);
         }
       };
       window.addEventListener('message', forwardMsg);
@@ -493,7 +493,7 @@ function Template05Inner() {
         src={laptopSrc}
         onLoad={() => {
           try {
-            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, '*');
+            window.parent?.postMessage({ type: 'INK_IVORY_CHILD_FRAME_READY' }, window.location.origin);
           } catch {}
         }}
         title="Template 05 - Arun & Meenakshi Traditional South Indian Wedding Invitation"
