@@ -168,6 +168,8 @@ export interface Template {
   id: string;
   slug: string;
   title: string;
+  seoTitle?: string;
+  seoDescription?: string;
   occasion: OccasionCategory;
   description: string;
   price: number;
