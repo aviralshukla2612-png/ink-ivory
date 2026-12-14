@@ -24,7 +24,7 @@ export function HomeInitialLoader() {
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      <div className="relative w-16 h-16 mb-4 animate-pulse">
+      <div className="relative w-44 h-28 sm:w-56 sm:h-36 mb-4 animate-pulse">
         <Image
           src="/logo.webp"
           alt="You Are Mine"
