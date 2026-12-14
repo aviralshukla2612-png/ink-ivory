@@ -43,7 +43,7 @@ export default function AdminTestimonialsPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/admin/testimonials');
+      const res = await fetch('/api/admin/testimonials', { cache: 'no-store' });
       const json = await res.json();
       if (json.success) setItems(json.data || []);
     } finally {
@@ -118,6 +118,7 @@ export default function AdminTestimonialsPage() {
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this testimonial?')) return;
+    setItems((prev) => prev.filter((item) => item.id !== id));
     await fetch(`/api/admin/testimonials?id=${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });

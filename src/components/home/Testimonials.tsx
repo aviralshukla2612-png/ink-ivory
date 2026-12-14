@@ -113,14 +113,24 @@ export const Testimonials: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/testimonials')
-      .then((r) => r.json())
-      .then((json) => {
-        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
-          setItems(json.data);
-        }
-      })
-      .catch(() => {});
+    const syncTestimonials = () => {
+      fetch('/api/testimonials', { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((json) => {
+          if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+            setItems(json.data);
+          }
+        })
+        .catch(() => {});
+    };
+
+    syncTestimonials();
+    window.addEventListener('focus', syncTestimonials);
+    const interval = setInterval(syncTestimonials, 10000);
+    return () => {
+      window.removeEventListener('focus', syncTestimonials);
+      clearInterval(interval);
+    };
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
