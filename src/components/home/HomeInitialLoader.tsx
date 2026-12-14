@@ -4,25 +4,16 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 
 export function HomeInitialLoader() {
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    try {
-      if (sessionStorage.getItem('yam_home_loaded') === '1') {
-        return;
-      }
-      sessionStorage.setItem('yam_home_loaded', '1');
-      setVisible(true);
-      const fadeTimer = setTimeout(() => setFading(true), 1100);
-      const hideTimer = setTimeout(() => setVisible(false), 1550);
-      return () => {
-        clearTimeout(fadeTimer);
-        clearTimeout(hideTimer);
-      };
-    } catch {
-      // Ignore storage errors
-    }
+    const fadeTimer = setTimeout(() => setFading(true), 1100);
+    const hideTimer = setTimeout(() => setVisible(false), 1550);
+    return () => {
+      clearTimeout(fadeTimer);
+      clearTimeout(hideTimer);
+    };
   }, []);
 
   if (!visible) return null;
