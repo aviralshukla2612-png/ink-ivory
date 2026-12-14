@@ -6,6 +6,7 @@ import { HowItWorks } from '@/components/home/HowItWorks';
 import { WhyChooseInkAndIvory } from '@/components/home/WhyChooseCardly';
 import { Testimonials } from '@/components/home/Testimonials';
 import { JsonLd } from '@/components/seo/JsonLd';
+import { HomeInitialLoader } from '@/components/home/HomeInitialLoader';
 import { buildPageMetadata, SITE_NAME, SITE_URL } from '@/lib/seo';
 
 export const metadata = buildPageMetadata({
@@ -51,6 +52,7 @@ export default function HomePage() {
 
   return (
     <div className="flex flex-col w-full">
+      <HomeInitialLoader />
       <JsonLd data={[organizationSchema, websiteSchema]} />
       {/* SECTION 2: HERO BANNER (Full Viewport Hero Experience) */}
       <HeroSection />

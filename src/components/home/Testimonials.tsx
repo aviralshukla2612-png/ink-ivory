@@ -1,243 +1,375 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { Star, ChevronLeft, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUpRight, PenLine, X, CheckCircle2 } from 'lucide-react';
+
+interface TestimonialItem {
+  id?: string;
+  name: string;
+  role: string;
+  quote: string;
+  rating?: number;
+  image: string;
+  href: string;
+}
+
+const FALLBACK_TESTIMONIALS: TestimonialItem[] = [
+  {
+    name: 'Aarav & Meera',
+    role: 'Sheesh Mahal Theme',
+    quote:
+      'We customized our Sheesh Mahal invite in 10 minutes with our own song and photos. Every guest messaged us asking which studio designed it!',
+    rating: 5,
+    image: '/images/templates/sheesh-mahal-card.webp',
+    href: '/templates/sheesh-mahal-mirror-palace-wedding',
+  },
+  {
+    name: 'Riya & Arjun',
+    role: 'Royal Navy Theme',
+    quote:
+      'Shared our wedding invite across 4 countries. Everyone loved the royal doors animation and custom soundtrack!',
+    rating: 5,
+    image: '/images/templates/royal-navy-wedding-card.jpg',
+    href: '/templates/the-royal-navy-wedding',
+  },
+  {
+    name: 'Kabir & Tara',
+    role: 'Paper Palace Theme',
+    quote:
+      'Sharing one clean link saved us weeks of printing stress. The Hindi/English toggle was a huge hit with our grandparents.',
+    rating: 5,
+    image: '/images/templates/udaipur-palace-wedding-card.webp',
+    href: '/templates/paper-palace-wedding',
+  },
+  {
+    name: 'Karthik & Meenakshi',
+    role: 'Thirumanam Theme',
+    quote:
+      'The typography, music, and interactive RSVP made our South Indian wedding invite feel like a bespoke heirloom.',
+    rating: 5,
+    image: '/images/templates/thirumanam-temple-card.webp',
+    href: '/templates/thirumanam-south-indian-temple-wedding',
+  },
+  {
+    name: 'Shreya & Jay',
+    role: 'Jaipur Palace Theme',
+    quote:
+      'Our family WhatsApp group was flooded with compliments! The animated scenes felt like a mini wedding film.',
+    rating: 5,
+    image: '/images/templates/jaipur-royal-story-card.webp',
+    href: '/templates/royal-jaipur-palace-story',
+  },
+  {
+    name: 'Faran & Shanaya',
+    role: 'Mughal Archway Theme',
+    quote:
+      'The 3D wax-seal envelope opening felt so regal on every phone screen. Effortless to edit and share.',
+    rating: 5,
+    image: '/images/templates/mughal-archway-card.webp',
+    href: '/templates/royal-mughal-archway-wedding',
+  },
+  {
+    name: 'Raghav & Ananya',
+    role: 'Lakeside Terrace Theme',
+    quote:
+      'The watercolor palace art and music together created pure magic. Guests kept replaying it!',
+    rating: 5,
+    image: '/images/templates/lakeside-palace-card.webp',
+    href: '/templates/royal-terrace-palace-wedding',
+  },
+  {
+    name: 'Rhea & Ananya',
+    role: 'Botanical Birthday Theme',
+    quote:
+      'Surprised my sister on her 25th birthday—she literally cried happy tears when the music and photos popped up!',
+    rating: 5,
+    image: '/images/birthday/birthday-preview-card.webp',
+    href: '/templates/interactive-birthday-celebration',
+  },
+];
+
+const THEME_OPTIONS = [
+  { label: 'Sheesh Mahal Theme', image: '/images/templates/sheesh-mahal-card.webp', href: '/templates/sheesh-mahal-mirror-palace-wedding' },
+  { label: 'Royal Navy Theme', image: '/images/templates/royal-navy-wedding-card.jpg', href: '/templates/the-royal-navy-wedding' },
+  { label: 'Paper Palace Theme', image: '/images/templates/udaipur-palace-wedding-card.webp', href: '/templates/paper-palace-wedding' },
+  { label: 'Thirumanam Theme', image: '/images/templates/thirumanam-temple-card.webp', href: '/templates/thirumanam-south-indian-temple-wedding' },
+  { label: 'Jaipur Palace Theme', image: '/images/templates/jaipur-royal-story-card.webp', href: '/templates/royal-jaipur-palace-story' },
+  { label: 'Mughal Archway Theme', image: '/images/templates/mughal-archway-card.webp', href: '/templates/royal-mughal-archway-wedding' },
+  { label: 'Lakeside Terrace Theme', image: '/images/templates/lakeside-palace-card.webp', href: '/templates/royal-terrace-palace-wedding' },
+  { label: 'Botanical Birthday Theme', image: '/images/birthday/birthday-preview-card.webp', href: '/templates/interactive-birthday-celebration' },
+];
 
 export const Testimonials: React.FC = () => {
-  const reviews = [
-    {
-      name: 'Riya & Arjun K.',
-      occasion: 'Royal Navy Wedding Web Page',
-      stars: 5,
-      review:
-        '“We shared our wedding web page digitally with over 300 guests across 4 countries. Everyone commented on how incredibly regal and luxurious the live presentation looked. Saved us so much time and stress!”',
-      initials: 'RA',
-    },
-    {
-      name: 'Dr. Meera Malhotra',
-      occasion: 'Silver Anniversary Web Page',
-      stars: 5,
-      review:
-        '“The typography and botanical gold borders are exquisite. Being able to customize our personal page in minutes and share the live link directly on WhatsApp was wonderful.”',
-      initials: 'MM',
-    },
-    {
-      name: 'Kabir & Tanya',
-      occasion: 'Engagement Announcement Web Page',
-      stars: 5,
-      review:
-        '“You Are Mine is by far the most elegant digital invitation platform we came across. The editor was super smooth and the live web page looked breathtaking on high-density mobile screens.”',
-      initials: 'KT',
-    },
-    {
-      name: 'Ananya Sen',
-      occasion: '30th Birthday Celebration Page',
-      stars: 5,
-      review:
-        '“I personalized my birthday event web page in under 3 minutes. The gold foil details and editorial layout made it look like a custom commission from a luxury studio. Absolutely in love!”',
-      initials: 'AS',
-    },
-    {
-      name: 'Rohan & Pooja Mehta',
-      occasion: 'Regal Baby Shower Page',
-      stars: 5,
-      review:
-        '“Our family loved the interactive web page presentation. Publishing the page and sharing it instantly over WhatsApp was a breeze. We received compliments from every single guest!”',
-      initials: 'RP',
-    },
-  ];
+  const [items, setItems] = useState<TestimonialItem[]>(FALLBACK_TESTIMONIALS);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [themeLabel, setThemeLabel] = useState(THEME_OPTIONS[0].label);
+  const [rating, setRating] = useState(5);
+  const [quote, setQuote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  // Starting with Dr. Meera Malhotra as center (index 1) to match the reference mockup
-  const [centerIndex, setCenterIndex] = useState(1);
-  const [isPaused, setIsPaused] = useState(false);
-  const touchStartX = useRef<number | null>(null);
-
-  const prevReview = useCallback(() => {
-    setCenterIndex((prev) => (prev === 0 ? reviews.length - 1 : prev - 1));
-  }, [reviews.length]);
-
-  const nextReview = useCallback(() => {
-    setCenterIndex((prev) => (prev === reviews.length - 1 ? 0 : prev + 1));
-  }, [reviews.length]);
-
-  // Smooth Auto-Scroll every 2 seconds (pauses ONLY when mouse directly hovers the cards)
   useEffect(() => {
-    if (isPaused) return;
-    const interval = setInterval(() => {
-      nextReview();
-    }, 2000);
-    return () => clearInterval(interval);
-  }, [nextReview, isPaused]);
+    fetch('/api/testimonials')
+      .then((r) => r.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+          setItems(json.data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
-  // Mobile Touch Swipe Handlers
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-  };
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStartX.current === null) return;
-    const touchEndX = e.changedTouches[0].clientX;
-    const diff = touchStartX.current - touchEndX;
-
-    if (diff > 40) {
-      nextReview();
-    } else if (diff < -40) {
-      prevReview();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      const selected = THEME_OPTIONS.find((t) => t.label === themeLabel) || THEME_OPTIONS[0];
+      const res = await fetch('/api/testimonials', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          role: selected.label,
+          rating,
+          quote,
+          image: selected.image,
+          href: selected.href,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setErrorMsg(json?.error || 'Could not submit review.');
+        return;
+      }
+      setItems((prev) => [json.data, ...prev]);
+      setSubmitted(true);
+      setName('');
+      setQuote('');
+      setRating(5);
+      setTimeout(() => {
+        setModalOpen(false);
+        setSubmitted(false);
+      }, 1400);
+    } catch {
+      setErrorMsg('Network error. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-    touchStartX.current = null;
   };
-
-  // Indices for left, center, and right cards
-  const leftIndex = (centerIndex - 1 + reviews.length) % reviews.length;
-  const rightIndex = (centerIndex + 1) % reviews.length;
-
-  const visibleCards = [
-    { review: reviews[leftIndex], isCenter: false, role: 'left', index: leftIndex },
-    { review: reviews[centerIndex], isCenter: true, role: 'center', index: centerIndex },
-    { review: reviews[rightIndex], isCenter: false, role: 'right', index: rightIndex },
-  ];
 
   return (
-    <section className="relative w-full py-16 sm:py-24 border-b border-[#EDE2CF] select-none overflow-hidden bg-[#FAF7F2]">
-      {/* Background Artwork: testimonialbg.webp with NO gradient fog overlay */}
-      <div className="absolute inset-0 z-0 pointer-events-none select-none">
-        <Image
-          src="/testimonialbg.webp"
-          alt="You Are Mine luxury testimonial background"
-          fill
-          sizes="100vw"
-          className="object-cover object-center"
-          loading="lazy"
-        />
+    <section className="relative w-full py-12 md:py-14 overflow-hidden border-t border-[#E6D9C5]/70 bg-[#FAF6F0]">
+      <style>{`
+        @keyframes yamHorizontalMarquee {
+          0% { transform: translate3d(0, 0, 0); }
+          100% { transform: translate3d(-50%, 0, 0); }
+        }
+        .yam-h-marquee {
+          display: flex;
+          width: max-content;
+          will-change: transform;
+          animation: yamHorizontalMarquee 42s linear infinite;
+        }
+        .yam-h-marquee-wrap:hover .yam-h-marquee {
+          animation-play-state: paused;
+        }
+      `}</style>
+
+      {/* Generated Luxury Champagne-Silk & Gold-Foil Background */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-cover bg-center pointer-events-none"
+        style={{
+          backgroundImage: "url('/images/testimonials-bg.jpg')",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-[#FAF6F0]/60 via-[#FAF6F0]/35 to-[#FAF6F0]/70 pointer-events-none"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <div className="text-center max-w-2xl mx-auto">
+          <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#9A7440] mb-1.5">
+            In Their Own Words
+          </p>
+          <h2 className="font-serif text-3xl sm:text-4xl md:text-[42px] font-semibold text-[#1E140B] tracking-tight leading-tight">
+            Couples and families love us
+          </h2>
+          <p className="text-sm sm:text-base text-[#6A5745] mt-1.5">
+            Hover any card to read their story, or share your own experience.
+          </p>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="mt-4 inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#C6A467] bg-white/90 hover:bg-[#1E140B] hover:text-white text-[#1E140B] text-xs font-semibold tracking-wide shadow-sm transition-all cursor-pointer"
+          >
+            <PenLine className="w-3.5 h-3.5" />
+            Write a Review
+          </button>
+        </div>
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Horizontal Marquee with Soft Left/Right Fade */}
+      <div className="yam-h-marquee-wrap relative w-full overflow-hidden">
+        <div className="pointer-events-none absolute inset-y-0 left-0 w-12 sm:w-24 z-20 bg-gradient-to-r from-[#FAF6F0] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 w-12 sm:w-24 z-20 bg-gradient-to-l from-[#FAF6F0] to-transparent" />
 
-        {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          {/* Eyebrow: — REAL EXPERIENCES — */}
-          <div className="flex items-center justify-center gap-3 sm:gap-4 mb-2">
-            <div className="h-[1px] w-10 sm:w-16 bg-[#C5A059]/60" />
-            <span className="text-[10.5px] sm:text-[11.5px] font-semibold tracking-[0.24em] uppercase text-[#9E7B3B]">
-              Real Experiences
-            </span>
-            <div className="h-[1px] w-10 sm:w-16 bg-[#C5A059]/60" />
-          </div>
+        <div className="yam-h-marquee gap-5 px-4">
+          {[...items, ...items].map((item, idx) => (
+            <Link
+              key={`${item.id || item.name}-${idx}`}
+              href={item.href}
+              className="group relative shrink-0 w-[250px] sm:w-[270px] h-[350px] sm:h-[370px] rounded-3xl overflow-hidden border border-[#DFC9A6] shadow-[0_14px_34px_rgba(30,20,11,0.12)] transition-transform duration-300 hover:-translate-y-1.5 hover:border-[#C6A467]"
+            >
+              {/* Full-Bleed Portrait / Template Art */}
+              <Image
+                src={item.image}
+                alt={`${item.name} — ${item.role}`}
+                fill
+                className="object-cover transition-transform duration-700 group-hover:scale-105"
+                sizes="270px"
+              />
 
-          {/* Main Title: Loved by Our Customers */}
-          <h2 className="text-2xl sm:text-3xl md:text-[42px] font-serif font-medium text-[#231C16] tracking-tight leading-tight">
-            Loved by{' '}
-            <span className="italic font-serif text-[#B88E4B] font-medium">
-              Our Customers
-            </span>
-          </h2>
+              {/* Subtle Top-Right Arrow Circle */}
+              <div className="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full border border-white/50 bg-[#1E140B]/35 backdrop-blur-md text-white flex items-center justify-center transition-all duration-300 group-hover:bg-[#C6A467] group-hover:border-[#C6A467] group-hover:scale-105">
+                <ArrowUpRight className="w-4 h-4" />
+              </div>
 
-          {/* Center Gold Crest Ornament */}
-          <div className="flex items-center justify-center mt-2.5 text-[#C5A059]">
-            <span className="text-xs tracking-widest opacity-90">❖</span>
-          </div>
-        </div>
-
-        {/* 3-Card Carousel with Side Navigation Arrows */}
-        <div className="relative max-w-6xl mx-auto flex items-center justify-center gap-2 sm:gap-4 lg:gap-6">
-
-          {/* Previous Arrow Button */}
-          <button
-            onClick={prevReview}
-            aria-label="Previous review"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 border border-[#DFCDAE] text-[#8C6837] shadow-[0_4px_14px_rgba(180,140,80,0.14)] flex items-center justify-center hover:bg-[#FAF4EA] hover:border-[#C5A059] hover:scale-105 active:scale-95 transition-all duration-200 flex-shrink-0 cursor-pointer z-20 backdrop-blur-xs"
-          >
-            <ChevronLeft className="w-5 h-5 stroke-[2.2]" />
-          </button>
-
-          {/* Cards Viewport with Generous Padding to Prevent ANY Border or Shadow Clipping */}
-          <div
-            className="w-full flex-1 py-5 px-1 sm:px-2"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-            onTouchStart={handleTouchStart}
-            onTouchEnd={handleTouchEnd}
-          >
-            {/* Desktop: 3 Cards Row / Mobile: 1 Centered Card */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-6 items-stretch">
-              {visibleCards.map(({ review, isCenter, role, index }) => (
-                <div
-                  key={`${review.name}-${index}`}
-                  onClick={() => !isCenter && setCenterIndex(index)}
-                  className={`transition-all duration-500 ease-out flex ${role === 'left' ? 'hidden md:flex' : ''
-                    } ${role === 'right' ? 'hidden md:flex' : ''
-                    }`}
-                >
-                  {/* Card Container without scaling clipping */}
-                  <div
-                    className={`w-full bg-white rounded-[24px] p-6 sm:p-7 text-left flex flex-col justify-between transition-all duration-300 ${isCenter
-                      ? 'border-2 border-[#C5A059] shadow-[0_16px_36px_-6px_rgba(180,140,80,0.22),0_4px_12px_rgba(0,0,0,0.03)] ring-1 ring-[#C5A059]/30'
-                      : 'border border-[#EDE4D5] shadow-[0_8px_24px_-6px_rgba(180,140,80,0.08)] opacity-95 hover:border-[#C5A059]/60 cursor-pointer'
-                      }`}
-                  >
-                    <div>
-                      {/* 5 Golden Stars (Left-Aligned) */}
-                      <div className="flex items-center gap-1 mb-3.5 text-[#A77B35]">
-                        {[...Array(review.stars)].map((_, i) => (
-                          <Star key={i} className="w-4 h-4 fill-[#A77B35] text-[#A77B35]" />
-                        ))}
-                      </div>
-
-                      {/* Review Quote (Serif Italic) */}
-                      <p className="text-[13px] sm:text-[13.5px] text-[#2C2114] leading-[1.65] font-serif italic mb-6">
-                        {review.review}
-                      </p>
-                    </div>
-
-                    {/* Reviewer Details (Left-Aligned with Top Hairline) */}
-                    <div className="flex items-center gap-3 pt-4 border-t border-[#EDE4D5]/80">
-                      <div className="w-9 h-9 rounded-full bg-[#EFE7D8] text-[#8C6D37] font-serif font-bold text-xs flex items-center justify-center flex-shrink-0">
-                        {review.initials}
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-[13.5px] sm:text-[14px] text-[#231C16] leading-tight">
-                          {review.name}
-                        </h3>
-                        <p className="text-[11px] sm:text-[11.5px] text-[#8C7359] mt-0.5 truncate">
-                          {review.occasion}
-                        </p>
-                      </div>
-                    </div>
-
-                  </div>
+              {/* Frosted Glass Bottom Overlay */}
+              <div className="absolute inset-x-0 bottom-0 z-10 p-4 bg-gradient-to-t from-[#160E08]/95 via-[#160E08]/75 to-transparent backdrop-blur-[6px] transition-all duration-300">
+                <div className="text-[12px] tracking-[0.12em] text-[#E5B95C] mb-1">
+                  {'★'.repeat(Math.min(5, Math.max(1, item.rating || 5)))}
                 </div>
-              ))}
-            </div>
-          </div>
+                <p className="font-serif text-[18px] font-semibold text-white leading-tight">
+                  {item.name}
+                </p>
+                <p className="text-[11.5px] font-medium text-[#E6D5B8] mt-0.5">
+                  {item.role}
+                </p>
 
-          {/* Next Arrow Button */}
-          <button
-            onClick={nextReview}
-            aria-label="Next review"
-            className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 border border-[#DFCDAE] text-[#8C6837] shadow-[0_4px_14px_rgba(180,140,80,0.14)] flex items-center justify-center hover:bg-[#FAF4EA] hover:border-[#C5A059] hover:scale-105 active:scale-95 transition-all duration-200 flex-shrink-0 cursor-pointer z-20 backdrop-blur-xs"
-          >
-            <ChevronRight className="w-5 h-5 stroke-[2.2]" />
-          </button>
-
-        </div>
-
-        {/* Bottom Pagination Dots */}
-        <div className="flex items-center justify-center gap-2 mt-8">
-          {reviews.map((_, i) => (
-            <button
-              key={i}
-              onClick={() => setCenterIndex(i)}
-              aria-label={`Go to review ${i + 1}`}
-              className={`transition-all duration-300 cursor-pointer rounded-full ${centerIndex === i
-                ? 'w-2.5 h-2.5 bg-[#A77B35] ring-2 ring-[#DFCDAE]'
-                : 'w-2 h-2 bg-[#DFCDAE] hover:bg-[#C5A059]'
-                }`}
-            />
+                {/* Quote smoothly expands on hover */}
+                <div className="grid grid-rows-[0fr] group-hover:grid-rows-[1fr] transition-[grid-template-rows] duration-300 ease-out">
+                  <p className="overflow-hidden text-[12px] leading-relaxed text-[#F5EFE6]/95 mt-0 group-hover:mt-2.5">
+                    “{item.quote}”
+                  </p>
+                </div>
+              </div>
+            </Link>
           ))}
         </div>
-
       </div>
+
+      {/* Frontend Write a Review Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-[#FFFDF9] border border-[#DFC9A6] rounded-3xl w-full max-w-md p-6 shadow-2xl relative">
+            <button
+              type="button"
+              onClick={() => setModalOpen(false)}
+              aria-label="Close review modal"
+              className="absolute top-4 right-4 text-[#7A644E] hover:text-[#1E140B] cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9A7440] mb-1">
+              Share Your Story
+            </p>
+            <h3 className="font-serif text-2xl font-semibold text-[#1E140B] mb-4">
+              Write a Review
+            </h3>
+
+            {submitted ? (
+              <div className="py-8 text-center">
+                <CheckCircle2 className="w-10 h-10 text-emerald-600 mx-auto mb-2" />
+                <p className="font-serif text-lg text-[#1E140B]">
+                  Thank you! Your review is now live.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-3.5">
+                <div>
+                  <label className="block text-xs font-semibold text-[#5E4B3B] mb-1">
+                    Your Name(s)
+                  </label>
+                  <input
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                    placeholder="e.g. Aarav & Meera"
+                    className="w-full px-3.5 py-2 rounded-xl border border-[#DFD2BE] bg-white text-sm text-[#1E140B]"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#5E4B3B] mb-1">
+                      Theme Used
+                    </label>
+                    <select
+                      value={themeLabel}
+                      onChange={(e) => setThemeLabel(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-[#DFD2BE] bg-white text-sm text-[#1E140B]"
+                    >
+                      {THEME_OPTIONS.map((t) => (
+                        <option key={t.label} value={t.label}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#5E4B3B] mb-1">
+                      Rating
+                    </label>
+                    <select
+                      value={rating}
+                      onChange={(e) => setRating(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl border border-[#DFD2BE] bg-white text-sm text-[#1E140B]"
+                    >
+                      {[5, 4, 3, 2, 1].map((n) => (
+                        <option key={n} value={n}>
+                          {'★'.repeat(n)} ({n}/5)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#5E4B3B] mb-1">
+                    Your Review
+                  </label>
+                  <textarea
+                    value={quote}
+                    onChange={(e) => setQuote(e.target.value)}
+                    required
+                    rows={3}
+                    placeholder="Tell us how your guests loved the invitation..."
+                    className="w-full px-3.5 py-2 rounded-xl border border-[#DFD2BE] bg-white text-sm text-[#1E140B]"
+                  />
+                </div>
+
+                {errorMsg && <p className="text-xs text-red-600">{errorMsg}</p>}
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full py-2.5 rounded-xl bg-[#1E140B] hover:bg-[#3A2818] text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {submitting ? 'Submitting...' : 'Submit Review'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

@@ -9,6 +9,7 @@ import {
   Layers,
   Sparkles,
   Tag,
+  Star,
   Users,
   FileText,
   Globe,
@@ -62,6 +63,7 @@ const NAV_SECTIONS: NavSection[] = [
       { name: 'Templates Catalog', href: '/admin/templates', icon: Layers, permission: 'TEMPLATES_VIEW' },
       { name: 'Section Builder', href: '/admin/builder', icon: Sparkles, permission: 'TEMPLATES_MANAGE', badge: 'v2' },
       { name: 'Categories', href: '/admin/categories', icon: Tag, permission: 'CATEGORIES_MANAGE' },
+      { name: 'Testimonials', href: '/admin/testimonials', icon: Star, permission: 'TEMPLATES_MANAGE' },
     ],
   },
   {
