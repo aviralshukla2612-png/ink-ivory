@@ -56,26 +56,6 @@ const FAQS = [
     answer:
       'You can choose a template that supports your celebration details and include functions such as Haldi, Mehendi, Sangeet, Wedding, and Reception wherever the design allows.',
   },
-  {
-    question: 'Do my guests need to download an app to view the invitation?',
-    answer:
-      'Your digital invitation is designed to be shared online. Guests can open the invitation through its supported viewing link in a web browser without needing a dedicated invitation app.',
-  },
-  {
-    question: 'Can I choose a different invitation style for my wedding?',
-    answer:
-      'Definitely! Explore our collection of elegant, romantic, and creative invitation designs to find the perfect style that reflects your love story and celebration.',
-  },
-  {
-    question: 'Can I use YouAreMine for occasions other than weddings?',
-    answer:
-      "Yes! YouAreMine is designed for celebrating special moments, including birthdays, anniversaries, Valentine's Day, romantic surprises, and other occasions featured in our collection.",
-  },
-  {
-    question: 'What if I need help creating my invitation?',
-    answer:
-      "We're here to help! If you have questions about choosing a template or personalizing your invitation, reach out to our support team and we'll help you make your special moment memorable.",
-  },
 ];
 
 export const HowItWorks: React.FC = () => {
@@ -127,10 +107,10 @@ export const HowItWorks: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Questions */}
+          {/* Right Column: FAQ */}
           <div className="lg:col-span-7">
             <h2 className="font-serif text-3xl sm:text-4xl md:text-[42px] font-semibold text-[#1E140B] tracking-tight mb-7">
-              Questions
+              FAQ
             </h2>
 
             <div className="divide-y divide-[#E4D6C1] border-t border-b border-[#E4D6C1] bg-[#FFFDF9] rounded-2xl px-5 sm:px-7 shadow-[0_12px_32px_rgba(45,30,15,0.04)]">

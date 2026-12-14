@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Check, Sparkles, ShieldCheck, ArrowRight, HeartHandshake, Zap, Lock } from 'lucide-react';
+import { Check, Sparkles, ShieldCheck, ArrowRight, HeartHandshake, Zap, Lock, Plus, X } from 'lucide-react';
 import { computeDiscountBadge } from '@/lib/pricing-badge';
 
 export default function PricingPage() {
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const inclusions = [
     'Access to any template across all categories (Weddings, Birthdays, Valentine\'s & Dates)',
     'Full real-time personalization (names, stories, ceremonies, dates & venues)',
@@ -203,17 +204,32 @@ export default function PricingPage() {
           <h2 className="font-serif text-2xl font-medium text-[#2C2114] mb-6 text-center">
             Frequently Asked Questions
           </h2>
-          <div className="space-y-5 text-xs sm:text-sm">
-            {faqs.map((f, i) => (
-              <div key={i} className="pb-4 border-b border-[#F0E6D2] last:border-0 last:pb-0">
-                <h3 className="font-semibold text-[#2C2114] mb-1.5">
-                  {f.q}
-                </h3>
-                <p className="text-[#6B533E] leading-relaxed">
-                  {f.a}
-                </p>
-              </div>
-            ))}
+          <div className="divide-y divide-[#F0E6D2] text-xs sm:text-sm">
+            {faqs.map((f, i) => {
+              const isOpen = openFaq === i;
+              return (
+                <div key={i} className="py-4 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq((prev) => (prev === i ? null : i))}
+                    aria-expanded={isOpen}
+                    className="w-full flex items-center justify-between gap-4 text-left cursor-pointer group"
+                  >
+                    <span className="font-semibold text-[#2C2114] group-hover:text-[#8F3A4E] transition-colors">
+                      {f.q}
+                    </span>
+                    <span className="text-[#7A644E] shrink-0">
+                      {isOpen ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <p className="text-[#6B533E] leading-relaxed mt-2 pr-6">
+                      {f.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
