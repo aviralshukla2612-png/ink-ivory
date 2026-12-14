@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { AdminPortalShell } from '@/components/admin/AdminPortalShell';
 import { Plus, Pencil, Trash2, CheckCircle2, EyeOff, Star, X } from 'lucide-react';
 
 interface TestimonialRecord {
@@ -126,8 +125,7 @@ export default function AdminTestimonialsPage() {
   };
 
   return (
-    <AdminPortalShell>
-      <div className="p-6 max-w-6xl mx-auto">
+    <div className="p-6 max-w-6xl mx-auto">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-serif font-bold text-[#23180D]">Testimonials & Reviews</h1>
@@ -316,6 +314,5 @@ export default function AdminTestimonialsPage() {
           </div>
         )}
       </div>
-    </AdminPortalShell>
   );
 }
