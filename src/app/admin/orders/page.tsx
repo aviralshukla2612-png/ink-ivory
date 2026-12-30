@@ -600,6 +600,77 @@ export default function AdminOrdersPage() {
           </div>
         </div>
       )}
+      {/* Order Details Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+          <div className="bg-white border border-[#E7DEC9] rounded-2xl w-full max-w-lg p-6 shadow-xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EFE8DA] pb-3">
+              <div>
+                <h3 className="text-lg font-serif font-semibold text-[#1F1916]">
+                  Order Details
+                </h3>
+                <p className="text-xs font-mono text-[#705E55]">{selectedOrder.orderId}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="p-1.5 rounded-lg text-[#705E55] hover:bg-[#FAF5EE] hover:text-[#1F1916]"
+              >
+                <XCircle className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Status</p>
+                <p className="font-semibold text-[#1F1916] mt-0.5 uppercase">{selectedOrder.status}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Amount</p>
+                <p className="font-semibold text-[#1F1916] mt-0.5">₹{selectedOrder.amount}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Customer Phone</p>
+                <p className="font-semibold text-[#1F1916] mt-0.5">{selectedOrder.customerPhone || '—'}</p>
+              </div>
+              <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Payment Ref</p>
+                <p className="font-mono text-[#1F1916] mt-0.5 truncate">{selectedOrder.paymentId || '—'}</p>
+              </div>
+              <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Template</p>
+                <p className="font-semibold text-[#1F1916] mt-0.5">{selectedOrder.templateTitle}</p>
+              </div>
+              {selectedOrder.slug && (
+                <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Live Invite Link</p>
+                    <p className="font-mono text-[#1F1916] mt-0.5 truncate">/invite/{selectedOrder.slug}</p>
+                  </div>
+                  <a
+                    href={`/invite/${selectedOrder.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#1F1916] text-white text-xs font-semibold shrink-0 hover:bg-[#3A2D26]"
+                  >
+                    Open Invite
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setSelectedOrder(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#FAF5EE] text-[#1F1916] hover:bg-[#EFE8DA]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
