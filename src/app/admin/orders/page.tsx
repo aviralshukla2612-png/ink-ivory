@@ -43,6 +43,8 @@ interface OrderItem {
   statusDisplay: string;
   status: string;
   createdAt: string;
+  inviteSlug?: string | null;
+  customData?: Record<string, any> | null;
 }
 
 export default function AdminOrdersPage() {
@@ -243,11 +245,10 @@ export default function AdminOrdersPage() {
       {/* Toast Feedback */}
       {toast && (
         <div
-          className={`flex items-center justify-between p-3.5 rounded-xl border text-xs font-medium ${
-            toast.type === 'success'
+          className={`flex items-center justify-between p-3.5 rounded-xl border text-xs font-medium ${toast.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
               : 'bg-rose-50 border-rose-200 text-rose-800'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {toast.type === 'success' ? (
@@ -427,7 +428,7 @@ export default function AdminOrdersPage() {
                             >
                               <span className="w-4 h-4 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#25D366]">
                                 <svg className="w-2.5 h-2.5 fill-current" viewBox="0 0 24 24">
-                                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.056-1.109-.074-.539-.17-1.229-.446-2.126-1.246-.994-.886-1.637-1.956-1.879-2.368-.243-.412-.026-.635.18-.84.185-.185.411-.479.617-.719.206-.24.275-.411.411-.686.137-.275.069-.514-.034-.72-.103-.205-.837-2.02-.974-2.355-.137-.336-.275-.29-.411-.29h-.357c-.123 0-.323.046-.492.23-.17.185-.648.634-.648 1.546s.664 1.792.756 1.916c.092.124 1.306 1.994 3.164 2.795.442.19.787.304 1.056.39.444.141.848.121 1.168.073.356-.053 1.096-.448 1.251-.88.154-.432.154-.803.108-.88-.046-.077-.17-.123-.356-.216z"/>
+                                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.698.056-1.109-.074-.539-.17-1.229-.446-2.126-1.246-.994-.886-1.637-1.956-1.879-2.368-.243-.412-.026-.635.18-.84.185-.185.411-.479.617-.719.206-.24.275-.411.411-.686.137-.275.069-.514-.034-.72-.103-.205-.837-2.02-.974-2.355-.137-.336-.275-.29-.411-.29h-.357c-.123 0-.323.046-.492.23-.17.185-.648.634-.648 1.546s.664 1.792.756 1.916c.092.124 1.306 1.994 3.164 2.795.442.19.787.304 1.056.39.444.141.848.121 1.168.073.356-.053 1.096-.448 1.251-.88.154-.432.154-.803.108-.88-.046-.077-.17-.123-.356-.216z" />
                                 </svg>
                               </span>
                               <span>{o.customerPhone}</span>
@@ -475,18 +476,16 @@ export default function AdminOrdersPage() {
                       {/* Status */}
                       <td className="py-3.5 px-4 text-center">
                         <span
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-semibold ${
-                            isPaid
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-semibold ${isPaid
                               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                               : isRefunded
-                              ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                              : 'bg-amber-50 text-amber-700 border border-amber-200'
-                          }`}
+                                ? 'bg-rose-50 text-rose-700 border border-rose-200'
+                                : 'bg-amber-50 text-amber-700 border border-amber-200'
+                            }`}
                         >
                           <span
-                            className={`w-1.5 h-1.5 rounded-full ${
-                              isPaid ? 'bg-emerald-500' : isRefunded ? 'bg-rose-500' : 'bg-amber-500'
-                            }`}
+                            className={`w-1.5 h-1.5 rounded-full ${isPaid ? 'bg-emerald-500' : isRefunded ? 'bg-rose-500' : 'bg-amber-500'
+                              }`}
                           />
                           {o.statusDisplay}
                         </span>
@@ -642,6 +641,41 @@ export default function AdminOrdersPage() {
                 <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Template</p>
                 <p className="font-semibold text-[#1F1916] mt-0.5">{selectedOrder.templateTitle}</p>
               </div>
+              {selectedOrder.inviteSlug && (
+                <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA] flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Live Invite Link</p>
+                    <p className="font-mono text-[#1F1916] mt-0.5 truncate">/invite/{selectedOrder.inviteSlug}</p>
+                  </div>
+                  <a
+                    href={`/invite/${selectedOrder.inviteSlug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-3 py-1.5 rounded-lg bg-[#1F1916] text-white text-xs font-semibold shrink-0 hover:bg-[#3A2D26]"
+                  >
+                    Open Invite
+                  </a>
+                </div>
+              )}
+              {selectedOrder.customData && (
+                <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA] space-y-1">
+                  <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Client Edited Data</p>
+                  <p className="font-semibold text-[#1F1916]">
+                    {selectedOrder.customData.names ||
+                      [selectedOrder.customData.firstName, selectedOrder.customData.secondName]
+                        .filter(Boolean)
+                        .join(' & ') ||
+                      '—'}
+                  </p>
+                  {(selectedOrder.customData.date || selectedOrder.customData.venue) && (
+                    <p className="text-[#5E4B3B]">
+                      {[selectedOrder.customData.date, selectedOrder.customData.venue]
+                        .filter(Boolean)
+                        .join(' • ')}
+                    </p>
+                  )}
+                </div>
+              )}
               {selectedOrder.draftId && (
                 <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
                   <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Draft ID</p>

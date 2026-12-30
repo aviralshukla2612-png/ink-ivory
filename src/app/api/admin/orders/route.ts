@@ -25,11 +25,18 @@ export async function GET(request: NextRequest) {
   const result = await store.listOrders({ page, limit, search, status });
   const allTemplates = await store.getAllTemplates();
   const templateMap = new Map(allTemplates.map((t) => [t.id, t]));
+  const allPubs = await store.listPublications();
+  const pubByDraft = new Map(allPubs.map((p) => [p.draftId, p]));
+  const allDrafts = await store.listDrafts({});
+  const draftById = new Map(allDrafts.map((d) => [d.id, d]));
 
   const items = result.items.map((o) => {
     const tpl = templateMap.get(o.templateId);
+    const pub = (o.draftId ? pubByDraft.get(o.draftId) : undefined) as any;
+    const draft = (o.draftId ? draftById.get(o.draftId) : undefined) as any;
     const phone = o.customerPhone && o.customerPhone !== '—' ? o.customerPhone : '—';
     const platform = o.platform || 'Website';
+    const customData = pub?.customization || draft?.customization || pub?.customData || draft?.customData || null;
 
     return {
       ...o,
@@ -41,6 +48,8 @@ export async function GET(request: NextRequest) {
       paymentId: o.paymentId || '—',
       amountRupees: o.amountRupees || Math.round((o.amount || 0) / 100),
       statusDisplay: o.status === 'PAID' ? 'Paid' : o.status === 'REFUNDED' ? 'Refunded' : 'Pending',
+      inviteSlug: pub?.publicSlug || pub?.slug || null,
+      customData,
     };
   });
 
