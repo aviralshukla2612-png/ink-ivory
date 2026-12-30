@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       paymentId: o.paymentId || '—',
       amountRupees: o.amountRupees || Math.round((o.amount || 0) / 100),
       statusDisplay: o.status === 'PAID' ? 'Paid' : o.status === 'REFUNDED' ? 'Refunded' : 'Pending',
-      inviteSlug: (pub as any)?.publicSlug || (pub as any)?.slug || null,
+      inviteSlug: (pub as any)?.publicSlug || (pub as any)?.slug || pub?.invitationId || null,
       customData,
     };
   });
