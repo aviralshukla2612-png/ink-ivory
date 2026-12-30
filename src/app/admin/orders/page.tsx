@@ -628,7 +628,7 @@ export default function AdminOrdersPage() {
               </div>
               <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
                 <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Amount</p>
-                <p className="font-semibold text-[#1F1916] mt-0.5">₹{selectedOrder.amount}</p>
+                <p className="font-semibold text-[#1F1916] mt-0.5">₹{selectedOrder.amountRupees}</p>
               </div>
               <div className="p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
                 <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Customer Phone</p>
@@ -642,20 +642,10 @@ export default function AdminOrdersPage() {
                 <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Template</p>
                 <p className="font-semibold text-[#1F1916] mt-0.5">{selectedOrder.templateTitle}</p>
               </div>
-              {selectedOrder.slug && (
-                <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA] flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Live Invite Link</p>
-                    <p className="font-mono text-[#1F1916] mt-0.5 truncate">/invite/{selectedOrder.slug}</p>
-                  </div>
-                  <a
-                    href={`/invite/${selectedOrder.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-[#1F1916] text-white text-xs font-semibold shrink-0 hover:bg-[#3A2D26]"
-                  >
-                    Open Invite
-                  </a>
+              {selectedOrder.draftId && (
+                <div className="col-span-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EFE8DA]">
+                  <p className="text-[#8B7566] uppercase tracking-wider text-[10px]">Draft ID</p>
+                  <p className="font-mono text-[#1F1916] mt-0.5 truncate">{selectedOrder.draftId}</p>
                 </div>
               )}
             </div>
