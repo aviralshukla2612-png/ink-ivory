@@ -207,9 +207,7 @@ export async function middleware(request: NextRequest) {
         "img-src 'self' data: blob: https:",
         "media-src 'self' data: blob: https:",
         connectSrc,
-        isAdminPage
-          ? "frame-src 'self'"
-          : "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.facebook.com",
+        "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://cdn.razorpay.com https://www.facebook.com",
         "object-src 'none'",
         isAdminPage
           ? "frame-ancestors 'none'"
