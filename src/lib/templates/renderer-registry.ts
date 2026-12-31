@@ -21,6 +21,18 @@ export interface RendererDefinition {
 }
 
 export const APPROVED_RENDERER_REGISTRY: Record<string, RendererDefinition> = {
+  "wedding-night-island": {
+    id: "wedding-night-island",
+    name: "A Night to Remember 3D Island",
+    category: "Wedding",
+    tier: "ROYAL",
+    description: "Interactive 3D moonlit island with floating memories, 5-photo gallery, personal letter, and custom music.",
+    targetRoute: "/template-12",
+    supportedSections: ["hero", "story", "memories", "music"],
+    defaultPriceINR: 299,
+    previewThumbnail: "/images/templates/a-night-to-remember-card.jpg",
+    isAvailable: true,
+  },
   "wedding-imperial-navy": {
     id: "wedding-imperial-navy",
     name: "Imperial Navy Moving Gate",
