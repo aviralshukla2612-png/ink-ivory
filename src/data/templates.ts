@@ -760,7 +760,7 @@ export const templatesData: Template[] = [
     discountBadge: '70% OFF',
     isFree: false,
     isFeatured: true,
-    previewImage: '/images/templates/sheesh-mahal-card.webp',
+    previewImage: '/images/templates/a-night-to-remember-card.jpg',
     badge: '✨ 3D ISLAND • INTERACTIVE',
     rating: 4.9,
     reviewsCount: 42,
