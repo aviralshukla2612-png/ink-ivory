@@ -2513,12 +2513,24 @@ export default function CustomizePage() {
             <div
               className={`md:col-span-6 lg:col-span-7 p-3 sm:p-6 flex-col items-center justify-between h-full min-h-0 overflow-y-auto overflow-x-hidden relative md:sticky md:top-0 ${mobileView === 'preview' ? 'flex' : 'hidden md:flex'
                 }`}
-              style={{ backgroundColor: templateId === 'tpl-wedding-night-12' ? '#071426' : studioStageTheme.baseColor }}
+              style={{
+                backgroundColor:
+                  templateId === 'tpl-wedding-night-12'
+                    ? '#071426'
+                    : templateId === 'tpl-valentine-promise-13'
+                      ? '#07181d'
+                      : studioStageTheme.baseColor,
+              }}
             >
               {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
-              {templateId !== 'tpl-wedding-night-12' && (
+              {templateId === 'tpl-valentine-promise-13' ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{ backgroundImage: "url('/images/templates/midnight-promise-bg.jpg')" }}
+                />
+              ) : templateId !== 'tpl-wedding-night-12' ? (
                 <StageBackdropLayer theme={studioStageTheme} variant="studio" />
-              )}
+              ) : null}
 
               {/* Header Status Badge */}
               <div

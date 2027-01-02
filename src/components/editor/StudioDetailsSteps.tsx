@@ -418,9 +418,13 @@ export function StudioDetailsSteps({
   const isWedding =
     templateKey !== 'valentine' &&
     templateKey !== 'birthday' &&
-    templateKey !== 'date-planner';
+    templateKey !== 'date-planner' &&
+    templateKey !== 'template-13';
 
-  const hasFamilyStep = templateKey !== 'valentine' && templateKey !== 'template-09';
+  const hasFamilyStep =
+    templateKey !== 'valentine' &&
+    templateKey !== 'template-09' &&
+    templateKey !== 'template-13';
   const hasPhotoStep = photoConfig.totalSlots > 0;
 
   let nextNum = 1;
