@@ -782,7 +782,7 @@ function getDefaultData(): DBStore {
         designConfig: { themeColor: "#071426", accentColor: "#FFD28A" },
       },
       {
-        id: "tpl-valentine-promise-13",
+        id: "tpl-valentine-propose-13",
         slug: "midnight-promise",
         title: "Aarav & Meera — Midnight Promise",
         occasion: "Valentine's Day",
@@ -883,7 +883,7 @@ function getDefaultData(): DBStore {
       { id: "prc_storybook_lotus", templateId: "tpl-wedding-storybook-10", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_sheesh_mahal", templateId: "tpl-wedding-sheesh-mahal-11", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_night_to_remember", templateId: "tpl-wedding-night-12", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
-      { id: "prc_midnight_promise", templateId: "tpl-valentine-promise-13", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
+      { id: "prc_midnight_promise", templateId: "tpl-valentine-propose-13", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_eternal_rose", templateId: "tpl-valentine-rose-14", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_chocolate_day", templateId: "tpl-valentine-chocolate-15", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },
       { id: "prc_teddy_day", templateId: "tpl-valentine-teddy-16", currency: "INR", amount: 29900, promotionalPrice: 29900, originalPrice: 99900, discountPercent: 70, isActive: true },

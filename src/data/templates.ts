@@ -798,7 +798,7 @@ export const templatesData: Template[] = [
     },
   },
   {
-    id: 'tpl-valentine-promise-13',
+    id: 'tpl-valentine-propose-13',
     slug: 'midnight-promise',
     title: 'Aarav & Meera — Midnight Promise',
     seoTitle: 'Midnight Promise — Interactive Propose & Promise Day Card | You Are Mine',

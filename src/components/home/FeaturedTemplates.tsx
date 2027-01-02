@@ -43,7 +43,7 @@ export const FeaturedTemplates: React.FC = () => {
     allTemplates.find((t) => t.id === 'tpl-wedding-sheesh-mahal-11'),
     allTemplates.find((t) => t.id === 'tpl-wedding-night-12'),
     allTemplates.find((t) => t.id === 'tpl-valentine-rose-14'),
-    allTemplates.find((t) => t.id === 'tpl-valentine-promise-13'),
+    allTemplates.find((t) => t.id === 'tpl-valentine-propose-13'),
     allTemplates.find((t) => t.id === 'tpl-valentine-chocolate-15'),
     allTemplates.find((t) => t.id === 'tpl-valentine-teddy-16'),
     allTemplates.find((t) => t.id === 'tpl-birthday-botanical-04'),
@@ -115,8 +115,8 @@ export const FeaturedTemplates: React.FC = () => {
                 key={tab}
                 onClick={() => setActiveTab(tab)}
                 className={`px-4 py-1.5 rounded-full text-xs transition-all duration-150 cursor-pointer ${activeTab === tab
-                    ? 'bg-[#8F6E3B] text-white font-semibold shadow-xs'
-                    : 'bg-[#EDE2CF]/60 text-[#49341F] font-medium hover:bg-[#EDE2CF]'
+                  ? 'bg-[#8F6E3B] text-white font-semibold shadow-xs'
+                  : 'bg-[#EDE2CF]/60 text-[#49341F] font-medium hover:bg-[#EDE2CF]'
                   }`}
               >
                 {tab}

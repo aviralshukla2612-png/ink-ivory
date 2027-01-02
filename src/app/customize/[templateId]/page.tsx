@@ -253,9 +253,10 @@ export default function CustomizePage() {
     if (
       route === '/template-13' ||
       templateId === 'template-13' ||
+      templateId === 'tpl-valentine-propose-13' ||
       templateId === 'tpl-valentine-promise-13' ||
       templateId === 'midnight-promise' ||
-      baseTemplate.id === 'tpl-valentine-promise-13' ||
+      baseTemplate.id === 'tpl-valentine-propose-13' ||
       baseTemplate.liveDemoUrl === '/template-13'
     ) {
       return 'template-13';
@@ -2567,7 +2568,7 @@ export default function CustomizePage() {
                 backgroundColor:
                   templateId === 'tpl-wedding-night-12'
                     ? '#071426'
-                    : templateId === 'tpl-valentine-promise-13'
+                    : templateId === 'tpl-valentine-propose-13'
                       ? '#07181d'
                       : templateId === 'tpl-valentine-rose-14'
                         ? '#2b0912'
@@ -2579,7 +2580,7 @@ export default function CustomizePage() {
               }}
             >
               {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
-              {templateId === 'tpl-valentine-promise-13' ? (
+              {templateId === 'tpl-valentine-propose-13' ? (
                 <div
                   className="absolute inset-0 bg-cover bg-center pointer-events-none"
                   style={{ backgroundImage: "url('/images/templates/midnight-promise-bg.jpg')" }}
