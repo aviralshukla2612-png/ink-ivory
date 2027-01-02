@@ -992,9 +992,9 @@ export const templatesData: Template[] = [
       city: '',
       message:
         'A little teddy to remind you that you are always close to my heart. Soft, cute and full of love… just like you!',
-      songTitle: 'Alfaaz',
-      songSubtitle: 'Romantic',
-      audioSource: '/audio/alfaaz.mp3',
+      songTitle: 'Tum Prem Ho',
+      songSubtitle: 'Romantic Melody',
+      audioSource: '/audio/tum-prem-ho.mp3',
       audioStartTime: 0,
     },
     designConfig: {
