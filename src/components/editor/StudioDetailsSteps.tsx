@@ -249,6 +249,34 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         galleryCount: 0,
         totalSlots: 2,
       };
+    case 'template-12':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 5,
+        totalSlots: 5,
+      };
+    case 'template-13':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 6,
+        totalSlots: 6,
+      };
     default:
       return {
         hasHeroPhoto: false,
