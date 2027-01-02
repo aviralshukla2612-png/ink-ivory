@@ -42,6 +42,7 @@ export const FeaturedTemplates: React.FC = () => {
     allTemplates.find((t) => t.id === 'tpl-wedding-storybook-10'),
     allTemplates.find((t) => t.id === 'tpl-wedding-sheesh-mahal-11'),
     allTemplates.find((t) => t.id === 'tpl-wedding-night-12'),
+    allTemplates.find((t) => t.id === 'tpl-valentine-promise-13'),
     allTemplates.find((t) => t.id === 'tpl-birthday-botanical-04'),
     allTemplates.find((t) => t.id === 'tpl-valentine-interactive-05'),
     allTemplates.find((t) => t.id === 'tpl-date-planner-07'),
