@@ -395,6 +395,7 @@ dialog{border:0;padding:0;color:var(--ivory);background:#12050af7;max-width:none
     try {
       sessionStorage.setItem('inkIvoryCustomData', JSON.stringify(data.payload));
     } catch (e) {}
+    window.location.reload();
   });
 })();
 </script>

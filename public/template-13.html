@@ -530,8 +530,7 @@ window.MP_DEFAULTS = {
     try {
       sessionStorage.setItem('inkIvoryCustomData', JSON.stringify(data.payload));
     } catch (e) {}
-    if (data.payload.firstName) window.MP_CONFIG.sender = data.payload.firstName;
-    if (data.payload.secondName) window.MP_CONFIG.recipient = data.payload.secondName;
+    window.location.reload();
   });
 })();
 </script>
