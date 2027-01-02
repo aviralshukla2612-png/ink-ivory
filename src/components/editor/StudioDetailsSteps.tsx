@@ -419,11 +419,13 @@ export function StudioDetailsSteps({
     templateKey !== 'valentine' &&
     templateKey !== 'birthday' &&
     templateKey !== 'date-planner' &&
+    templateKey !== 'template-12' &&
     templateKey !== 'template-13';
 
   const hasFamilyStep =
     templateKey !== 'valentine' &&
     templateKey !== 'template-09' &&
+    templateKey !== 'template-12' &&
     templateKey !== 'template-13';
   const hasPhotoStep = photoConfig.totalSlots > 0;
 
