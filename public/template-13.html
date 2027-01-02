@@ -482,7 +482,7 @@ window.MP_DEFAULTS = {
   if ((v = pick('date', null))) cfg.date = v;
   if ((v = pick('openingHeading', pick('tagline', null)))) cfg.openingHeading = v;
   if ((v = pick('openingMessage', pick('welcomeMessage', null)))) cfg.openingMessage = v;
-  if ((v = pick('letter', pick('loveLetter', null)))) cfg.letter = v;
+  if ((v = pick('letter', pick('loveLetter', pick('message', null))))) cfg.letter = v;
   if ((v = pick('question', null))) cfg.question = v;
   if ((v = pick('acceptance', null))) cfg.acceptance = v;
   if ((v = pick('closing', null))) cfg.closing = v;
