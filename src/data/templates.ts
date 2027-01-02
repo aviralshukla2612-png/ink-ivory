@@ -832,7 +832,7 @@ export const templatesData: Template[] = [
       venue: 'Our Quiet Place',
       city: '',
       message:
-        'Some moments are too beautiful to express in words. Tonight, I want to share one with you.',
+        'My Love,\n\nEvery moment with you feels so special.\n\nYou bring happiness, peace and so much meaning to my life.\n\nFrom our little talks to our biggest dreams, I just want to keep sharing everything with you.\n\nAnd today, I want to ask you something that has been in my heart for a long time.',
       songTitle: 'Arz Kiya Hai — Anuv Jain × Lost Stories',
       songSubtitle: 'Coke Studio Bharat',
       audioSource: '/audio/arz-kiya-hai.mp3',
@@ -885,7 +885,7 @@ export const templatesData: Template[] = [
       venue: '',
       city: '',
       message:
-        'If I could give you a rose for every time you made me smile, you would have an entire garden.',
+        'My Love,\n\nIf I could give you a rose for every time you made me smile, you would have an entire garden.\n\nYou make ordinary moments feel extraordinary.\n\nNo matter how many flowers bloom in this world, you will always be my favorite.\n\nHappy Rose Day, my love.\n\nForever yours,',
       songTitle: 'Valentine Theme',
       songSubtitle: 'Romantic Instrumental',
       audioSource: '/audio/valentine-theme.mp3',
