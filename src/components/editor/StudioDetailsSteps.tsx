@@ -463,14 +463,18 @@ export function StudioDetailsSteps({
     templateKey !== 'date-planner' &&
     templateKey !== 'template-12' &&
     templateKey !== 'template-13' &&
-    templateKey !== 'template-14';
+    templateKey !== 'template-14' &&
+    templateKey !== 'template-15' &&
+    templateKey !== 'template-16';
 
   const hasFamilyStep =
     templateKey !== 'valentine' &&
     templateKey !== 'template-09' &&
     templateKey !== 'template-12' &&
     templateKey !== 'template-13' &&
-    templateKey !== 'template-14';
+    templateKey !== 'template-14' &&
+    templateKey !== 'template-15' &&
+    templateKey !== 'template-16';
   const hasPhotoStep = photoConfig.totalSlots > 0;
 
   let nextNum = 1;

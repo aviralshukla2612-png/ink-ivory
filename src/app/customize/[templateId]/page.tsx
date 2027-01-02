@@ -221,6 +221,26 @@ export default function CustomizePage() {
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
     if (
+      route === '/template-16' ||
+      templateId === 'template-16' ||
+      templateId === 'tpl-valentine-teddy-16' ||
+      templateId === 'teddy-day' ||
+      baseTemplate.id === 'tpl-valentine-teddy-16' ||
+      baseTemplate.liveDemoUrl === '/template-16'
+    ) {
+      return 'template-16';
+    }
+    if (
+      route === '/template-15' ||
+      templateId === 'template-15' ||
+      templateId === 'tpl-valentine-chocolate-15' ||
+      templateId === 'chocolate-day' ||
+      baseTemplate.id === 'tpl-valentine-chocolate-15' ||
+      baseTemplate.liveDemoUrl === '/template-15'
+    ) {
+      return 'template-15';
+    }
+    if (
       route === '/template-14' ||
       templateId === 'template-14' ||
       templateId === 'tpl-valentine-rose-14' ||
@@ -2551,7 +2571,11 @@ export default function CustomizePage() {
                       ? '#07181d'
                       : templateId === 'tpl-valentine-rose-14'
                         ? '#2b0912'
-                        : studioStageTheme.baseColor,
+                        : templateId === 'tpl-valentine-chocolate-15'
+                          ? '#2b140d'
+                          : templateId === 'tpl-valentine-teddy-16'
+                            ? '#3a0d19'
+                            : studioStageTheme.baseColor,
               }}
             >
               {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
@@ -2564,6 +2588,16 @@ export default function CustomizePage() {
                 <div
                   className="absolute inset-0 bg-cover bg-center pointer-events-none"
                   style={{ backgroundImage: "url('/images/templates/eternal-rose-bg.jpg')" }}
+                />
+              ) : templateId === 'tpl-valentine-chocolate-15' ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{ backgroundImage: "url('/images/templates/chocolate-day-bg.jpg')" }}
+                />
+              ) : templateId === 'tpl-valentine-teddy-16' ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{ backgroundImage: "url('/images/templates/teddy-day-bg.jpg')" }}
                 />
               ) : templateId !== 'tpl-wedding-night-12' ? (
                 <StageBackdropLayer theme={studioStageTheme} variant="studio" />
