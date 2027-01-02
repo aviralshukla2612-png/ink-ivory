@@ -886,9 +886,9 @@ export const templatesData: Template[] = [
       city: '',
       message:
         'My Love,\n\nIf I could give you a rose for every time you made me smile, you would have an entire garden.\n\nYou make ordinary moments feel extraordinary.\n\nNo matter how many flowers bloom in this world, you will always be my favorite.\n\nHappy Rose Day, my love.\n\nForever yours,',
-      songTitle: 'Valentine Theme',
-      songSubtitle: 'Romantic Instrumental',
-      audioSource: '/audio/valentine-theme.mp3',
+      songTitle: 'Alfaaz',
+      songSubtitle: 'Romantic',
+      audioSource: '/audio/alfaaz.mp3',
       audioStartTime: 0,
     },
     designConfig: {
@@ -939,9 +939,9 @@ export const templatesData: Template[] = [
       city: '',
       message:
         'A sweet day to tell you how special you are to me. Wrapped with love, filled with sweetness, just for you.',
-      songTitle: 'Valentine Theme',
-      songSubtitle: 'Romantic Instrumental',
-      audioSource: '/audio/valentine-theme.mp3',
+      songTitle: 'Alfaaz',
+      songSubtitle: 'Romantic',
+      audioSource: '/audio/alfaaz.mp3',
       audioStartTime: 0,
     },
     designConfig: {
@@ -992,9 +992,9 @@ export const templatesData: Template[] = [
       city: '',
       message:
         'A little teddy to remind you that you are always close to my heart. Soft, cute and full of love… just like you!',
-      songTitle: 'Valentine Theme',
-      songSubtitle: 'Romantic Instrumental',
-      audioSource: '/audio/valentine-theme.mp3',
+      songTitle: 'Alfaaz',
+      songSubtitle: 'Romantic',
+      audioSource: '/audio/alfaaz.mp3',
       audioStartTime: 0,
     },
     designConfig: {
