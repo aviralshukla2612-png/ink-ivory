@@ -476,16 +476,17 @@ window.MP_DEFAULTS = {
   }
 
   var cfg = window.MP_CONFIG || {};
-  cfg.sender = pick('firstName', pick('sender', cfg.sender));
-  cfg.recipient = pick('secondName', pick('recipient', cfg.recipient));
-  cfg.date = pick('date', cfg.date);
-  cfg.openingHeading = pick('openingHeading', pick('tagline', cfg.openingHeading));
-  cfg.openingMessage = pick('openingMessage', pick('welcomeMessage', cfg.openingMessage));
-  cfg.letter = pick('letter', pick('loveLetter', cfg.letter));
-  cfg.question = pick('question', cfg.question);
-  cfg.acceptance = pick('acceptance', cfg.acceptance);
-  cfg.closing = pick('closing', cfg.closing);
-  cfg.nightHeading = pick('nightHeading', cfg.nightHeading);
+  var v;
+  if ((v = pick('firstName', pick('sender', null)))) cfg.sender = v;
+  if ((v = pick('secondName', pick('recipient', null)))) cfg.recipient = v;
+  if ((v = pick('date', null))) cfg.date = v;
+  if ((v = pick('openingHeading', pick('tagline', null)))) cfg.openingHeading = v;
+  if ((v = pick('openingMessage', pick('welcomeMessage', null)))) cfg.openingMessage = v;
+  if ((v = pick('letter', pick('loveLetter', null)))) cfg.letter = v;
+  if ((v = pick('question', null))) cfg.question = v;
+  if ((v = pick('acceptance', null))) cfg.acceptance = v;
+  if ((v = pick('closing', null))) cfg.closing = v;
+  if ((v = pick('nightHeading', null))) cfg.nightHeading = v;
 
   // Photos 1-6
   var basePhotos = (window.MP_DEFAULTS && window.MP_DEFAULTS.photos) ? window.MP_DEFAULTS.photos.map(function(p) { return Object.assign({}, p); }) : [];

@@ -221,6 +221,26 @@ export default function CustomizePage() {
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
     if (
+      route === '/template-13' ||
+      templateId === 'template-13' ||
+      templateId === 'tpl-valentine-promise-13' ||
+      templateId === 'midnight-promise' ||
+      baseTemplate.id === 'tpl-valentine-promise-13' ||
+      baseTemplate.liveDemoUrl === '/template-13'
+    ) {
+      return 'template-13';
+    }
+    if (
+      route === '/template-12' ||
+      templateId === 'template-12' ||
+      templateId === 'tpl-wedding-night-12' ||
+      templateId === 'a-night-to-remember' ||
+      baseTemplate.id === 'tpl-wedding-night-12' ||
+      baseTemplate.liveDemoUrl === '/template-12'
+    ) {
+      return 'template-12';
+    }
+    if (
       route === '/template-11' ||
       templateId === 'template-11' ||
       templateId === 'tpl-wedding-sheesh-mahal-11' ||
