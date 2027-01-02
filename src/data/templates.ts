@@ -813,7 +813,7 @@ export const templatesData: Template[] = [
     discountBadge: '70% OFF',
     isFree: false,
     isFeatured: true,
-    previewImage: '/images/templates/couple-engagement-garden.png',
+    previewImage: '/images/templates/midnight-promise-card.jpg',
     badge: '💍 PROMISE DAY • INTERACTIVE',
     rating: 4.9,
     reviewsCount: 38,
