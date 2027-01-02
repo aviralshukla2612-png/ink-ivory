@@ -573,6 +573,13 @@ window.TEDDY_DAY_DATA = {
     cfg.welcome.heading = v;
   }
 
+  if (cfg.memories && Array.isArray(cfg.memories.photos)) {
+    for (var i = 0; i < cfg.memories.photos.length; i++) {
+      var pUrl = pick('photo' + (i + 1), null);
+      if (pUrl) cfg.memories.photos[i].src = pUrl;
+    }
+  }
+
   window.addEventListener('message', function(event) {
     var data = event.data;
     if (!data || data.type !== 'INK_IVORY_CUSTOM_UPDATE' || !data.payload) return;

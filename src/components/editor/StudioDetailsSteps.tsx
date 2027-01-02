@@ -291,6 +291,21 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         galleryCount: 4,
         totalSlots: 4,
       };
+    case 'template-15':
+    case 'template-16':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 6,
+        totalSlots: 6,
+      };
     default:
       return {
         hasHeroPhoto: false,
@@ -1449,8 +1464,8 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-            {/* Gallery Photo Slots for template-12 (5 photos), template-13 (6 photos), and template-14 (4 photos) */}
-            {(templateKey === 'template-12' || templateKey === 'template-13' || templateKey === 'template-14') && (
+            {/* Gallery Photo Slots for template-12 (5), template-13 (6), template-14 (4), template-15 (6), template-16 (6) */}
+            {(templateKey === 'template-12' || templateKey === 'template-13' || templateKey === 'template-14' || templateKey === 'template-15' || templateKey === 'template-16') && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {Array.from({ length: photoConfig.galleryCount }, (_, idx) => {
                   const num = idx + 1;

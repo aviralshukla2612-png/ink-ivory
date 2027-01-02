@@ -426,6 +426,13 @@ window.CHOCOLATE_DAY_CONFIG = {
     cfg.welcome.heading = v;
   }
 
+  if (cfg.memories && Array.isArray(cfg.memories.photos)) {
+    for (var i = 0; i < cfg.memories.photos.length; i++) {
+      var pUrl = pick('photo' + (i + 1), null);
+      if (pUrl) cfg.memories.photos[i].src = pUrl;
+    }
+  }
+
   var audioSrc = pick('audioSource', '/audio/valentine-theme.mp3');
   if (cfg.music) {
     cfg.music.src = audioSrc === 'none' ? '' : audioSrc;
