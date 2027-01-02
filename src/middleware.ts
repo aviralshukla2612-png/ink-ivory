@@ -151,7 +151,7 @@ export async function middleware(request: NextRequest) {
 
   const isApiRoute = pathname.startsWith("/api/");
   const isAdminPage = pathname === "/admin" || pathname.startsWith("/admin/");
-  const isStaticHtmlTemplate = /^\/(?:template-(?:0[1-9]|1[0-3])\.html|template-01\/index\.html)$/i.test(pathname);
+  const isStaticHtmlTemplate = /^\/(?:template-(?:0[1-9]|1[0-4])\.html|template-01\/index\.html)$/i.test(pathname);
   const isEmbeddableTemplate = /^\/(?:embed\/[^/]+|template-(?:0[1-9]|10)(?:\.html)?|valentine(?:\.html)?|birthday(?:\.html)?|date-planner(?:\.html)?|invite(?:\/.*)?)$/i.test(
     request.nextUrl.pathname
   );

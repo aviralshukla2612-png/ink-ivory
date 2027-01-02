@@ -277,6 +277,20 @@ export function getTemplatePhotoConfig(templateKey: string): TemplatePhotoConfig
         galleryCount: 6,
         totalSlots: 6,
       };
+    case 'template-14':
+      return {
+        hasHeroPhoto: false,
+        heroLabel: '',
+        heroHint: '',
+        supportsFraming: false,
+        hasCornerPhoto: false,
+        hasFeaturePhotos: false,
+        eventPhotoMode: 'none',
+        storyCount: 0,
+        memoryCount: 0,
+        galleryCount: 4,
+        totalSlots: 4,
+      };
     default:
       return {
         hasHeroPhoto: false,
@@ -448,13 +462,15 @@ export function StudioDetailsSteps({
     templateKey !== 'birthday' &&
     templateKey !== 'date-planner' &&
     templateKey !== 'template-12' &&
-    templateKey !== 'template-13';
+    templateKey !== 'template-13' &&
+    templateKey !== 'template-14';
 
   const hasFamilyStep =
     templateKey !== 'valentine' &&
     templateKey !== 'template-09' &&
     templateKey !== 'template-12' &&
-    templateKey !== 'template-13';
+    templateKey !== 'template-13' &&
+    templateKey !== 'template-14';
   const hasPhotoStep = photoConfig.totalSlots > 0;
 
   let nextNum = 1;
@@ -1429,8 +1445,8 @@ export function StudioDetailsSteps({
               </div>
             )}
 
-            {/* Gallery Photo Slots for template-12 (5 photos) and template-13 (6 photos) */}
-            {(templateKey === 'template-12' || templateKey === 'template-13') && (
+            {/* Gallery Photo Slots for template-12 (5 photos), template-13 (6 photos), and template-14 (4 photos) */}
+            {(templateKey === 'template-12' || templateKey === 'template-13' || templateKey === 'template-14') && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {Array.from({ length: photoConfig.galleryCount }, (_, idx) => {
                   const num = idx + 1;

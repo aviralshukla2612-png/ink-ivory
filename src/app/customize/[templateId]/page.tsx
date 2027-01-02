@@ -221,6 +221,16 @@ export default function CustomizePage() {
   const getTemplateKey = () => {
     const route = liveDemoRoute.toLowerCase();
     if (
+      route === '/template-14' ||
+      templateId === 'template-14' ||
+      templateId === 'tpl-valentine-rose-14' ||
+      templateId === 'eternal-rose' ||
+      baseTemplate.id === 'tpl-valentine-rose-14' ||
+      baseTemplate.liveDemoUrl === '/template-14'
+    ) {
+      return 'template-14';
+    }
+    if (
       route === '/template-13' ||
       templateId === 'template-13' ||
       templateId === 'tpl-valentine-promise-13' ||
@@ -2539,7 +2549,9 @@ export default function CustomizePage() {
                     ? '#071426'
                     : templateId === 'tpl-valentine-promise-13'
                       ? '#07181d'
-                      : studioStageTheme.baseColor,
+                      : templateId === 'tpl-valentine-rose-14'
+                        ? '#2b0912'
+                        : studioStageTheme.baseColor,
               }}
             >
               {/* Bespoke Non-Blur Theme Backdrop for Studio Left Viewport */}
@@ -2547,6 +2559,11 @@ export default function CustomizePage() {
                 <div
                   className="absolute inset-0 bg-cover bg-center pointer-events-none"
                   style={{ backgroundImage: "url('/images/templates/midnight-promise-bg.jpg')" }}
+                />
+              ) : templateId === 'tpl-valentine-rose-14' ? (
+                <div
+                  className="absolute inset-0 bg-cover bg-center pointer-events-none"
+                  style={{ backgroundImage: "url('/images/templates/eternal-rose-bg.jpg')" }}
                 />
               ) : templateId !== 'tpl-wedding-night-12' ? (
                 <StageBackdropLayer theme={studioStageTheme} variant="studio" />
