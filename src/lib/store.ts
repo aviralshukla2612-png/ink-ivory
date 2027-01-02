@@ -790,7 +790,7 @@ function getDefaultData(): DBStore {
         description: "An interactive midnight teal & champagne gold Propose & Promise Day experience with 6 editable photo memories, wax-sealed love letter, playful proposal, and custom music.",
         previewImage: "/images/templates/midnight-promise-card.jpg",
         liveDemoUrl: "/template-13",
-        badge: "💍 PROMISE DAY • INTERACTIVE",
+        badge: "💍 PROPOSE DAY • INTERACTIVE",
         tier: "PREMIUM",
         status: "ACTIVE",
         isActive: true,
