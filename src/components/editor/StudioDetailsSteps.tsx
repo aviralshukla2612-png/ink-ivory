@@ -1429,6 +1429,61 @@ export function StudioDetailsSteps({
               </div>
             )}
 
+            {/* Gallery Photo Slots for template-12 (5 photos) and template-13 (6 photos) */}
+            {(templateKey === 'template-12' || templateKey === 'template-13') && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {Array.from({ length: photoConfig.galleryCount }, (_, idx) => {
+                  const num = idx + 1;
+                  const key = `photo${num}` as keyof typeof fields;
+                  const currentVal = (fields[key] as string) || '';
+                  return (
+                    <div
+                      key={key}
+                      className="p-3 rounded-xl border border-[#DFCEAF] bg-[#FCFAF6] space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-[#49341F]">
+                          Photo {num}
+                        </span>
+                        {currentVal && (
+                          <button
+                            type="button"
+                            onClick={() => handleFieldChange(key, '')}
+                            className="text-[10px] text-red-600 hover:underline"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                      {currentVal && (
+                        <img
+                          src={currentVal}
+                          alt={`Photo ${num}`}
+                          className="w-full h-24 object-cover rounded-lg border border-[#E7D8BE]"
+                        />
+                      )}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const reader = new FileReader();
+                          reader.onload = () => {
+                            if (typeof reader.result === 'string') {
+                              handleFieldChange(key, reader.result);
+                            }
+                          };
+                          reader.readAsDataURL(file);
+                        }}
+                        className="block w-full text-[11px] text-[#6B533E] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-[#EFE4D1] file:text-[#49341F] hover:file:bg-[#E5D5BA]"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
             {/* Replaceable All 9+ Scene Background Images (template-10) */}
             {photoConfig.hasSceneImages && templateKey === 'template-10' && (() => {
               const eventFallbacks = [
